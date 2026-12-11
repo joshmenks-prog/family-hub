@@ -7,23 +7,40 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Family Hub</title>
-  <link rel="stylesheet" href="css/styles.css?v=12">
-  <link rel="manifest" href="manifest.json?v=12">
+  <link rel="stylesheet" href="css/styles.css?v=13">
+  <link rel="manifest" href="manifest.json?v=13">
   <link rel="apple-touch-icon" href="icons/icon-192.jpg">
   <link rel="icon" href="icons/icon-192.jpg">
 </head>
 <body>
-  <div id="app">
+  <div id="loginScreen" style="display:none; padding:2rem 1.5rem; text-align:center; min-height:100vh; display:flex; flex-direction:column; justify-content:center;">
+    <h1 style="font-size:2rem; margin-bottom:1.5rem; background:linear-gradient(90deg,#00a8ff,#fff,#b000cc); -webkit-background-clip:text; -webkit-text-fill-color:transparent;">Family Hub</h1>
+    <select id="loginName" style="width:100%; max-width:280px; margin:0.5rem auto; padding:0.8rem; border-radius:12px; background:#111; color:#fff; border:1px solid #00a8ff;">
+      <option value="Josh">Josh (Parent)</option>
+      <option value="Anne">Anne (Parent)</option>
+      <option value="Ben">Ben</option>
+      <option value="Sarah">Sarah</option>
+      <option value="Emma">Emma</option>
+    </select>
+    <input id="loginPin" type="password" placeholder="PIN" style="width:100%; max-width:280px; margin:0.5rem auto; padding:0.8rem; border-radius:12px; background:#111; color:#fff; border:1px solid #00a8ff; text-align:center; font-size:1.2rem;">
+    <button id="loginBtn" style="width:100%; max-width:280px; margin:1rem auto; padding:0.9rem; border-radius:12px; background:#00a8ff; color:#000; border:none; font-weight:700; font-size:1.1rem;">Log In</button>
+    <p style="color:#666; font-size:0.85rem; margin-top:1rem;">Parents: 1234 &nbsp;|&nbsp; Ben: 1111 &nbsp;|&nbsp; Sarah: 2222 &nbsp;|&nbsp; Emma: 3333</p>
+  </div>
+
+  <div id="app" style="display:none;">
     <header>
       <h1>Family Hub</h1>
-      <select id="userSelect">
-        <option value="all">All Family</option>
-        <option value="Ben">Ben</option>
-        <option value="Sarah">Sarah</option>
-        <option value="Emma">Emma</option>
-        <option value="Josh">Josh</option>
-        <option value="Anne">Anne</option>
-      </select>
+      <div style="display:flex; align-items:center; gap:0.5rem;">
+        <select id="userSelect">
+          <option value="all">All Family</option>
+          <option value="Ben">Ben</option>
+          <option value="Sarah">Sarah</option>
+          <option value="Emma">Emma</option>
+          <option value="Josh">Josh</option>
+          <option value="Anne">Anne</option>
+        </select>
+        <button id="logoutBtn" style="background:none; border:1px solid #555; color:#aaa; border-radius:8px; padding:0.3rem 0.6rem; font-size:0.8rem;">Log out</button>
+      </div>
     </header>
 
     <nav class="tabs">
@@ -38,6 +55,6 @@
     <main id="content"></main>
   </div>
 
-  <script src="js/app.js?v=12"></script>
+  <script src="js/app.js?v=13"></script>
 </body>
 </html>
