@@ -1,0 +1,184 @@
+const categories = ["Hygiene", "School Prep", "Homework", "Chores"];
+
+let tasks = JSON.parse(localStorage.getItem("familyHubTasks")) || [
+  { id: 1, title: "Brush teeth", category: "Hygiene", person: "Ben", done: false, source: "app" },
+  { id: 2, title: "Shower", category: "Hygiene", person: "Sarah", done: false, source: "app" },
+  { id: 3, title: "Brush teeth", category: "Hygiene", person: "Emma", done: false, source: "app" },
+  { id: 4, title: "Backpack ready", category: "School Prep", person: "Ben", done: false, source: "app" },
+  { id: 5, title: "Lunch packed", category: "School Prep", person: "Sarah", done: false, source: "app" },
+  { id: 6, title: "Leave on time", category: "School Prep", person: "Emma", done: false, source: "app" },
+  { id: 7, title: "Math homework", category: "Homework", person: "Ben", done: false, source: "app" },
+  { id: 8, title: "English reading", category: "Homework", person: "Sarah", done: false, source: "app" },
+  { id: 9, title: "Science worksheet", category: "Homework", person: "Emma", done: false, source: "app" },
+  { id: 10, title: "Empty dishwasher", category: "Chores", person: "Ben", done: false, source: "alexa" },
+  { id: 11, title: "Set table", category: "Chores", person: "Sarah", done: false, source: "alexa" },
+  { id: 12, title: "Load dishwasher", category: "Chores", person: "Emma", done: false, source: "alexa" },
+];
+
+let streaks = JSON.parse(localStorage.getItem("familyHubStreaks")) || {
+  Ben: { current: 0, best: 0, lastDate: null },
+  Sarah: { current: 0, best: 0, lastDate: null },
+  Emma: { current: 0, best: 0, lastDate: null },
+  Josh: { current: 0, best: 0, lastDate: null },
+  Anne: { current: 0, best: 0, lastDate: null },
+};
+
+let achievements = JSON.parse(localStorage.getItem("familyHubAchievements")) || [];
+
+let currentUser = "all";
+let currentTab = "overview";
+
+const content = document.getElementById("content");
+const userSelect = document.getElementById("userSelect");
+
+function save() {
+  localStorage.setItem("familyHubTasks", JSON.stringify(tasks));
+  localStorage.setItem("familyHubStreaks", JSON.stringify(streaks));
+  localStorage.setItem("familyHubAchievements", JSON.stringify(achievements));
+}
+
+function todayStr() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function updateStreaks() {
+  const today = todayStr();
+  const people = ["Ben", "Sarah", "Emma", "Josh", "Anne"];
+
+  people.forEach(person => {
+    const personTasks = tasks.filter(t => t.person === person);
+    const allDone = personTasks.length > 0 && personTasks.every(t => t.done);
+    const s = streaks[person];
+
+    if (allDone && s.lastDate !== today) {
+      const yesterday = new Date();
+      yesterday.setDate(yesterday.getDate() - 1);
+      const yStr = yesterday.toISOString().slice(0, 10);
+
+      if (s.lastDate === yStr || s.lastDate === null) {
+        s.current += 1;
+      } else {
+        s.current = 1;
+      }
+      s.best = Math.max(s.best, s.current);
+      s.lastDate = today;
+
+      if (s.current === 3 && !achievements.includes(`${person}-3day`)) {
+        achievements.push(`${person}-3day`);
+      }
+      if (s.current === 7 && !achievements.includes(`${person}-7day`)) {
+        achievements.push(`${person}-7day`);
+      }
+      if (s.current === 14 && !achievements.includes(`${person}-14day`)) {
+        achievements.push(`${person}-14day`);
+      }
+    }
+  });
+  save();
+}
+
+function getFilteredTasks() {
+  return tasks.filter(t => currentUser === "all" || t.person === currentUser);
+}
+
+function render() {
+  const filtered = getFilteredTasks();
+
+  if (currentTab === "overview") {
+    content.innerHTML = categories.map(cat => {
+      const catTasks = filtered.filter(t => t.category === cat);
+      const done = catTasks.filter(t => t.done).length;
+      const pct = catTasks.length ? Math.round((done / catTasks.length) * 100) : 0;
+      return `
+        <div class="card">
+          <div class="section-title">${cat}</div>
+          <div>${done} / ${catTasks.length} done</div>
+          <div class="progress"><div class="progress-bar" style="width:${pct}%"></div></div>
+        </div>
+      `;
+    }).join("") + renderStreakSummary();
+  } else if (currentTab === "achievements") {
+    content.innerHTML = renderAchievements();
+  } else {
+    const cat = currentTab === "school" ? "School Prep" : currentTab.charAt(0).toUpperCase() + currentTab.slice(1);
+    const catTasks = filtered.filter(t => t.category === cat);
+    content.innerHTML = `
+      <div class="section-title">${cat}</div>
+      <div class="card">
+        ${catTasks.map(t => `
+          <div class="task">
+            <div class="check ${t.done ? "done" : ""}" data-id="${t.id}">${t.done ? "✓" : ""}</div>
+            <div class="title ${t.done ? "done" : ""}">${t.title} <small style="color:#8e8e93">· ${t.person}</small></div>
+            ${t.source === "alexa" ? '<div class="alexa">Alexa</div>' : ""}
+          </div>
+        `).join("") || "<p style='color:#8e8e93'>No tasks</p>"}
+      </div>
+    `;
+
+    document.querySelectorAll(".check").forEach(el => {
+      el.onclick = () => {
+        const id = +el.dataset.id;
+        const task = tasks.find(t => t.id === id);
+        if (task) {
+          task.done = !task.done;
+          updateStreaks();
+          render();
+        }
+      };
+    });
+  }
+}
+
+function renderStreakSummary() {
+  const people = currentUser === "all" ? ["Ben", "Sarah", "Emma", "Josh", "Anne"] : [currentUser];
+  return `
+    <div class="section-title">Streaks</div>
+    <div class="card">
+      ${people.map(p => {
+        const s = streaks[p] || { current: 0, best: 0 };
+        return `<div class="task"><strong>${p}</strong> <span style="margin-left:auto">${s.current} day streak (best: ${s.best})</span></div>`;
+      }).join("")}
+    </div>
+  `;
+}
+
+function renderAchievements() {
+  const list = achievements.length ? achievements.map(a => {
+    const [person, type] = a.split("-");
+    const label = type === "3day" ? "3-Day Streak" : type === "7day" ? "7-Day Streak" : "14-Day Streak";
+    return `<div class="task">🏆 <strong>${person}</strong> — ${label}</div>`;
+  }).join("") : "<p style='color:#8e8e93'>No achievements yet. Complete all tasks for a day to start a streak!</p>";
+
+  return `
+    <div class="section-title">Achievements</div>
+    <div class="card">${list}</div>
+    <div class="section-title">How streaks work</div>
+    <div class="card">
+      <p>Complete <strong>all</strong> of a person's tasks in a day to continue their streak. Missing a day resets it. Achievements unlock at 3, 7, and 14 days.</p>
+    </div>
+  `;
+}
+
+document.querySelectorAll(".tabs button").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelector(".tabs button.active").classList.remove("active");
+    btn.classList.add("active");
+    currentTab = btn.dataset.tab;
+    render();
+  };
+});
+
+userSelect.onchange = () => {
+  currentUser = userSelect.value;
+  render();
+};
+
+render();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js')
+      .then(reg => console.log('Service Worker registered'))
+      .catch(err => console.log('SW registration failed', err));
+  });
+}
