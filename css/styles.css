@@ -22,7 +22,7 @@ body {
   color: var(--text);
   min-height: 100vh;
   padding-bottom: env(safe-area-inset-bottom);
-  padding-top: 150px; /* space for fixed header + tabs */
+  padding-top: 180px; /* more space for fixed header + tabs */
 }
 
 header {
