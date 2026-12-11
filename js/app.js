@@ -134,6 +134,15 @@ function showApp() {
   render();
 }
 
+function addTask(category) {
+  const title = prompt("Task title:");
+  if (!title) return;
+  const person = prompt("For who? (Ben, Sarah, Emma, Josh, Anne)") || currentUser;
+  tasks.push({ id: Date.now(), title, category, person, done: false, source: "app" });
+  save();
+  render();
+}
+
 function render() {
   if (!currentUser) {
     showLogin();
@@ -142,9 +151,10 @@ function render() {
   showApp();
 
   const filtered = getFilteredTasks();
+  const parentBar = isParent() ? `<div style="padding:0.5rem 1rem;"><button id="globalAddBtn" style="width:100%; padding:0.75rem; background:#00a8ff; border:none; border-radius:12px; color:#000; font-weight:700; font-size:1rem;">+ Add Task</button></div>` : "";
 
   if (currentTab === "overview") {
-    content.innerHTML = categories.map(cat => {
+    content.innerHTML = parentBar + categories.map(cat => {
       const catTasks = filtered.filter(t => t.category === cat.name);
       const done = catTasks.filter(t => t.done).length;
       const pct = catTasks.length ? Math.round((done / catTasks.length) * 100) : 0;
@@ -161,13 +171,21 @@ function render() {
       card.style.cursor = "pointer";
       card.onclick = () => switchToTab(card.dataset.tab);
     });
+
+    const globalAdd = document.getElementById("globalAddBtn");
+    if (globalAdd) {
+      globalAdd.onclick = () => {
+        const cat = prompt("Category? (Hygiene, School Prep, Homework, Chores)") || "Hygiene";
+        addTask(cat);
+      };
+    }
   } else if (currentTab === "achievements") {
     content.innerHTML = renderAchievements();
   } else {
     const cat = currentTab === "school" ? "School Prep" : currentTab.charAt(0).toUpperCase() + currentTab.slice(1);
     const catTasks = filtered.filter(t => t.category === cat);
     const icon = getIcon(cat);
-    const addButton = isParent() ? `<button id="addTaskBtn" style="margin:1rem; padding:0.6rem 1rem; background:#00a8ff; border:none; border-radius:10px; color:#000; font-weight:700;">+ Add Task</button>` : "";
+    const addButton = isParent() ? `<div style="padding:0 1rem 0.5rem;"><button id="addTaskBtn" style="width:100%; padding:0.7rem; background:#00a8ff; border:none; border-radius:12px; color:#000; font-weight:700;">+ Add Task to ${cat}</button></div>` : "";
     content.innerHTML = `
       <div class="section-title"><span class="icon">${icon}</span> ${cat}</div>
       ${addButton}
@@ -197,14 +215,7 @@ function render() {
 
     const addBtn = document.getElementById("addTaskBtn");
     if (addBtn) {
-      addBtn.onclick = () => {
-        const title = prompt("Task title:");
-        if (!title) return;
-        const person = prompt("For who? (Ben, Sarah, Emma, Josh, Anne)") || currentUser;
-        tasks.push({ id: Date.now(), title, category: cat, person, done: false, source: "app" });
-        save();
-        render();
-      };
+      addBtn.onclick = () => addTask(cat);
     }
   }
 }
