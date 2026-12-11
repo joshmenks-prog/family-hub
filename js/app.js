@@ -1,4 +1,9 @@
-const categories = ["Hygiene", "School Prep", "Homework", "Chores"];
+const categories = [
+  { name: "Hygiene", icon: "🪥" },
+  { name: "School Prep", icon: "🎒" },
+  { name: "Homework", icon: "📝" },
+  { name: "Chores", icon: "🧹" }
+];
 
 let tasks = JSON.parse(localStorage.getItem("familyHubTasks")) || [
   { id: 1, title: "Brush teeth", category: "Hygiene", person: "Ben", done: false, source: "app" },
@@ -81,17 +86,22 @@ function getFilteredTasks() {
   return tasks.filter(t => currentUser === "all" || t.person === currentUser);
 }
 
+function getIcon(cat) {
+  const found = categories.find(c => c.name === cat);
+  return found ? found.icon : "✨";
+}
+
 function render() {
   const filtered = getFilteredTasks();
 
   if (currentTab === "overview") {
     content.innerHTML = categories.map(cat => {
-      const catTasks = filtered.filter(t => t.category === cat);
+      const catTasks = filtered.filter(t => t.category === cat.name);
       const done = catTasks.filter(t => t.done).length;
       const pct = catTasks.length ? Math.round((done / catTasks.length) * 100) : 0;
       return `
         <div class="card">
-          <div class="section-title">${cat}</div>
+          <div class="section-title"><span class="icon">${cat.icon}</span> ${cat.name}</div>
           <div>${done} / ${catTasks.length} done</div>
           <div class="progress"><div class="progress-bar" style="width:${pct}%"></div></div>
         </div>
@@ -102,16 +112,17 @@ function render() {
   } else {
     const cat = currentTab === "school" ? "School Prep" : currentTab.charAt(0).toUpperCase() + currentTab.slice(1);
     const catTasks = filtered.filter(t => t.category === cat);
+    const icon = getIcon(cat);
     content.innerHTML = `
-      <div class="section-title">${cat}</div>
+      <div class="section-title"><span class="icon">${icon}</span> ${cat}</div>
       <div class="card">
         ${catTasks.map(t => `
           <div class="task">
             <div class="check ${t.done ? "done" : ""}" data-id="${t.id}">${t.done ? "✓" : ""}</div>
-            <div class="title ${t.done ? "done" : ""}">${t.title} <small style="color:#8e8e93">· ${t.person}</small></div>
+            <div class="title ${t.done ? "done" : ""}">${t.title} <small style="color:#888">· ${t.person}</small></div>
             ${t.source === "alexa" ? '<div class="alexa">Alexa</div>' : ""}
           </div>
-        `).join("") || "<p style='color:#8e8e93'>No tasks</p>"}
+        `).join("") || "<p style='color:#888'>No tasks</p>"}
       </div>
     `;
 
@@ -132,7 +143,7 @@ function render() {
 function renderStreakSummary() {
   const people = currentUser === "all" ? ["Ben", "Sarah", "Emma", "Josh", "Anne"] : [currentUser];
   return `
-    <div class="section-title">Streaks</div>
+    <div class="section-title"><span class="icon">🔥</span> Streaks</div>
     <div class="card">
       ${people.map(p => {
         const s = streaks[p] || { current: 0, best: 0 };
@@ -146,11 +157,11 @@ function renderAchievements() {
   const list = achievements.length ? achievements.map(a => {
     const [person, type] = a.split("-");
     const label = type === "3day" ? "3-Day Streak" : type === "7day" ? "7-Day Streak" : "14-Day Streak";
-    return `<div class="task">🏆 <strong>${person}</strong> — ${label}</div>`;
-  }).join("") : "<p style='color:#8e8e93'>No achievements yet. Complete all tasks for a day to start a streak!</p>";
+    return `<div class="badge">🏅 <strong>${person}</strong> — ${label}</div>`;
+  }).join("") : "<p style='color:#888'>No achievements yet. Complete all tasks for a day to start a streak!</p>";
 
   return `
-    <div class="section-title">Achievements</div>
+    <div class="section-title"><span class="icon">🏆</span> Achievements</div>
     <div class="card">${list}</div>
     <div class="section-title">How streaks work</div>
     <div class="card">
