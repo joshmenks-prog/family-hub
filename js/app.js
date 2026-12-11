@@ -45,6 +45,7 @@ const content = document.getElementById("content");
 const userSelect = document.getElementById("userSelect");
 const loginScreen = document.getElementById("loginScreen");
 const app = document.getElementById("app");
+const floatingAdd = document.getElementById("floatingAdd");
 
 function save() {
   localStorage.setItem("familyHubTasks", JSON.stringify(tasks));
@@ -125,12 +126,16 @@ function switchToTab(tab) {
 function showLogin() {
   app.style.display = "none";
   loginScreen.style.display = "block";
+  if (floatingAdd) floatingAdd.style.display = "none";
 }
 
 function showApp() {
   loginScreen.style.display = "none";
   app.style.display = "block";
   userSelect.value = currentUser;
+  if (floatingAdd) {
+    floatingAdd.style.display = isParent() ? "block" : "none";
+  }
   render();
 }
 
@@ -151,12 +156,9 @@ function render() {
   showApp();
 
   const filtered = getFilteredTasks();
-  const parentBar = isParent()
-    ? `<div class="add-bar"><button id="globalAddBtn" style="background:#00ff9d !important; color:#000 !important; font-size:1.1rem !important;">+ ADD TASK (Parent)</button></div>`
-    : `<div style="padding:0.5rem 1rem; color:#888; font-size:0.85rem;">Logged in as ${currentUser} (kid mode)</div>`;
 
   if (currentTab === "overview") {
-    content.innerHTML = parentBar + categories.map(cat => {
+    content.innerHTML = categories.map(cat => {
       const catTasks = filtered.filter(t => t.category === cat.name);
       const done = catTasks.filter(t => t.done).length;
       const pct = catTasks.length ? Math.round((done / catTasks.length) * 100) : 0;
@@ -173,26 +175,14 @@ function render() {
       card.style.cursor = "pointer";
       card.onclick = () => switchToTab(card.dataset.tab);
     });
-
-    const globalAdd = document.getElementById("globalAddBtn");
-    if (globalAdd) {
-      globalAdd.onclick = () => {
-        const cat = prompt("Category? (Hygiene, School Prep, Homework, Chores)") || "Hygiene";
-        addTask(cat);
-      };
-    }
   } else if (currentTab === "achievements") {
     content.innerHTML = renderAchievements();
   } else {
     const cat = currentTab === "school" ? "School Prep" : currentTab.charAt(0).toUpperCase() + currentTab.slice(1);
     const catTasks = filtered.filter(t => t.category === cat);
     const icon = getIcon(cat);
-    const addButton = isParent()
-      ? `<div class="add-bar"><button id="addTaskBtn" style="background:#00ff9d !important; color:#000 !important;">+ ADD TASK TO ${cat.toUpperCase()}</button></div>`
-      : "";
     content.innerHTML = `
       <div class="section-title"><span class="icon">${icon}</span> ${cat}</div>
-      ${addButton}
       <div class="card">
         ${catTasks.map(t => `
           <div class="task">
@@ -216,11 +206,6 @@ function render() {
         }
       };
     });
-
-    const addBtn = document.getElementById("addTaskBtn");
-    if (addBtn) {
-      addBtn.onclick = () => addTask(cat);
-    }
   }
 }
 
@@ -252,6 +237,14 @@ function renderAchievements() {
       <p>Complete <strong>all</strong> of a person's tasks in a day to continue their streak. Missing a day resets it. Achievements unlock at 3, 7, and 14 days.</p>
     </div>
   `;
+}
+
+// Floating add button
+if (floatingAdd) {
+  floatingAdd.onclick = () => {
+    const cat = prompt("Category? (Hygiene, School Prep, Homework, Chores)") || "Hygiene";
+    addTask(cat);
+  };
 }
 
 // Login handling
@@ -298,7 +291,7 @@ if (currentUser && users[currentUser]) {
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=16')
+    navigator.serviceWorker.register('./sw.js?v=17')
       .then(reg => console.log('Service Worker registered'))
       .catch(err => console.log('SW registration failed', err));
   });
