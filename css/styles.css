@@ -1,0 +1,185 @@
+:root {
+  --bg: #0a0a0f;
+  --card: rgba(28, 28, 30, 0.85);
+  --text: #ffffff;
+  --secondary: #a1a1aa;
+  --accent: #0a84ff;
+  --green: #30d158;
+  --orange: #ff9f0a;
+  --purple: #bf5af2;
+  --gradient: linear-gradient(135deg, #1c1c2e 0%, #0a0a14 100%);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  background-image: radial-gradient(circle at 20% 20%, rgba(10, 132, 255, 0.08), transparent 40%),
+                    radial-gradient(circle at 80% 80%, rgba(191, 90, 242, 0.06), transparent 40%);
+  color: var(--text);
+  line-height: 1.4;
+  min-height: 100vh;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+header {
+  padding: 1.25rem 1rem 0.75rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: rgba(10, 10, 15, 0.8);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+
+header h1 {
+  font-size: 1.6rem;
+  font-weight: 700;
+  background: linear-gradient(90deg, #fff, #a1a1aa);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+#userSelect {
+  background: rgba(44, 44, 46, 0.8);
+  color: var(--text);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 10px;
+  padding: 0.45rem 0.7rem;
+  font-size: 0.95rem;
+  backdrop-filter: blur(10px);
+}
+
+.tabs {
+  display: flex;
+  overflow-x: auto;
+  background: rgba(10, 10, 15, 0.75);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  position: sticky;
+  top: 68px;
+  z-index: 9;
+  scrollbar-width: none;
+}
+
+.tabs::-webkit-scrollbar { display: none; }
+
+.tabs button {
+  flex: 1;
+  min-width: 88px;
+  background: none;
+  border: none;
+  color: var(--secondary);
+  padding: 0.85rem 0.4rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  transition: all 0.25s ease;
+  position: relative;
+  border-radius: 8px;
+}
+
+.tabs button:hover {
+  color: #fff;
+  text-shadow: 0 0 8px rgba(10, 132, 255, 0.6);
+}
+
+.tabs button.active {
+  color: #fff;
+  text-shadow: 0 0 12px var(--accent), 0 0 24px var(--accent);
+  background: rgba(10, 132, 255, 0.12);
+  box-shadow: 0 0 16px rgba(10, 132, 255, 0.35), inset 0 0 8px rgba(10, 132, 255, 0.2);
+}
+
+.tabs button.active::after {
+  content: '';
+  position: absolute;
+  bottom: 2px;
+  left: 15%;
+  right: 15%;
+  height: 3px;
+  background: var(--accent);
+  border-radius: 3px;
+  box-shadow: 0 0 12px var(--accent), 0 0 24px var(--accent);
+}
+
+.task .check {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid var(--secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.25s ease;
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.task .check:hover {
+  border-color: var(--green);
+  box-shadow: 0 0 10px rgba(48, 209, 88, 0.5);
+}
+
+.task .check.done {
+  background: var(--green);
+  border-color: var(--green);
+  color: #000;
+  box-shadow: 0 0 14px rgba(48, 209, 88, 0.7), 0 0 28px rgba(48, 209, 88, 0.4);
+  transform: scale(1.08);
+}
+
+.alexa {
+  margin-left: auto;
+  color: var(--orange);
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: rgba(255, 159, 10, 0.15);
+  padding: 0.2rem 0.5rem;
+  border-radius: 6px;
+  box-shadow: 0 0 8px rgba(255, 159, 10, 0.3);
+  text-shadow: 0 0 6px rgba(255, 159, 10, 0.5);
+}
+
+.progress {
+  height: 8px;
+  background: rgba(255,255,255,0.08);
+  border-radius: 4px;
+  margin-top: 0.6rem;
+  overflow: hidden;
+}
+
+.progress-bar {
+  height: 100%;
+  background: linear-gradient(90deg, var(--green), #34c759);
+  width: 0%;
+  transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 0 10px rgba(48, 209, 88, 0.5);
+}
+
+.section-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin: 1.5rem 0 0.6rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  letter-spacing: -0.2px;
+}
+
+.card, .task {
+  animation: fadeSlide 0.4s ease forwards;
+}
+
+@keyframes fadeSlide {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
