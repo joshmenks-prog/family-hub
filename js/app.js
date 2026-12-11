@@ -1,8 +1,8 @@
 const categories = [
-  { name: "Hygiene", icon: "🪥" },
-  { name: "School Prep", icon: "🎒" },
-  { name: "Homework", icon: "📝" },
-  { name: "Chores", icon: "🧹" }
+  { name: "Hygiene", icon: "🪥", tab: "hygiene" },
+  { name: "School Prep", icon: "🎒", tab: "school" },
+  { name: "Homework", icon: "📝", tab: "homework" },
+  { name: "Chores", icon: "🧹", tab: "chores" }
 ];
 
 let tasks = JSON.parse(localStorage.getItem("familyHubTasks")) || [
@@ -95,6 +95,13 @@ function personClass(name) {
   return `person-${name}`;
 }
 
+function switchToTab(tab) {
+  document.querySelector(".tabs button.active").classList.remove("active");
+  document.querySelector(`.tabs button[data-tab="${tab}"]`).classList.add("active");
+  currentTab = tab;
+  render();
+}
+
 function render() {
   const filtered = getFilteredTasks();
 
@@ -104,13 +111,18 @@ function render() {
       const done = catTasks.filter(t => t.done).length;
       const pct = catTasks.length ? Math.round((done / catTasks.length) * 100) : 0;
       return `
-        <div class="card">
+        <div class="card overview-card" data-tab="${cat.tab}">
           <div class="section-title"><span class="icon">${cat.icon}</span> ${cat.name}</div>
           <div>${done} / ${catTasks.length} done</div>
           <div class="progress"><div class="progress-bar" style="width:${pct}%"></div></div>
         </div>
       `;
     }).join("") + renderStreakSummary();
+
+    document.querySelectorAll(".overview-card").forEach(card => {
+      card.style.cursor = "pointer";
+      card.onclick = () => switchToTab(card.dataset.tab);
+    });
   } else if (currentTab === "achievements") {
     content.innerHTML = renderAchievements();
   } else {
