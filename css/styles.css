@@ -3,11 +3,11 @@
   --card: rgba(10, 12, 25, 0.8);
   --text: #ffffff;
   --secondary: #777;
-  --accent: #00f0ff;
-  --green: #00ff9d;
-  --orange: #ffaa00;
-  --purple: #d100ff;
-  --pink: #ff2d95;
+  --accent: #00a8ff;
+  --green: #00cc7a;
+  --orange: #ff8c00;
+  --purple: #b000cc;
+  --pink: #ff6b9d;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -16,9 +16,9 @@ body {
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
   background: #030308;
   background-image:
-    radial-gradient(circle at 10% 15%, rgba(0, 240, 255, 0.18), transparent 40%),
-    radial-gradient(circle at 90% 80%, rgba(209, 0, 255, 0.14), transparent 42%),
-    radial-gradient(circle at 50% 40%, rgba(0, 255, 157, 0.06), transparent 55%);
+    radial-gradient(circle at 10% 15%, rgba(0, 168, 255, 0.09), transparent 40%),
+    radial-gradient(circle at 90% 80%, rgba(176, 0, 204, 0.07), transparent 42%),
+    radial-gradient(circle at 50% 40%, rgba(0, 204, 122, 0.03), transparent 55%);
   color: var(--text);
   min-height: 100vh;
   padding-bottom: env(safe-area-inset-bottom);
@@ -35,29 +35,29 @@ header {
   position: sticky;
   top: 0;
   z-index: 30;
-  border-bottom: 1px solid rgba(0, 240, 255, 0.25);
-  box-shadow: 0 0 30px rgba(0, 240, 255, 0.12);
+  border-bottom: 1px solid rgba(0, 168, 255, 0.15);
+  box-shadow: 0 0 15px rgba(0, 168, 255, 0.06);
 }
 
 header h1 {
   font-size: 1.85rem;
   font-weight: 800;
-  background: linear-gradient(90deg, #00f0ff, #fff, #d100ff);
+  background: linear-gradient(90deg, #00a8ff, #fff, #b000cc);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
-  filter: drop-shadow(0 0 12px rgba(0, 240, 255, 0.5));
+  filter: drop-shadow(0 0 6px rgba(0, 168, 255, 0.25));
   letter-spacing: -0.6px;
 }
 
 #userSelect {
   background: rgba(15, 18, 35, 0.85);
   color: #fff;
-  border: 1px solid rgba(0, 240, 255, 0.5);
+  border: 1px solid rgba(0, 168, 255, 0.3);
   border-radius: 14px;
   padding: 0.55rem 1rem;
   font-size: 0.95rem;
-  box-shadow: 0 0 15px rgba(0, 240, 255, 0.3);
+  box-shadow: 0 0 8px rgba(0, 168, 255, 0.15);
 }
 
 .tabs {
@@ -65,7 +65,7 @@ header h1 {
   overflow-x: auto;
   background: rgba(3, 3, 8, 0.85);
   backdrop-filter: blur(22px);
-  border-bottom: 1px solid rgba(0, 240, 255, 0.2);
+  border-bottom: 1px solid rgba(0, 168, 255, 0.12);
   position: sticky;
   top: 78px;
   z-index: 25;
@@ -92,10 +92,10 @@ header h1 {
 }
 
 .tabs button.active {
-  color: #00f0ff;
-  text-shadow: 0 0 18px #00f0ff, 0 0 35px #00f0ff;
-  background: rgba(0, 240, 255, 0.15);
-  box-shadow: 0 0 25px rgba(0, 240, 255, 0.45), inset 0 0 12px rgba(0, 240, 255, 0.25);
+  color: #00a8ff;
+  text-shadow: 0 0 9px #00a8ff, 0 0 18px #00a8ff;
+  background: rgba(0, 168, 255, 0.08);
+  box-shadow: 0 0 12px rgba(0, 168, 255, 0.22), inset 0 0 6px rgba(0, 168, 255, 0.12);
 }
 
 .tabs button.active::after {
@@ -105,9 +105,9 @@ header h1 {
   left: 18%;
   right: 18%;
   height: 3px;
-  background: #00f0ff;
+  background: #00a8ff;
   border-radius: 3px;
-  box-shadow: 0 0 18px #00f0ff, 0 0 36px #00f0ff;
+  box-shadow: 0 0 9px #00a8ff, 0 0 18px #00a8ff;
 }
 
 #content {
@@ -116,13 +116,13 @@ header h1 {
 
 .card {
   background: var(--card);
-  border: 1px solid rgba(0, 240, 255, 0.2);
+  border: 1px solid rgba(0, 168, 255, 0.12);
   border-radius: 18px;
   padding: 1.2rem;
   margin: 0.6rem 1rem 0.9rem;
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5), 0 0 25px rgba(0, 240, 255, 0.1);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5), 0 0 12px rgba(0, 168, 255, 0.05);
 }
 
 .section-title {
@@ -133,12 +133,12 @@ header h1 {
   align-items: center;
   gap: 0.6rem;
   color: #fff;
-  text-shadow: 0 0 12px rgba(0, 240, 255, 0.35);
+  text-shadow: 0 0 6px rgba(0, 168, 255, 0.18);
 }
 
 .icon {
   font-size: 1.4rem;
-  filter: drop-shadow(0 0 8px currentColor);
+  filter: drop-shadow(0 0 4px currentColor);
 }
 
 .task {
@@ -169,8 +169,8 @@ header h1 {
   background: var(--green);
   border-color: var(--green);
   color: #000;
-  box-shadow: 0 0 20px var(--green), 0 0 40px rgba(0, 255, 157, 0.55);
-  transform: scale(1.12);
+  box-shadow: 0 0 10px var(--green), 0 0 20px rgba(0, 204, 122, 0.28);
+  transform: scale(1.08);
 }
 
 .alexa {
@@ -178,11 +178,11 @@ header h1 {
   color: var(--orange);
   font-size: 0.7rem;
   font-weight: 700;
-  background: rgba(255, 170, 0, 0.18);
+  background: rgba(255, 140, 0, 0.12);
   padding: 0.28rem 0.6rem;
   border-radius: 8px;
-  box-shadow: 0 0 12px rgba(255, 170, 0, 0.45);
-  text-shadow: 0 0 8px rgba(255, 170, 0, 0.7);
+  box-shadow: 0 0 6px rgba(255, 140, 0, 0.22);
+  text-shadow: 0 0 4px rgba(255, 140, 0, 0.35);
 }
 
 .progress {
@@ -196,23 +196,30 @@ header h1 {
 
 .progress-bar {
   height: 100%;
-  background: linear-gradient(90deg, #00ff9d, #00f0ff);
+  background: linear-gradient(90deg, #00cc7a, #00a8ff);
   width: 0%;
   transition: width 0.5s ease;
-  box-shadow: 0 0 18px #00ff9d;
+  box-shadow: 0 0 9px #00cc7a;
 }
 
 .badge {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  background: rgba(255, 215, 0, 0.12);
-  border: 1px solid rgba(255, 215, 0, 0.4);
+  background: rgba(255, 215, 0, 0.08);
+  border: 1px solid rgba(255, 215, 0, 0.25);
   padding: 0.4rem 0.7rem;
   border-radius: 10px;
   margin: 0.3rem 0;
-  box-shadow: 0 0 12px rgba(255, 215, 0, 0.3);
+  box-shadow: 0 0 6px rgba(255, 215, 0, 0.15);
 }
+
+/* Per-person colors */
+.person-Emma { color: #ff2d95; text-shadow: 0 0 6px rgba(255, 45, 149, 0.4); }
+.person-Sarah { color: #ff8fb3; text-shadow: 0 0 5px rgba(255, 143, 179, 0.3); }
+.person-Ben { color: #ff8c00; text-shadow: 0 0 5px rgba(255, 140, 0, 0.35); }
+.person-Josh { color: #00a8ff; text-shadow: 0 0 5px rgba(0, 168, 255, 0.35); }
+.person-Anne { color: #ff3b30; text-shadow: 0 0 5px rgba(255, 59, 48, 0.35); }
 
 @keyframes fadeSlide {
   from { opacity: 0; transform: translateY(14px); }
