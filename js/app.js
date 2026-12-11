@@ -151,7 +151,7 @@ function render() {
   showApp();
 
   const filtered = getFilteredTasks();
-  const parentBar = isParent() ? `<div style="padding:0.5rem 1rem;"><button id="globalAddBtn" style="width:100%; padding:0.75rem; background:#00a8ff; border:none; border-radius:12px; color:#000; font-weight:700; font-size:1rem;">+ Add Task</button></div>` : "";
+  const parentBar = isParent() ? `<div class="add-bar"><button id="globalAddBtn">+ Add Task</button></div>` : "";
 
   if (currentTab === "overview") {
     content.innerHTML = parentBar + categories.map(cat => {
@@ -185,7 +185,7 @@ function render() {
     const cat = currentTab === "school" ? "School Prep" : currentTab.charAt(0).toUpperCase() + currentTab.slice(1);
     const catTasks = filtered.filter(t => t.category === cat);
     const icon = getIcon(cat);
-    const addButton = isParent() ? `<div style="padding:0 1rem 0.5rem;"><button id="addTaskBtn" style="width:100%; padding:0.7rem; background:#00a8ff; border:none; border-radius:12px; color:#000; font-weight:700;">+ Add Task to ${cat}</button></div>` : "";
+    const addButton = isParent() ? `<div class="add-bar"><button id="addTaskBtn">+ Add Task to ${cat}</button></div>` : "";
     content.innerHTML = `
       <div class="section-title"><span class="icon">${icon}</span> ${cat}</div>
       ${addButton}
