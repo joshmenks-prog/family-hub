@@ -22,6 +22,7 @@ body {
   color: var(--text);
   min-height: 100vh;
   padding-bottom: env(safe-area-inset-bottom);
+  padding-top: 150px; /* space for fixed header + tabs */
 }
 
 header {
@@ -29,11 +30,13 @@ header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: rgba(3, 3, 8, 0.75);
+  background: rgba(3, 3, 8, 0.92);
   backdrop-filter: blur(28px);
   -webkit-backdrop-filter: blur(28px);
-  position: sticky;
+  position: fixed;
   top: 0;
+  left: 0;
+  right: 0;
   z-index: 30;
   border-bottom: 1px solid rgba(0, 168, 255, 0.15);
   box-shadow: 0 0 15px rgba(0, 168, 255, 0.06);
@@ -63,11 +66,13 @@ header h1 {
 .tabs {
   display: flex;
   overflow-x: auto;
-  background: rgba(3, 3, 8, 0.85);
+  background: rgba(3, 3, 8, 0.92);
   backdrop-filter: blur(22px);
   border-bottom: 1px solid rgba(0, 168, 255, 0.12);
-  position: sticky;
+  position: fixed;
   top: 78px;
+  left: 0;
+  right: 0;
   z-index: 25;
   padding: 0.4rem 0;
   scrollbar-width: none;
@@ -111,7 +116,7 @@ header h1 {
 }
 
 #content {
-  padding-top: 2.5rem;
+  padding-top: 0.5rem;
 }
 
 .card {
