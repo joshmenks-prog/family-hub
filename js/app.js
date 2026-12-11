@@ -91,6 +91,10 @@ function getIcon(cat) {
   return found ? found.icon : "✨";
 }
 
+function personClass(name) {
+  return `person-${name}`;
+}
+
 function render() {
   const filtered = getFilteredTasks();
 
@@ -119,7 +123,7 @@ function render() {
         ${catTasks.map(t => `
           <div class="task">
             <div class="check ${t.done ? "done" : ""}" data-id="${t.id}">${t.done ? "✓" : ""}</div>
-            <div class="title ${t.done ? "done" : ""}">${t.title} <small style="color:#888">· ${t.person}</small></div>
+            <div class="title ${t.done ? "done" : ""}">${t.title} <small class="${personClass(t.person)}">· ${t.person}</small></div>
             ${t.source === "alexa" ? '<div class="alexa">Alexa</div>' : ""}
           </div>
         `).join("") || "<p style='color:#888'>No tasks</p>"}
@@ -147,7 +151,7 @@ function renderStreakSummary() {
     <div class="card">
       ${people.map(p => {
         const s = streaks[p] || { current: 0, best: 0 };
-        return `<div class="task"><strong>${p}</strong> <span style="margin-left:auto">${s.current} day streak (best: ${s.best})</span></div>`;
+        return `<div class="task"><strong class="${personClass(p)}">${p}</strong> <span style="margin-left:auto">${s.current} day streak (best: ${s.best})</span></div>`;
       }).join("")}
     </div>
   `;
@@ -157,7 +161,7 @@ function renderAchievements() {
   const list = achievements.length ? achievements.map(a => {
     const [person, type] = a.split("-");
     const label = type === "3day" ? "3-Day Streak" : type === "7day" ? "7-Day Streak" : "14-Day Streak";
-    return `<div class="badge">🏅 <strong>${person}</strong> — ${label}</div>`;
+    return `<div class="badge"><span class="${personClass(person)}">🏅 ${person}</span> — ${label}</div>`;
   }).join("") : "<p style='color:#888'>No achievements yet. Complete all tasks for a day to start a streak!</p>";
 
   return `
