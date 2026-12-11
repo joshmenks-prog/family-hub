@@ -54,7 +54,7 @@ function save() {
 }
 
 function isParent() {
-  return currentUser && users[currentUser] && users[currentUser].role === "parent";
+  return currentUser === "Josh" || currentUser === "Anne";
 }
 
 function canEditTask(task) {
@@ -151,7 +151,9 @@ function render() {
   showApp();
 
   const filtered = getFilteredTasks();
-  const parentBar = isParent() ? `<div class="add-bar"><button id="globalAddBtn">+ Add Task</button></div>` : "";
+  const parentBar = isParent()
+    ? `<div class="add-bar"><button id="globalAddBtn" style="background:#00ff9d !important; color:#000 !important; font-size:1.1rem !important;">+ ADD TASK (Parent)</button></div>`
+    : `<div style="padding:0.5rem 1rem; color:#888; font-size:0.85rem;">Logged in as ${currentUser} (kid mode)</div>`;
 
   if (currentTab === "overview") {
     content.innerHTML = parentBar + categories.map(cat => {
@@ -185,7 +187,9 @@ function render() {
     const cat = currentTab === "school" ? "School Prep" : currentTab.charAt(0).toUpperCase() + currentTab.slice(1);
     const catTasks = filtered.filter(t => t.category === cat);
     const icon = getIcon(cat);
-    const addButton = isParent() ? `<div class="add-bar"><button id="addTaskBtn">+ Add Task to ${cat}</button></div>` : "";
+    const addButton = isParent()
+      ? `<div class="add-bar"><button id="addTaskBtn" style="background:#00ff9d !important; color:#000 !important;">+ ADD TASK TO ${cat.toUpperCase()}</button></div>`
+      : "";
     content.innerHTML = `
       <div class="section-title"><span class="icon">${icon}</span> ${cat}</div>
       ${addButton}
@@ -294,7 +298,7 @@ if (currentUser && users[currentUser]) {
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js')
+    navigator.serviceWorker.register('./sw.js?v=16')
       .then(reg => console.log('Service Worker registered'))
       .catch(err => console.log('SW registration failed', err));
   });
