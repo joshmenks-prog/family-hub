@@ -5,6 +5,14 @@ const categories = [
   { name: "Chores", icon: "🧹", tab: "chores" }
 ];
 
+const users = {
+  Josh: { role: "parent", pin: "1234" },
+  Anne: { role: "parent", pin: "1234" },
+  Ben: { role: "kid", pin: "1111" },
+  Sarah: { role: "kid", pin: "2222" },
+  Emma: { role: "kid", pin: "3333" }
+};
+
 let tasks = JSON.parse(localStorage.getItem("familyHubTasks")) || [
   { id: 1, title: "Brush teeth", category: "Hygiene", person: "Ben", done: false, source: "app" },
   { id: 2, title: "Shower", category: "Hygiene", person: "Sarah", done: false, source: "app" },
@@ -30,16 +38,28 @@ let streaks = JSON.parse(localStorage.getItem("familyHubStreaks")) || {
 
 let achievements = JSON.parse(localStorage.getItem("familyHubAchievements")) || [];
 
-let currentUser = "all";
+let currentUser = localStorage.getItem("familyHubCurrentUser") || null;
 let currentTab = "overview";
 
 const content = document.getElementById("content");
 const userSelect = document.getElementById("userSelect");
+const loginScreen = document.getElementById("loginScreen");
+const app = document.getElementById("app");
 
 function save() {
   localStorage.setItem("familyHubTasks", JSON.stringify(tasks));
   localStorage.setItem("familyHubStreaks", JSON.stringify(streaks));
   localStorage.setItem("familyHubAchievements", JSON.stringify(achievements));
+  if (currentUser) localStorage.setItem("familyHubCurrentUser", currentUser);
+}
+
+function isParent() {
+  return currentUser && users[currentUser] && users[currentUser].role === "parent";
+}
+
+function canEditTask(task) {
+  if (isParent()) return true;
+  return currentUser && task.person === currentUser;
 }
 
 function todayStr() {
@@ -83,7 +103,7 @@ function updateStreaks() {
 }
 
 function getFilteredTasks() {
-  return tasks.filter(t => currentUser === "all" || t.person === currentUser);
+  return tasks.filter(t => currentUser === "all" || t.person === currentUser || isParent());
 }
 
 function getIcon(cat) {
@@ -96,13 +116,31 @@ function personClass(name) {
 }
 
 function switchToTab(tab) {
-  document.querySelector(".tabs button.active").classList.remove("active");
-  document.querySelector(`.tabs button[data-tab="${tab}"]`).classList.add("active");
+  document.querySelector(".tabs button.active")?.classList.remove("active");
+  document.querySelector(`.tabs button[data-tab="${tab}"]`)?.classList.add("active");
   currentTab = tab;
   render();
 }
 
+function showLogin() {
+  app.style.display = "none";
+  loginScreen.style.display = "block";
+}
+
+function showApp() {
+  loginScreen.style.display = "none";
+  app.style.display = "block";
+  userSelect.value = currentUser;
+  render();
+}
+
 function render() {
+  if (!currentUser) {
+    showLogin();
+    return;
+  }
+  showApp();
+
   const filtered = getFilteredTasks();
 
   if (currentTab === "overview") {
@@ -129,12 +167,14 @@ function render() {
     const cat = currentTab === "school" ? "School Prep" : currentTab.charAt(0).toUpperCase() + currentTab.slice(1);
     const catTasks = filtered.filter(t => t.category === cat);
     const icon = getIcon(cat);
+    const addButton = isParent() ? `<button id="addTaskBtn" style="margin:1rem; padding:0.6rem 1rem; background:#00a8ff; border:none; border-radius:10px; color:#000; font-weight:700;">+ Add Task</button>` : "";
     content.innerHTML = `
       <div class="section-title"><span class="icon">${icon}</span> ${cat}</div>
+      ${addButton}
       <div class="card">
         ${catTasks.map(t => `
           <div class="task">
-            <div class="check ${t.done ? "done" : ""}" data-id="${t.id}">${t.done ? "✓" : ""}</div>
+            <div class="check ${t.done ? "done" : ""}" data-id="${t.id}" ${canEditTask(t) ? "" : "style='opacity:0.5; pointer-events:none'"}>${t.done ? "✓" : ""}</div>
             <div class="title ${t.done ? "done" : ""}">${t.title} <small class="${personClass(t.person)}">· ${t.person}</small></div>
             ${t.source === "alexa" ? '<div class="alexa">Alexa</div>' : ""}
           </div>
@@ -143,21 +183,34 @@ function render() {
     `;
 
     document.querySelectorAll(".check").forEach(el => {
+      if (el.style.pointerEvents === "none") return;
       el.onclick = () => {
         const id = +el.dataset.id;
         const task = tasks.find(t => t.id === id);
-        if (task) {
+        if (task && canEditTask(task)) {
           task.done = !task.done;
           updateStreaks();
           render();
         }
       };
     });
+
+    const addBtn = document.getElementById("addTaskBtn");
+    if (addBtn) {
+      addBtn.onclick = () => {
+        const title = prompt("Task title:");
+        if (!title) return;
+        const person = prompt("For who? (Ben, Sarah, Emma, Josh, Anne)") || currentUser;
+        tasks.push({ id: Date.now(), title, category: cat, person, done: false, source: "app" });
+        save();
+        render();
+      };
+    }
   }
 }
 
 function renderStreakSummary() {
-  const people = currentUser === "all" ? ["Ben", "Sarah", "Emma", "Josh", "Anne"] : [currentUser];
+  const people = currentUser === "all" || isParent() ? ["Ben", "Sarah", "Emma", "Josh", "Anne"] : [currentUser];
   return `
     <div class="section-title"><span class="icon">🔥</span> Streaks</div>
     <div class="card">
@@ -186,9 +239,28 @@ function renderAchievements() {
   `;
 }
 
+// Login handling
+document.getElementById("loginBtn").onclick = () => {
+  const name = document.getElementById("loginName").value;
+  const pin = document.getElementById("loginPin").value;
+  if (users[name] && users[name].pin === pin) {
+    currentUser = name;
+    save();
+    showApp();
+  } else {
+    alert("Wrong PIN");
+  }
+};
+
+document.getElementById("logoutBtn").onclick = () => {
+  currentUser = null;
+  localStorage.removeItem("familyHubCurrentUser");
+  showLogin();
+};
+
 document.querySelectorAll(".tabs button").forEach(btn => {
   btn.onclick = () => {
-    document.querySelector(".tabs button.active").classList.remove("active");
+    document.querySelector(".tabs button.active")?.classList.remove("active");
     btn.classList.add("active");
     currentTab = btn.dataset.tab;
     render();
@@ -196,11 +268,18 @@ document.querySelectorAll(".tabs button").forEach(btn => {
 });
 
 userSelect.onchange = () => {
-  currentUser = userSelect.value;
-  render();
+  if (isParent()) {
+    currentUser = userSelect.value === "all" ? currentUser : userSelect.value;
+    render();
+  }
 };
 
-render();
+// Initial load
+if (currentUser && users[currentUser]) {
+  showApp();
+} else {
+  showLogin();
+}
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
