@@ -203,7 +203,16 @@ header h1 {
 .person-Josh { color: #00a8ff; }
 .person-Anne { color: #ff3b30; }
 
-/* Keep time inputs inside their container on iOS */
+.day-group.collapsed .day-body {
+  display: none;
+}
+
+.day-header {
+  background: rgba(0, 168, 255, 0.08);
+  border-radius: 12px;
+  margin: 0.3rem 1rem;
+}
+
 input[type="time"] {
   width: 100% !important;
   max-width: 100% !important;
