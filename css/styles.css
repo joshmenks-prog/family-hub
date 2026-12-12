@@ -8,8 +8,6 @@
   --orange: #ff8c00;
   --purple: #b000cc;
   --pink: #ff6b9d;
-  --header-height: 78px;
-  --tabs-height: 64px;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -24,26 +22,22 @@ body {
   color: var(--text);
   min-height: 100vh;
   padding-bottom: env(safe-area-inset-bottom);
-  /* Extra clearance for fixed header + tabs + iOS safe area */
-  padding-top: calc(var(--header-height) + var(--tabs-height) + env(safe-area-inset-top) + 20px);
+  padding-top: 0;
 }
 
 header {
   padding: 1rem 1rem 0.75rem;
+  padding-top: calc(1rem + env(safe-area-inset-top));
   display: flex;
   justify-content: space-between;
   align-items: center;
   background: rgba(3, 3, 8, 0.95);
   backdrop-filter: blur(28px);
   -webkit-backdrop-filter: blur(28px);
-  position: fixed;
+  position: sticky;
   top: 0;
-  left: 0;
-  right: 0;
-  height: var(--header-height);
   z-index: 40;
   border-bottom: 1px solid rgba(0, 168, 255, 0.15);
-  padding-top: calc(1rem + env(safe-area-inset-top));
 }
 
 header h1 {
@@ -71,13 +65,10 @@ header h1 {
   background: rgba(3, 3, 8, 0.95);
   backdrop-filter: blur(22px);
   border-bottom: 1px solid rgba(0, 168, 255, 0.12);
-  position: fixed;
-  top: calc(var(--header-height) + env(safe-area-inset-top));
-  left: 0;
-  right: 0;
-  height: var(--tabs-height);
+  position: sticky;
+  top: 0;
   z-index: 35;
-  padding: 0.25rem 0;
+  padding: 0.35rem 0;
   scrollbar-width: none;
 }
 
@@ -89,7 +80,7 @@ header h1 {
   background: none;
   border: none;
   color: #666;
-  padding: 0.7rem 0.4rem;
+  padding: 0.75rem 0.4rem;
   font-size: 0.85rem;
   font-weight: 700;
   position: relative;
@@ -118,7 +109,7 @@ header h1 {
 #content {
   position: relative;
   z-index: 1;
-  padding-top: 8px;
+  padding-top: 4px;
 }
 
 .card {
