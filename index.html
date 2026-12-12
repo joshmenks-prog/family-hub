@@ -7,8 +7,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Family Hub</title>
-  <link rel="stylesheet" href="css/styles.css?v=17">
-  <link rel="manifest" href="manifest.json?v=17">
+  <link rel="stylesheet" href="css/styles.css?v=18">
+  <link rel="manifest" href="manifest.json?v=18">
   <link rel="apple-touch-icon" href="icons/icon-192.jpg">
   <link rel="icon" href="icons/icon-192.jpg">
 </head>
@@ -58,6 +58,31 @@
     <button id="floatingAdd" style="display:none; position:fixed; bottom:24px; right:16px; z-index:100; width:64px; height:64px; border-radius:50%; background:#00ff9d; color:#000; border:none; font-size:32px; font-weight:bold; box-shadow:0 4px 20px rgba(0,255,157,0.5);">+</button>
   </div>
 
-  <script src="js/app.js?v=17"></script>
+  <!-- Add Task Modal -->
+  <div id="addModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:200; align-items:center; justify-content:center;">
+    <div style="background:#111; border:1px solid #00a8ff; border-radius:16px; padding:1.5rem; width:90%; max-width:340px; margin:auto;">
+      <h3 style="margin-bottom:1rem; color:#00a8ff;">Add Task</h3>
+      <input id="taskTitle" placeholder="Task title" style="width:100%; padding:0.8rem; margin-bottom:0.8rem; border-radius:10px; background:#1a1a1a; color:#fff; border:1px solid #333;">
+      <select id="taskCategory" style="width:100%; padding:0.8rem; margin-bottom:0.8rem; border-radius:10px; background:#1a1a1a; color:#fff; border:1px solid #333;">
+        <option value="Hygiene">Hygiene</option>
+        <option value="School Prep">School Prep</option>
+        <option value="Homework">Homework</option>
+        <option value="Chores">Chores</option>
+      </select>
+      <select id="taskPerson" style="width:100%; padding:0.8rem; margin-bottom:1.2rem; border-radius:10px; background:#1a1a1a; color:#fff; border:1px solid #333;">
+        <option value="Ben">Ben</option>
+        <option value="Sarah">Sarah</option>
+        <option value="Emma">Emma</option>
+        <option value="Josh">Josh</option>
+        <option value="Anne">Anne</option>
+      </select>
+      <div style="display:flex; gap:0.5rem;">
+        <button id="cancelAdd" style="flex:1; padding:0.8rem; border-radius:10px; background:#333; color:#fff; border:none;">Cancel</button>
+        <button id="saveAdd" style="flex:1; padding:0.8rem; border-radius:10px; background:#00ff9d; color:#000; border:none; font-weight:700;">Add</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/app.js?v=18"></script>
 </body>
 </html>
