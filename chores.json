@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-12T10:58:53-10:00",
+  "updatedAt": "2026-12-12T13:08:48-10:00",
   "date": "2026-12-12",
   "tasks": [
     {
@@ -24,8 +24,8 @@
       "dueDate": "2026-12-12",
       "dueTime": "15:30",
       "alexaTime": "6:00 PM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -232,8 +232,8 @@
       "dueDate": "2026-12-12",
       "dueTime": "16:00",
       "alexaTime": "9:00 AM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -245,8 +245,8 @@
       "dueDate": "2026-12-12",
       "dueTime": "15:30",
       "alexaTime": "9:00 AM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -258,8 +258,8 @@
       "dueDate": "2026-12-12",
       "dueTime": "15:30",
       "alexaTime": "9:00 AM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -609,6 +609,38 @@
       "category": "Chores",
       "dueDate": "2026-12-12",
       "detectedAt": "2026-12-12T10:58:53-10:00"
+    },
+    {
+      "title": "Shower",
+      "person": "Ben",
+      "assignee": "Ben",
+      "category": "Hygiene",
+      "dueDate": "2026-12-12",
+      "detectedAt": "2026-12-12T13:08:48-10:00"
+    },
+    {
+      "title": "Do homework",
+      "person": "Sarah",
+      "assignee": "Sarah",
+      "category": "Homework",
+      "dueDate": "2026-12-12",
+      "detectedAt": "2026-12-12T13:08:48-10:00"
+    },
+    {
+      "title": "Empty dish washer",
+      "person": "Sarah",
+      "assignee": "Sarah",
+      "category": "Chores",
+      "dueDate": "2026-12-12",
+      "detectedAt": "2026-12-12T13:08:48-10:00"
+    },
+    {
+      "title": "Fold laundry",
+      "person": "Sarah",
+      "assignee": "Sarah",
+      "category": "Chores",
+      "dueDate": "2026-12-12",
+      "detectedAt": "2026-12-12T13:08:48-10:00"
     }
   ]
 }
