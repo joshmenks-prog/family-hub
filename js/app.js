@@ -46,6 +46,7 @@ const userSelect = document.getElementById("userSelect");
 const loginScreen = document.getElementById("loginScreen");
 const app = document.getElementById("app");
 const floatingAdd = document.getElementById("floatingAdd");
+const addModal = document.getElementById("addModal");
 
 function save() {
   localStorage.setItem("familyHubTasks", JSON.stringify(tasks));
@@ -139,12 +140,28 @@ function showApp() {
   render();
 }
 
-function addTask(category) {
-  const title = prompt("Task title:");
-  if (!title) return;
-  const person = prompt("For who? (Ben, Sarah, Emma, Josh, Anne)") || currentUser;
+function openAddModal() {
+  document.getElementById("taskTitle").value = "";
+  document.getElementById("taskCategory").value = "Hygiene";
+  document.getElementById("taskPerson").value = currentUser || "Ben";
+  addModal.style.display = "flex";
+}
+
+function closeAddModal() {
+  addModal.style.display = "none";
+}
+
+function saveNewTask() {
+  const title = document.getElementById("taskTitle").value.trim();
+  const category = document.getElementById("taskCategory").value;
+  const person = document.getElementById("taskPerson").value;
+  if (!title) {
+    alert("Please enter a task title");
+    return;
+  }
   tasks.push({ id: Date.now(), title, category, person, done: false, source: "app" });
   save();
+  closeAddModal();
   render();
 }
 
@@ -241,11 +258,11 @@ function renderAchievements() {
 
 // Floating add button
 if (floatingAdd) {
-  floatingAdd.onclick = () => {
-    const cat = prompt("Category? (Hygiene, School Prep, Homework, Chores)") || "Hygiene";
-    addTask(cat);
-  };
+  floatingAdd.onclick = openAddModal;
 }
+
+document.getElementById("cancelAdd").onclick = closeAddModal;
+document.getElementById("saveAdd").onclick = saveNewTask;
 
 // Login handling
 document.getElementById("loginBtn").onclick = () => {
@@ -291,7 +308,7 @@ if (currentUser && users[currentUser]) {
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=17')
+    navigator.serviceWorker.register('./sw.js?v=18')
       .then(reg => console.log('Service Worker registered'))
       .catch(err => console.log('SW registration failed', err));
   });
