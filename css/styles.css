@@ -8,8 +8,8 @@
   --orange: #ff8c00;
   --purple: #b000cc;
   --pink: #ff6b9d;
-  --header-height: 70px;
-  --tabs-height: 58px;
+  --header-height: 78px;
+  --tabs-height: 64px;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -24,7 +24,8 @@ body {
   color: var(--text);
   min-height: 100vh;
   padding-bottom: env(safe-area-inset-bottom);
-  padding-top: calc(var(--header-height) + var(--tabs-height) + 12px);
+  /* Extra clearance for fixed header + tabs + iOS safe area */
+  padding-top: calc(var(--header-height) + var(--tabs-height) + env(safe-area-inset-top) + 20px);
 }
 
 header {
@@ -42,6 +43,7 @@ header {
   height: var(--header-height);
   z-index: 40;
   border-bottom: 1px solid rgba(0, 168, 255, 0.15);
+  padding-top: calc(1rem + env(safe-area-inset-top));
 }
 
 header h1 {
@@ -70,7 +72,7 @@ header h1 {
   backdrop-filter: blur(22px);
   border-bottom: 1px solid rgba(0, 168, 255, 0.12);
   position: fixed;
-  top: var(--header-height);
+  top: calc(var(--header-height) + env(safe-area-inset-top));
   left: 0;
   right: 0;
   height: var(--tabs-height);
@@ -116,27 +118,7 @@ header h1 {
 #content {
   position: relative;
   z-index: 1;
-}
-
-.add-bar {
-  position: sticky;
-  top: calc(var(--header-height) + var(--tabs-height));
-  z-index: 20;
-  background: rgba(3, 3, 8, 0.9);
-  padding: 0.6rem 1rem;
-  backdrop-filter: blur(10px);
-}
-
-.add-bar button {
-  width: 100%;
-  padding: 0.75rem;
-  background: #00a8ff;
-  border: none;
-  border-radius: 12px;
-  color: #000;
-  font-weight: 700;
-  font-size: 1rem;
-  box-shadow: 0 4px 15px rgba(0, 168, 255, 0.3);
+  padding-top: 8px;
 }
 
 .card {
