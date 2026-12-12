@@ -13,22 +13,13 @@ const users = {
   Emma: { role: "kid", pin: "3333" }
 };
 
-// Category mapping logic for Alexa chores:
-// Hygiene: bathroom/shower/toilet/sink related
-// Homework: anything with "homework"
-// School Prep: backpack/lunch/leave (none currently from Alexa)
-// Chores: everything else (dishes, floors, laundry, vacuum, trash, etc.)
 let tasks = JSON.parse(localStorage.getItem("familyHubTasks")) || [
-  // Sample app tasks
   { id: 1, title: "Brush teeth", category: "Hygiene", person: "Ben", done: false, source: "app", dueTime: "07:30" },
   { id: 2, title: "Shower", category: "Hygiene", person: "Sarah", done: false, source: "app", dueTime: "07:00" },
   { id: 3, title: "Brush teeth", category: "Hygiene", person: "Emma", done: false, source: "app", dueTime: "07:30" },
   { id: 4, title: "Backpack ready", category: "School Prep", person: "Ben", done: false, source: "app", dueTime: "07:45" },
   { id: 5, title: "Lunch packed", category: "School Prep", person: "Sarah", done: false, source: "app", dueTime: "07:45" },
   { id: 6, title: "Leave on time", category: "School Prep", person: "Emma", done: false, source: "app", dueTime: "07:50" },
-
-  // Alexa chores mapped (today's list + common recurring)
-  // Ben
   { id: 101, title: "Load dish washer", category: "Chores", person: "Ben", done: false, source: "alexa", dueTime: "18:00" },
   { id: 102, title: "Recycling", category: "Chores", person: "Ben", done: false, source: "alexa", dueTime: "15:30" },
   { id: 103, title: "Clean dining table and floor", category: "Chores", person: "Ben", done: false, source: "alexa", dueTime: "15:30" },
@@ -41,8 +32,6 @@ let tasks = JSON.parse(localStorage.getItem("familyHubTasks")) || [
   { id: 110, title: "Prep sun room for vacuuming", category: "Chores", person: "Ben", done: false, source: "alexa", dueTime: "15:30" },
   { id: 111, title: "Get Geoffrey ready (clean rollers and brush, empty filter)", category: "Chores", person: "Ben", done: false, source: "alexa", dueTime: "15:30" },
   { id: 112, title: "Do homework", category: "Homework", person: "Ben", done: false, source: "alexa", dueTime: "16:00" },
-
-  // Sarah
   { id: 201, title: "Empty dish washer", category: "Chores", person: "Sarah", done: false, source: "alexa", dueTime: "18:00" },
   { id: 202, title: "Set table", category: "Chores", person: "Sarah", done: false, source: "alexa", dueTime: "18:00" },
   { id: 203, title: "Clean dining table and floor", category: "Chores", person: "Sarah", done: false, source: "alexa", dueTime: "15:30" },
@@ -53,8 +42,6 @@ let tasks = JSON.parse(localStorage.getItem("familyHubTasks")) || [
   { id: 208, title: "Vacuum Sarah’s Room", category: "Chores", person: "Sarah", done: false, source: "alexa", dueTime: "15:30" },
   { id: 209, title: "Prep dining room and entry for vacuuming", category: "Chores", person: "Sarah", done: false, source: "alexa", dueTime: "15:30" },
   { id: 210, title: "Do homework", category: "Homework", person: "Sarah", done: false, source: "alexa", dueTime: "16:00" },
-
-  // Emma
   { id: 301, title: "Hand washing", category: "Chores", person: "Emma", done: false, source: "alexa", dueTime: "18:00" },
   { id: 302, title: "Wipe counters", category: "Chores", person: "Emma", done: false, source: "alexa", dueTime: "18:00" },
   { id: 303, title: "Living room and entry floor", category: "Chores", person: "Emma", done: false, source: "alexa", dueTime: "15:30" },
@@ -78,6 +65,7 @@ let streaks = JSON.parse(localStorage.getItem("familyHubStreaks")) || {
 let achievements = JSON.parse(localStorage.getItem("familyHubAchievements")) || [];
 
 let currentUser = localStorage.getItem("familyHubCurrentUser") || null;
+let viewFilter = localStorage.getItem("familyHubViewFilter") || "all";
 let currentTab = "overview";
 
 const content = document.getElementById("content");
@@ -92,6 +80,7 @@ function save() {
   localStorage.setItem("familyHubStreaks", JSON.stringify(streaks));
   localStorage.setItem("familyHubAchievements", JSON.stringify(achievements));
   if (currentUser) localStorage.setItem("familyHubCurrentUser", currentUser);
+  localStorage.setItem("familyHubViewFilter", viewFilter);
 }
 
 function isParent() {
@@ -144,8 +133,8 @@ function updateStreaks() {
 }
 
 function getFilteredTasks() {
-  if (isParent()) return tasks;
-  return tasks.filter(t => t.person === currentUser);
+  if (viewFilter === "all") return tasks;
+  return tasks.filter(t => t.person === viewFilter);
 }
 
 function getIcon(cat) {
@@ -181,7 +170,7 @@ function showLogin() {
 function showApp() {
   loginScreen.style.display = "none";
   app.style.display = "block";
-  userSelect.value = currentUser;
+  userSelect.value = viewFilter;
   if (floatingAdd) {
     floatingAdd.style.display = isParent() ? "block" : "none";
   }
@@ -190,7 +179,7 @@ function showApp() {
 function openAddModal() {
   document.getElementById("taskTitle").value = "";
   document.getElementById("taskCategory").value = "Hygiene";
-  document.getElementById("taskPerson").value = currentUser || "Ben";
+  document.getElementById("taskPerson").value = viewFilter !== "all" ? viewFilter : (currentUser || "Ben");
   document.getElementById("taskDue").value = "15:30";
   addModal.style.display = "flex";
 }
@@ -281,7 +270,7 @@ function render() {
 }
 
 function renderStreakSummary() {
-  const people = isParent() ? ["Ben", "Sarah", "Emma", "Josh", "Anne"] : [currentUser];
+  const people = viewFilter === "all" ? ["Ben", "Sarah", "Emma", "Josh", "Anne"] : [viewFilter];
   return `
     <div class="section-title"><span class="icon">🔥</span> Streaks</div>
     <div class="card">
@@ -324,6 +313,7 @@ document.getElementById("loginBtn").onclick = () => {
   const pin = document.getElementById("loginPin").value;
   if (users[name] && users[name].pin === pin) {
     currentUser = name;
+    viewFilter = name;
     save();
     showApp();
     render();
@@ -348,9 +338,9 @@ document.querySelectorAll(".tabs button").forEach(btn => {
 });
 
 userSelect.onchange = () => {
-  if (isParent()) {
-    render();
-  }
+  viewFilter = userSelect.value;
+  save();
+  render();
 };
 
 // Initial load
@@ -363,7 +353,7 @@ if (currentUser && users[currentUser]) {
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=20')
+    navigator.serviceWorker.register('./sw.js?v=21')
       .then(reg => console.log('Service Worker registered'))
       .catch(err => console.log('SW registration failed', err));
   });
