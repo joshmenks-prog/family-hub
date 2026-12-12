@@ -30,6 +30,7 @@ let viewFilter = localStorage.getItem("familyHubViewFilter") || "all";
 let currentTab = "overview";
 let webhookUrl = localStorage.getItem("familyHubWebhookUrl") || "";
 let webhookKey = localStorage.getItem("familyHubWebhookKey") || "";
+let editingTaskId = null;
 
 const content = document.getElementById("content");
 const userSelect = document.getElementById("userSelect");
@@ -169,18 +170,25 @@ function showApp() {
   }
 }
 
-function openAddModal() {
-  document.getElementById("taskTitle").value = "";
-  document.getElementById("taskCategory").value = "Hygiene";
-  document.getElementById("taskPerson").value = viewFilter !== "all" ? viewFilter : (currentUser || "Ben");
-  document.getElementById("taskDue").value = "15:30";
-  document.querySelectorAll("#dayCheckboxes input").forEach(cb => cb.checked = true);
-  document.querySelector('input[name="repeat"][value="repeating"]').checked = true;
+function openAddModal(task = null) {
+  editingTaskId = task ? task.id : null;
+  document.getElementById("taskTitle").value = task ? task.title : "";
+  document.getElementById("taskCategory").value = task ? task.category : "Hygiene";
+  document.getElementById("taskPerson").value = task ? task.person : (viewFilter !== "all" ? viewFilter : (currentUser || "Ben"));
+  document.getElementById("taskDue").value = task && task.dueTime ? task.dueTime : "15:30";
+  document.querySelectorAll("#dayCheckboxes input").forEach(cb => {
+    cb.checked = task && task.days ? task.days.includes(+cb.value) : true;
+  });
+  const repeatVal = task && task.repeating === false ? "once" : "repeating";
+  document.querySelector(`input[name="repeat"][value="${repeatVal}"]`).checked = true;
+  document.querySelector("#addModal h3").textContent = task ? "Edit Task" : "Add Task";
+  document.getElementById("saveAdd").textContent = task ? "Save" : "Add";
   addModal.style.display = "flex";
 }
 
 function closeAddModal() {
   addModal.style.display = "none";
+  editingTaskId = null;
 }
 
 function saveNewTask() {
@@ -194,17 +202,30 @@ function saveNewTask() {
     alert("Please enter a task title");
     return;
   }
-  tasks.push({
-    id: Date.now(),
-    title,
-    category,
-    person,
-    done: false,
-    source: "app",
-    dueTime,
-    days,
-    repeating
-  });
+
+  if (editingTaskId) {
+    const task = tasks.find(t => t.id === editingTaskId);
+    if (task) {
+      task.title = title;
+      task.category = category;
+      task.person = person;
+      task.dueTime = dueTime;
+      task.days = days;
+      task.repeating = repeating;
+    }
+  } else {
+    tasks.push({
+      id: Date.now(),
+      title,
+      category,
+      person,
+      done: false,
+      source: "app",
+      dueTime,
+      days,
+      repeating
+    });
+  }
   save();
   closeAddModal();
   const tabMap = { "Hygiene": "hygiene", "School Prep": "school", "Homework": "homework", "Chores": "chores" };
@@ -271,10 +292,11 @@ function render() {
       <div class="card">
         ${catTasks.length ? catTasks.map(t => {
           const dayLabel = t.repeating ? formatDays(t.days) : "One-time";
+          const editable = isParent() ? `style="cursor:pointer" data-edit-id="${t.id}"` : "";
           return `
           <div class="task">
             <div class="check ${t.done ? "done" : ""}" data-id="${t.id}" ${canEditTask(t) ? "" : "style='opacity:0.5; pointer-events:none'"}>${t.done ? "✓" : ""}</div>
-            <div class="title ${t.done ? "done" : ""}">${t.title} <small class="${personClass(t.person)}">· ${t.person}</small>${t.dueTime ? ` <small style="color:#aaa">· ${formatDue(t.dueTime)}</small>` : ""}${dayLabel ? ` <small style="color:#666">· ${dayLabel}</small>` : ""}</div>
+            <div class="title ${t.done ? "done" : ""}" ${editable}>${t.title} <small class="${personClass(t.person)}">· ${t.person}</small>${t.dueTime ? ` <small style="color:#aaa">· ${formatDue(t.dueTime)}</small>` : ""}${dayLabel ? ` <small style="color:#666">· ${dayLabel}</small>` : ""}</div>
             ${t.source === "alexa" ? '<div class="alexa">Alexa</div>' : ""}
           </div>
           `;
@@ -284,7 +306,8 @@ function render() {
 
     document.querySelectorAll(".check").forEach(el => {
       if (el.style.pointerEvents === "none") return;
-      el.onclick = async () => {
+      el.onclick = async (e) => {
+        e.stopPropagation();
         const id = +el.dataset.id;
         const task = tasks.find(t => t.id === id);
         if (task && canEditTask(task)) {
@@ -295,6 +318,16 @@ function render() {
         }
       };
     });
+
+    if (isParent()) {
+      document.querySelectorAll("[data-edit-id]").forEach(el => {
+        el.onclick = () => {
+          const id = +el.dataset.editId;
+          const task = tasks.find(t => t.id === id);
+          if (task) openAddModal(task);
+        };
+      });
+    }
   }
 }
 
@@ -329,7 +362,7 @@ function renderAchievements() {
 }
 
 // Event listeners
-if (floatingAdd) floatingAdd.onclick = openAddModal;
+if (floatingAdd) floatingAdd.onclick = () => openAddModal();
 document.getElementById("cancelAdd").onclick = closeAddModal;
 document.getElementById("saveAdd").onclick = saveNewTask;
 document.getElementById("settingsBtn").onclick = openSettings;
@@ -381,7 +414,7 @@ if (currentUser && users[currentUser]) {
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=25')
+    navigator.serviceWorker.register('./sw.js?v=27')
       .then(reg => console.log('Service Worker registered'))
       .catch(err => console.log('SW registration failed', err));
   });
