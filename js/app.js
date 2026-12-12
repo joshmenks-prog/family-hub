@@ -63,6 +63,52 @@ function todayStr() {
   return new Date().toISOString().slice(0, 10);
 }
 
+function tomorrowStr() {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
+function getTaskDate(task) {
+  if (task.dueDate) return task.dueDate;
+  return todayStr();
+}
+
+function groupByDay(taskList) {
+  const groups = {};
+  taskList.forEach(t => {
+    const date = getTaskDate(t);
+    if (!groups[date]) groups[date] = [];
+    groups[date].push(t);
+  });
+  return Object.keys(groups).sort().map(date => ({ date, tasks: groups[date] }));
+}
+
+function formatDayLabel(dateStr) {
+  const today = todayStr();
+  const tomorrow = tomorrowStr();
+  if (dateStr === today) return "Today";
+  if (dateStr === tomorrow) return "Tomorrow";
+  const d = new Date(dateStr + "T12:00:00");
+  return d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+}
+
+async function loadFromChoresJson() {
+  try {
+    const res = await fetch("./chores.json?" + Date.now());
+    if (!res.ok) return;
+    const remote = await res.json();
+    if (Array.isArray(remote) && remote.length) {
+      const localApp = tasks.filter(t => t.source !== "alexa");
+      const alexa = remote.map(t => ({ ...t, source: "alexa" }));
+      tasks = [...localApp, ...alexa];
+      save();
+    }
+  } catch (e) {
+    console.log("No chores.json yet");
+  }
+}
+
 async function notifyAlexa(task, completed) {
   if (!webhookUrl || !webhookKey || task.source !== "alexa") return;
   try {
@@ -75,7 +121,7 @@ async function notifyAlexa(task, completed) {
       body: JSON.stringify({
         assignee: task.person,
         title: task.title,
-        dueDate: todayStr(),
+        dueDate: getTaskDate(task),
         completed: completed
       })
     });
@@ -89,7 +135,7 @@ function updateStreaks() {
   const people = ["Ben", "Sarah", "Emma", "Josh", "Anne"];
 
   people.forEach(person => {
-    const personTasks = tasks.filter(t => t.person === person);
+    const personTasks = tasks.filter(t => t.person === person && getTaskDate(t) === today);
     const allDone = personTasks.length > 0 && personTasks.every(t => t.done);
     const s = streaks[person];
 
@@ -223,7 +269,8 @@ function saveNewTask() {
       source: "app",
       dueTime,
       days,
-      repeating
+      repeating,
+      dueDate: todayStr()
     });
   }
   save();
@@ -254,6 +301,18 @@ function saveSettings() {
   alert("Webhook settings saved on this device");
 }
 
+function renderTask(t) {
+  const dayLabel = t.repeating ? formatDays(t.days) : "One-time";
+  const editable = isParent() ? `style="cursor:pointer" data-edit-id="${t.id}"` : "";
+  return `
+    <div class="task">
+      <div class="check ${t.done ? "done" : ""}" data-id="${t.id}" ${canEditTask(t) ? "" : "style='opacity:0.5; pointer-events:none'"}>${t.done ? "✓" : ""}</div>
+      <div class="title ${t.done ? "done" : ""}" ${editable}>${t.title} <small class="${personClass(t.person)}">· ${t.person}</small>${t.dueTime ? ` <small style="color:#aaa">· ${formatDue(t.dueTime)}</small>` : ""}${dayLabel ? ` <small style="color:#666">· ${dayLabel}</small>` : ""}</div>
+      ${t.source === "alexa" ? '<div class="alexa">Alexa</div>' : ""}
+    </div>
+  `;
+}
+
 function render() {
   if (!currentUser) {
     showLogin();
@@ -265,13 +324,13 @@ function render() {
 
   if (currentTab === "overview") {
     content.innerHTML = categories.map(cat => {
-      const catTasks = filtered.filter(t => t.category === cat.name);
+      const catTasks = filtered.filter(t => t.category === cat.name && getTaskDate(t) === todayStr());
       const done = catTasks.filter(t => t.done).length;
       const pct = catTasks.length ? Math.round((done / catTasks.length) * 100) : 0;
       return `
         <div class="card overview-card" data-tab="${cat.tab}">
           <div class="section-title"><span class="icon">${cat.icon}</span> ${cat.name}</div>
-          <div>${done} / ${catTasks.length} done</div>
+          <div>${done} / ${catTasks.length} done today</div>
           <div class="progress"><div class="progress-bar" style="width:${pct}%"></div></div>
         </div>
       `;
@@ -287,22 +346,32 @@ function render() {
     const cat = currentTab === "school" ? "School Prep" : currentTab.charAt(0).toUpperCase() + currentTab.slice(1);
     const catTasks = filtered.filter(t => t.category === cat);
     const icon = getIcon(cat);
+    const groups = groupByDay(catTasks);
+
     content.innerHTML = `
       <div class="section-title"><span class="icon">${icon}</span> ${cat}</div>
-      <div class="card">
-        ${catTasks.length ? catTasks.map(t => {
-          const dayLabel = t.repeating ? formatDays(t.days) : "One-time";
-          const editable = isParent() ? `style="cursor:pointer" data-edit-id="${t.id}"` : "";
-          return `
-          <div class="task">
-            <div class="check ${t.done ? "done" : ""}" data-id="${t.id}" ${canEditTask(t) ? "" : "style='opacity:0.5; pointer-events:none'"}>${t.done ? "✓" : ""}</div>
-            <div class="title ${t.done ? "done" : ""}" ${editable}>${t.title} <small class="${personClass(t.person)}">· ${t.person}</small>${t.dueTime ? ` <small style="color:#aaa">· ${formatDue(t.dueTime)}</small>` : ""}${dayLabel ? ` <small style="color:#666">· ${dayLabel}</small>` : ""}</div>
-            ${t.source === "alexa" ? '<div class="alexa">Alexa</div>' : ""}
+      ${groups.length ? groups.map(g => {
+        const isToday = g.date === todayStr();
+        const collapsed = !isToday ? "collapsed" : "";
+        return `
+          <div class="day-group ${collapsed}" data-date="${g.date}">
+            <div class="day-header" style="display:flex; justify-content:space-between; align-items:center; padding:0.6rem 1rem; cursor:pointer; font-weight:700;">
+              <span>${formatDayLabel(g.date)}</span>
+              <span style="color:#888; font-size:0.85rem;">${g.tasks.filter(t => t.done).length} / ${g.tasks.length}</span>
+            </div>
+            <div class="day-body card" style="margin-top:0;">
+              ${g.tasks.map(renderTask).join("")}
+            </div>
           </div>
-          `;
-        }).join("") : "<p style='color:#888'>No tasks yet</p>"}
-      </div>
+        `;
+      }).join("") : "<div class='card'><p style='color:#888'>No tasks yet</p></div>"}
     `;
+
+    document.querySelectorAll(".day-header").forEach(header => {
+      header.onclick = () => {
+        header.parentElement.classList.toggle("collapsed");
+      };
+    });
 
     document.querySelectorAll(".check").forEach(el => {
       if (el.style.pointerEvents === "none") return;
@@ -405,16 +474,19 @@ userSelect.onchange = () => {
 };
 
 // Initial load
-if (currentUser && users[currentUser]) {
-  showApp();
-  render();
-} else {
-  showLogin();
-}
+(async () => {
+  await loadFromChoresJson();
+  if (currentUser && users[currentUser]) {
+    showApp();
+    render();
+  } else {
+    showLogin();
+  }
+})();
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=27')
+    navigator.serviceWorker.register('./sw.js?v=28')
       .then(reg => console.log('Service Worker registered'))
       .catch(err => console.log('SW registration failed', err));
   });
