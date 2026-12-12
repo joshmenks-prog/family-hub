@@ -7,8 +7,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Family Hub</title>
-  <link rel="stylesheet" href="css/styles.css?v=24">
-  <link rel="manifest" href="manifest.json?v=24">
+  <link rel="stylesheet" href="css/styles.css?v=25">
+  <link rel="manifest" href="manifest.json?v=25">
   <link rel="apple-touch-icon" href="icons/icon-192.jpg">
   <link rel="icon" href="icons/icon-192.jpg">
 </head>
@@ -59,8 +59,8 @@
   </div>
 
   <!-- Add Task Modal -->
-  <div id="addModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:200; align-items:center; justify-content:center;">
-    <div style="background:#111; border:1px solid #00a8ff; border-radius:16px; padding:1.5rem; width:90%; max-width:340px; margin:auto;">
+  <div id="addModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:200; align-items:center; justify-content:center; overflow-y:auto;">
+    <div style="background:#111; border:1px solid #00a8ff; border-radius:16px; padding:1.5rem; width:90%; max-width:360px; margin:1rem auto;">
       <h3 style="margin-bottom:1rem; color:#00a8ff;">Add Task</h3>
       <input id="taskTitle" placeholder="Task title" style="width:100%; padding:0.8rem; margin-bottom:0.8rem; border-radius:10px; background:#1a1a1a; color:#fff; border:1px solid #333;">
       <select id="taskCategory" style="width:100%; padding:0.8rem; margin-bottom:0.8rem; border-radius:10px; background:#1a1a1a; color:#fff; border:1px solid #333;">
@@ -76,7 +76,26 @@
         <option value="Josh">Josh</option>
         <option value="Anne">Anne</option>
       </select>
-      <input id="taskDue" type="time" value="15:30" style="width:100%; padding:0.8rem; margin-bottom:1.2rem; border-radius:10px; background:#1a1a1a; color:#fff; border:1px solid #333;">
+      <div style="margin-bottom:0.8rem;">
+        <label style="color:#aaa; font-size:0.85rem; display:block; margin-bottom:0.4rem;">Due time</label>
+        <input id="taskDue" type="time" value="15:30" style="width:100%; padding:0.8rem; border-radius:10px; background:#1a1a1a; color:#fff; border:1px solid #333; text-align:center; font-size:1.1rem;">
+      </div>
+      <div style="margin-bottom:0.8rem;">
+        <label style="color:#aaa; font-size:0.85rem; display:block; margin-bottom:0.4rem;">Days</label>
+        <div id="dayCheckboxes" style="display:flex; flex-wrap:wrap; gap:0.4rem; justify-content:center;">
+          <label style="background:#1a1a1a; border:1px solid #333; border-radius:8px; padding:0.4rem 0.6rem; font-size:0.85rem;"><input type="checkbox" value="0" checked> Sun</label>
+          <label style="background:#1a1a1a; border:1px solid #333; border-radius:8px; padding:0.4rem 0.6rem; font-size:0.85rem;"><input type="checkbox" value="1" checked> Mon</label>
+          <label style="background:#1a1a1a; border:1px solid #333; border-radius:8px; padding:0.4rem 0.6rem; font-size:0.85rem;"><input type="checkbox" value="2" checked> Tue</label>
+          <label style="background:#1a1a1a; border:1px solid #333; border-radius:8px; padding:0.4rem 0.6rem; font-size:0.85rem;"><input type="checkbox" value="3" checked> Wed</label>
+          <label style="background:#1a1a1a; border:1px solid #333; border-radius:8px; padding:0.4rem 0.6rem; font-size:0.85rem;"><input type="checkbox" value="4" checked> Thu</label>
+          <label style="background:#1a1a1a; border:1px solid #333; border-radius:8px; padding:0.4rem 0.6rem; font-size:0.85rem;"><input type="checkbox" value="5" checked> Fri</label>
+          <label style="background:#1a1a1a; border:1px solid #333; border-radius:8px; padding:0.4rem 0.6rem; font-size:0.85rem;"><input type="checkbox" value="6" checked> Sat</label>
+        </div>
+      </div>
+      <div style="margin-bottom:1.2rem; text-align:center;">
+        <label style="color:#aaa; font-size:0.85rem; margin-right:1rem;"><input type="radio" name="repeat" value="repeating" checked> Repeating</label>
+        <label style="color:#aaa; font-size:0.85rem;"><input type="radio" name="repeat" value="once"> One-time</label>
+      </div>
       <div style="display:flex; gap:0.5rem;">
         <button id="cancelAdd" style="flex:1; padding:0.8rem; border-radius:10px; background:#333; color:#fff; border:none;">Cancel</button>
         <button id="saveAdd" style="flex:1; padding:0.8rem; border-radius:10px; background:#00ff9d; color:#000; border:none; font-weight:700;">Add</button>
@@ -98,6 +117,6 @@
     </div>
   </div>
 
-  <script src="js/app.js?v=24"></script>
+  <script src="js/app.js?v=25"></script>
 </body>
 </html>
