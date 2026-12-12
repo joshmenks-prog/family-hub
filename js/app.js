@@ -13,19 +13,58 @@ const users = {
   Emma: { role: "kid", pin: "3333" }
 };
 
+// Category mapping logic for Alexa chores:
+// Hygiene: bathroom/shower/toilet/sink related
+// Homework: anything with "homework"
+// School Prep: backpack/lunch/leave (none currently from Alexa)
+// Chores: everything else (dishes, floors, laundry, vacuum, trash, etc.)
 let tasks = JSON.parse(localStorage.getItem("familyHubTasks")) || [
-  { id: 1, title: "Brush teeth", category: "Hygiene", person: "Ben", done: false, source: "app" },
-  { id: 2, title: "Shower", category: "Hygiene", person: "Sarah", done: false, source: "app" },
-  { id: 3, title: "Brush teeth", category: "Hygiene", person: "Emma", done: false, source: "app" },
-  { id: 4, title: "Backpack ready", category: "School Prep", person: "Ben", done: false, source: "app" },
-  { id: 5, title: "Lunch packed", category: "School Prep", person: "Sarah", done: false, source: "app" },
-  { id: 6, title: "Leave on time", category: "School Prep", person: "Emma", done: false, source: "app" },
-  { id: 7, title: "Math homework", category: "Homework", person: "Ben", done: false, source: "app" },
-  { id: 8, title: "English reading", category: "Homework", person: "Sarah", done: false, source: "app" },
-  { id: 9, title: "Science worksheet", category: "Homework", person: "Emma", done: false, source: "app" },
-  { id: 10, title: "Empty dishwasher", category: "Chores", person: "Ben", done: false, source: "alexa" },
-  { id: 11, title: "Set table", category: "Chores", person: "Sarah", done: false, source: "alexa" },
-  { id: 12, title: "Load dishwasher", category: "Chores", person: "Emma", done: false, source: "alexa" },
+  // Sample app tasks
+  { id: 1, title: "Brush teeth", category: "Hygiene", person: "Ben", done: false, source: "app", dueTime: "07:30" },
+  { id: 2, title: "Shower", category: "Hygiene", person: "Sarah", done: false, source: "app", dueTime: "07:00" },
+  { id: 3, title: "Brush teeth", category: "Hygiene", person: "Emma", done: false, source: "app", dueTime: "07:30" },
+  { id: 4, title: "Backpack ready", category: "School Prep", person: "Ben", done: false, source: "app", dueTime: "07:45" },
+  { id: 5, title: "Lunch packed", category: "School Prep", person: "Sarah", done: false, source: "app", dueTime: "07:45" },
+  { id: 6, title: "Leave on time", category: "School Prep", person: "Emma", done: false, source: "app", dueTime: "07:50" },
+
+  // Alexa chores mapped (today's list + common recurring)
+  // Ben
+  { id: 101, title: "Load dish washer", category: "Chores", person: "Ben", done: false, source: "alexa", dueTime: "18:00" },
+  { id: 102, title: "Recycling", category: "Chores", person: "Ben", done: false, source: "alexa", dueTime: "15:30" },
+  { id: 103, title: "Clean dining table and floor", category: "Chores", person: "Ben", done: false, source: "alexa", dueTime: "15:30" },
+  { id: 104, title: "Hallway floor", category: "Chores", person: "Ben", done: false, source: "alexa", dueTime: "15:30" },
+  { id: 105, title: "Bedroom floors", category: "Chores", person: "Ben", done: false, source: "alexa", dueTime: "15:30" },
+  { id: 106, title: "Mom and Dad's bathroom sink", category: "Hygiene", person: "Ben", done: false, source: "alexa", dueTime: "15:30" },
+  { id: 107, title: "Fold laundry", category: "Chores", person: "Ben", done: false, source: "alexa", dueTime: "15:30" },
+  { id: 108, title: "Get room ready for Roomba", category: "Chores", person: "Ben", done: false, source: "alexa", dueTime: "15:30" },
+  { id: 109, title: "Vacuum Ben’s Room", category: "Chores", person: "Ben", done: false, source: "alexa", dueTime: "15:30" },
+  { id: 110, title: "Prep sun room for vacuuming", category: "Chores", person: "Ben", done: false, source: "alexa", dueTime: "15:30" },
+  { id: 111, title: "Get Geoffrey ready (clean rollers and brush, empty filter)", category: "Chores", person: "Ben", done: false, source: "alexa", dueTime: "15:30" },
+  { id: 112, title: "Do homework", category: "Homework", person: "Ben", done: false, source: "alexa", dueTime: "16:00" },
+
+  // Sarah
+  { id: 201, title: "Empty dish washer", category: "Chores", person: "Sarah", done: false, source: "alexa", dueTime: "18:00" },
+  { id: 202, title: "Set table", category: "Chores", person: "Sarah", done: false, source: "alexa", dueTime: "18:00" },
+  { id: 203, title: "Clean dining table and floor", category: "Chores", person: "Sarah", done: false, source: "alexa", dueTime: "15:30" },
+  { id: 204, title: "Bedroom floors", category: "Chores", person: "Sarah", done: false, source: "alexa", dueTime: "15:30" },
+  { id: 205, title: "Both toilets", category: "Hygiene", person: "Sarah", done: false, source: "alexa", dueTime: "15:30" },
+  { id: 206, title: "Fold laundry", category: "Chores", person: "Sarah", done: false, source: "alexa", dueTime: "15:30" },
+  { id: 207, title: "Get room ready for Roomba", category: "Chores", person: "Sarah", done: false, source: "alexa", dueTime: "15:30" },
+  { id: 208, title: "Vacuum Sarah’s Room", category: "Chores", person: "Sarah", done: false, source: "alexa", dueTime: "15:30" },
+  { id: 209, title: "Prep dining room and entry for vacuuming", category: "Chores", person: "Sarah", done: false, source: "alexa", dueTime: "15:30" },
+  { id: 210, title: "Do homework", category: "Homework", person: "Sarah", done: false, source: "alexa", dueTime: "16:00" },
+
+  // Emma
+  { id: 301, title: "Hand washing", category: "Chores", person: "Emma", done: false, source: "alexa", dueTime: "18:00" },
+  { id: 302, title: "Wipe counters", category: "Chores", person: "Emma", done: false, source: "alexa", dueTime: "18:00" },
+  { id: 303, title: "Living room and entry floor", category: "Chores", person: "Emma", done: false, source: "alexa", dueTime: "15:30" },
+  { id: 304, title: "Bedroom floors", category: "Chores", person: "Emma", done: false, source: "alexa", dueTime: "15:30" },
+  { id: 305, title: "Kid bathroom sink", category: "Hygiene", person: "Emma", done: false, source: "alexa", dueTime: "15:30" },
+  { id: 306, title: "Fold laundry", category: "Chores", person: "Emma", done: false, source: "alexa", dueTime: "15:30" },
+  { id: 307, title: "Get room ready for Roomba", category: "Chores", person: "Emma", done: false, source: "alexa", dueTime: "15:30" },
+  { id: 308, title: "Vacuum Emma’s Room", category: "Chores", person: "Emma", done: false, source: "alexa", dueTime: "15:30" },
+  { id: 309, title: "Prep living room and den for vacuuming", category: "Chores", person: "Emma", done: false, source: "alexa", dueTime: "15:30" },
+  { id: 310, title: "Do homework", category: "Homework", person: "Emma", done: false, source: "alexa", dueTime: "16:00" },
 ];
 
 let streaks = JSON.parse(localStorage.getItem("familyHubStreaks")) || {
@@ -105,7 +144,6 @@ function updateStreaks() {
 }
 
 function getFilteredTasks() {
-  // Parents see everything. Kids see only their own.
   if (isParent()) return tasks;
   return tasks.filter(t => t.person === currentUser);
 }
@@ -117,6 +155,14 @@ function getIcon(cat) {
 
 function personClass(name) {
   return `person-${name}`;
+}
+
+function formatDue(dueTime) {
+  if (!dueTime) return "";
+  const [h, m] = dueTime.split(":");
+  const hour = +h % 12 || 12;
+  const ampm = +h >= 12 ? "PM" : "AM";
+  return `${hour}:${m} ${ampm}`;
 }
 
 function switchToTab(tab) {
@@ -145,6 +191,7 @@ function openAddModal() {
   document.getElementById("taskTitle").value = "";
   document.getElementById("taskCategory").value = "Hygiene";
   document.getElementById("taskPerson").value = currentUser || "Ben";
+  document.getElementById("taskDue").value = "15:30";
   addModal.style.display = "flex";
 }
 
@@ -156,14 +203,14 @@ function saveNewTask() {
   const title = document.getElementById("taskTitle").value.trim();
   const category = document.getElementById("taskCategory").value;
   const person = document.getElementById("taskPerson").value;
+  const dueTime = document.getElementById("taskDue").value;
   if (!title) {
     alert("Please enter a task title");
     return;
   }
-  tasks.push({ id: Date.now(), title, category, person, done: false, source: "app" });
+  tasks.push({ id: Date.now(), title, category, person, done: false, source: "app", dueTime });
   save();
   closeAddModal();
-  // Switch to the category tab so the new task is visible immediately
   const tabMap = { "Hygiene": "hygiene", "School Prep": "school", "Homework": "homework", "Chores": "chores" };
   if (tabMap[category]) {
     switchToTab(tabMap[category]);
@@ -211,7 +258,7 @@ function render() {
         ${catTasks.length ? catTasks.map(t => `
           <div class="task">
             <div class="check ${t.done ? "done" : ""}" data-id="${t.id}" ${canEditTask(t) ? "" : "style='opacity:0.5; pointer-events:none'"}>${t.done ? "✓" : ""}</div>
-            <div class="title ${t.done ? "done" : ""}">${t.title} <small class="${personClass(t.person)}">· ${t.person}</small></div>
+            <div class="title ${t.done ? "done" : ""}">${t.title} <small class="${personClass(t.person)}">· ${t.person}</small>${t.dueTime ? ` <small style="color:#aaa">· ${formatDue(t.dueTime)}</small>` : ""}</div>
             ${t.source === "alexa" ? '<div class="alexa">Alexa</div>' : ""}
           </div>
         `).join("") : "<p style='color:#888'>No tasks yet</p>"}
@@ -302,8 +349,6 @@ document.querySelectorAll(".tabs button").forEach(btn => {
 
 userSelect.onchange = () => {
   if (isParent()) {
-    // Allow parent to filter view, but keep their identity for permissions
-    // For now just re-render; full multi-view can come later
     render();
   }
 };
@@ -318,7 +363,7 @@ if (currentUser && users[currentUser]) {
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=19')
+    navigator.serviceWorker.register('./sw.js?v=20')
       .then(reg => console.log('Service Worker registered'))
       .catch(err => console.log('SW registration failed', err));
   });
