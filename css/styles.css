@@ -202,3 +202,14 @@ header h1 {
 .person-Ben { color: #ff8c00; }
 .person-Josh { color: #00a8ff; }
 .person-Anne { color: #ff3b30; }
+
+/* Keep time inputs inside their container on iOS */
+input[type="time"] {
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  display: block;
+  -webkit-appearance: none;
+  appearance: none;
+  min-height: 44px;
+}
