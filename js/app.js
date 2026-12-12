@@ -13,6 +13,8 @@ const users = {
   Emma: { role: "kid", pin: "3333" }
 };
 
+const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
 let tasks = JSON.parse(localStorage.getItem("familyHubTasks")) || [];
 let streaks = JSON.parse(localStorage.getItem("familyHubStreaks")) || {
   Ben: { current: 0, best: 0, lastDate: null },
@@ -139,6 +141,12 @@ function formatDue(dueTime) {
   return `${hour}:${m} ${ampm}`;
 }
 
+function formatDays(days) {
+  if (!days || days.length === 7) return "Daily";
+  if (days.length === 0) return "";
+  return days.map(d => dayNames[d]).join(" ");
+}
+
 function switchToTab(tab) {
   document.querySelector(".tabs button.active")?.classList.remove("active");
   document.querySelector(`.tabs button[data-tab="${tab}"]`)?.classList.add("active");
@@ -166,6 +174,8 @@ function openAddModal() {
   document.getElementById("taskCategory").value = "Hygiene";
   document.getElementById("taskPerson").value = viewFilter !== "all" ? viewFilter : (currentUser || "Ben");
   document.getElementById("taskDue").value = "15:30";
+  document.querySelectorAll("#dayCheckboxes input").forEach(cb => cb.checked = true);
+  document.querySelector('input[name="repeat"][value="repeating"]').checked = true;
   addModal.style.display = "flex";
 }
 
@@ -178,11 +188,23 @@ function saveNewTask() {
   const category = document.getElementById("taskCategory").value;
   const person = document.getElementById("taskPerson").value;
   const dueTime = document.getElementById("taskDue").value;
+  const days = Array.from(document.querySelectorAll("#dayCheckboxes input:checked")).map(cb => +cb.value);
+  const repeating = document.querySelector('input[name="repeat"]:checked').value === "repeating";
   if (!title) {
     alert("Please enter a task title");
     return;
   }
-  tasks.push({ id: Date.now(), title, category, person, done: false, source: "app", dueTime });
+  tasks.push({
+    id: Date.now(),
+    title,
+    category,
+    person,
+    done: false,
+    source: "app",
+    dueTime,
+    days,
+    repeating
+  });
   save();
   closeAddModal();
   const tabMap = { "Hygiene": "hygiene", "School Prep": "school", "Homework": "homework", "Chores": "chores" };
@@ -247,13 +269,16 @@ function render() {
     content.innerHTML = `
       <div class="section-title"><span class="icon">${icon}</span> ${cat}</div>
       <div class="card">
-        ${catTasks.length ? catTasks.map(t => `
+        ${catTasks.length ? catTasks.map(t => {
+          const dayLabel = t.repeating ? formatDays(t.days) : "One-time";
+          return `
           <div class="task">
             <div class="check ${t.done ? "done" : ""}" data-id="${t.id}" ${canEditTask(t) ? "" : "style='opacity:0.5; pointer-events:none'"}>${t.done ? "✓" : ""}</div>
-            <div class="title ${t.done ? "done" : ""}">${t.title} <small class="${personClass(t.person)}">· ${t.person}</small>${t.dueTime ? ` <small style="color:#aaa">· ${formatDue(t.dueTime)}</small>` : ""}</div>
+            <div class="title ${t.done ? "done" : ""}">${t.title} <small class="${personClass(t.person)}">· ${t.person}</small>${t.dueTime ? ` <small style="color:#aaa">· ${formatDue(t.dueTime)}</small>` : ""}${dayLabel ? ` <small style="color:#666">· ${dayLabel}</small>` : ""}</div>
             ${t.source === "alexa" ? '<div class="alexa">Alexa</div>' : ""}
           </div>
-        `).join("") : "<p style='color:#888'>No tasks yet</p>"}
+          `;
+        }).join("") : "<p style='color:#888'>No tasks yet</p>"}
       </div>
     `;
 
@@ -356,7 +381,7 @@ if (currentUser && users[currentUser]) {
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=22')
+    navigator.serviceWorker.register('./sw.js?v=25')
       .then(reg => console.log('Service Worker registered'))
       .catch(err => console.log('SW registration failed', err));
   });
