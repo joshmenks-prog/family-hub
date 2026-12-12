@@ -96,17 +96,25 @@ function formatDayLabel(dateStr) {
 async function loadFromChoresJson() {
   try {
     const res = await fetch("./chores.json?" + Date.now());
-    if (!res.ok) return;
+    if (!res.ok) return false;
     const remote = await res.json();
-    if (Array.isArray(remote) && remote.length) {
+    const list = Array.isArray(remote) ? remote : (remote.tasks || []);
+    if (list.length) {
       const localApp = tasks.filter(t => t.source !== "alexa");
-      const alexa = remote.map(t => ({ ...t, source: "alexa" }));
+      const alexa = list.map(t => ({
+        ...t,
+        source: "alexa",
+        done: t.done || t.completed || false,
+        id: t.id || Date.now() + Math.random()
+      }));
       tasks = [...localApp, ...alexa];
       save();
+      return true;
     }
   } catch (e) {
     console.log("No chores.json yet");
   }
+  return false;
 }
 
 async function notifyAlexa(task, completed) {
@@ -349,7 +357,10 @@ function render() {
     const groups = groupByDay(catTasks);
 
     content.innerHTML = `
-      <div class="section-title"><span class="icon">${icon}</span> ${cat}</div>
+      <div class="section-title" style="display:flex; justify-content:space-between; align-items:center;">
+        <span><span class="icon">${icon}</span> ${cat}</span>
+        <button id="syncNow" style="background:none; border:1px solid #00a8ff; color:#00a8ff; border-radius:8px; padding:0.3rem 0.6rem; font-size:0.8rem;">Sync</button>
+      </div>
       ${groups.length ? groups.map(g => {
         const isToday = g.date === todayStr();
         const collapsed = !isToday ? "collapsed" : "";
@@ -366,6 +377,13 @@ function render() {
         `;
       }).join("") : "<div class='card'><p style='color:#888'>No tasks yet</p></div>"}
     `;
+
+    document.getElementById("syncNow")?.addEventListener("click", async () => {
+      const btn = document.getElementById("syncNow");
+      btn.textContent = "Syncing...";
+      await loadFromChoresJson();
+      render();
+    });
 
     document.querySelectorAll(".day-header").forEach(header => {
       header.onclick = () => {
@@ -484,9 +502,17 @@ userSelect.onchange = () => {
   }
 })();
 
+// Poll for updates every 2 minutes while the app is open
+setInterval(async () => {
+  if (currentUser) {
+    const changed = await loadFromChoresJson();
+    if (changed) render();
+  }
+}, 120000);
+
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=28')
+    navigator.serviceWorker.register('./sw.js?v=29')
       .then(reg => console.log('Service Worker registered'))
       .catch(err => console.log('SW registration failed', err));
   });
