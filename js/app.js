@@ -105,7 +105,9 @@ function updateStreaks() {
 }
 
 function getFilteredTasks() {
-  return tasks.filter(t => currentUser === "all" || t.person === currentUser || isParent());
+  // Parents see everything. Kids see only their own.
+  if (isParent()) return tasks;
+  return tasks.filter(t => t.person === currentUser);
 }
 
 function getIcon(cat) {
@@ -137,7 +139,6 @@ function showApp() {
   if (floatingAdd) {
     floatingAdd.style.display = isParent() ? "block" : "none";
   }
-  render();
 }
 
 function openAddModal() {
@@ -162,7 +163,13 @@ function saveNewTask() {
   tasks.push({ id: Date.now(), title, category, person, done: false, source: "app" });
   save();
   closeAddModal();
-  render();
+  // Switch to the category tab so the new task is visible immediately
+  const tabMap = { "Hygiene": "hygiene", "School Prep": "school", "Homework": "homework", "Chores": "chores" };
+  if (tabMap[category]) {
+    switchToTab(tabMap[category]);
+  } else {
+    render();
+  }
 }
 
 function render() {
@@ -201,13 +208,13 @@ function render() {
     content.innerHTML = `
       <div class="section-title"><span class="icon">${icon}</span> ${cat}</div>
       <div class="card">
-        ${catTasks.map(t => `
+        ${catTasks.length ? catTasks.map(t => `
           <div class="task">
             <div class="check ${t.done ? "done" : ""}" data-id="${t.id}" ${canEditTask(t) ? "" : "style='opacity:0.5; pointer-events:none'"}>${t.done ? "✓" : ""}</div>
             <div class="title ${t.done ? "done" : ""}">${t.title} <small class="${personClass(t.person)}">· ${t.person}</small></div>
             ${t.source === "alexa" ? '<div class="alexa">Alexa</div>' : ""}
           </div>
-        `).join("") || "<p style='color:#888'>No tasks</p>"}
+        `).join("") : "<p style='color:#888'>No tasks yet</p>"}
       </div>
     `;
 
@@ -227,7 +234,7 @@ function render() {
 }
 
 function renderStreakSummary() {
-  const people = currentUser === "all" || isParent() ? ["Ben", "Sarah", "Emma", "Josh", "Anne"] : [currentUser];
+  const people = isParent() ? ["Ben", "Sarah", "Emma", "Josh", "Anne"] : [currentUser];
   return `
     <div class="section-title"><span class="icon">🔥</span> Streaks</div>
     <div class="card">
@@ -272,6 +279,7 @@ document.getElementById("loginBtn").onclick = () => {
     currentUser = name;
     save();
     showApp();
+    render();
   } else {
     alert("Wrong PIN");
   }
@@ -294,7 +302,8 @@ document.querySelectorAll(".tabs button").forEach(btn => {
 
 userSelect.onchange = () => {
   if (isParent()) {
-    currentUser = userSelect.value === "all" ? currentUser : userSelect.value;
+    // Allow parent to filter view, but keep their identity for permissions
+    // For now just re-render; full multi-view can come later
     render();
   }
 };
@@ -302,13 +311,14 @@ userSelect.onchange = () => {
 // Initial load
 if (currentUser && users[currentUser]) {
   showApp();
+  render();
 } else {
   showLogin();
 }
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=18')
+    navigator.serviceWorker.register('./sw.js?v=19')
       .then(reg => console.log('Service Worker registered'))
       .catch(err => console.log('SW registration failed', err));
   });
