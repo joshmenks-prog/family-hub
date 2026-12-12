@@ -13,47 +13,7 @@ const users = {
   Emma: { role: "kid", pin: "3333" }
 };
 
-let tasks = JSON.parse(localStorage.getItem("familyHubTasks")) || [
-  { id: 1, title: "Brush teeth", category: "Hygiene", person: "Ben", done: false, source: "app", dueTime: "07:30" },
-  { id: 2, title: "Shower", category: "Hygiene", person: "Sarah", done: false, source: "app", dueTime: "07:00" },
-  { id: 3, title: "Brush teeth", category: "Hygiene", person: "Emma", done: false, source: "app", dueTime: "07:30" },
-  { id: 4, title: "Backpack ready", category: "School Prep", person: "Ben", done: false, source: "app", dueTime: "07:45" },
-  { id: 5, title: "Lunch packed", category: "School Prep", person: "Sarah", done: false, source: "app", dueTime: "07:45" },
-  { id: 6, title: "Leave on time", category: "School Prep", person: "Emma", done: false, source: "app", dueTime: "07:50" },
-  { id: 101, title: "Load dish washer", category: "Chores", person: "Ben", done: false, source: "alexa", dueTime: "18:00" },
-  { id: 102, title: "Recycling", category: "Chores", person: "Ben", done: false, source: "alexa", dueTime: "15:30" },
-  { id: 103, title: "Clean dining table and floor", category: "Chores", person: "Ben", done: false, source: "alexa", dueTime: "15:30" },
-  { id: 104, title: "Hallway floor", category: "Chores", person: "Ben", done: false, source: "alexa", dueTime: "15:30" },
-  { id: 105, title: "Bedroom floors", category: "Chores", person: "Ben", done: false, source: "alexa", dueTime: "15:30" },
-  { id: 106, title: "Mom and Dad's bathroom sink", category: "Hygiene", person: "Ben", done: false, source: "alexa", dueTime: "15:30" },
-  { id: 107, title: "Fold laundry", category: "Chores", person: "Ben", done: false, source: "alexa", dueTime: "15:30" },
-  { id: 108, title: "Get room ready for Roomba", category: "Chores", person: "Ben", done: false, source: "alexa", dueTime: "15:30" },
-  { id: 109, title: "Vacuum Ben’s Room", category: "Chores", person: "Ben", done: false, source: "alexa", dueTime: "15:30" },
-  { id: 110, title: "Prep sun room for vacuuming", category: "Chores", person: "Ben", done: false, source: "alexa", dueTime: "15:30" },
-  { id: 111, title: "Get Geoffrey ready (clean rollers and brush, empty filter)", category: "Chores", person: "Ben", done: false, source: "alexa", dueTime: "15:30" },
-  { id: 112, title: "Do homework", category: "Homework", person: "Ben", done: false, source: "alexa", dueTime: "16:00" },
-  { id: 201, title: "Empty dish washer", category: "Chores", person: "Sarah", done: false, source: "alexa", dueTime: "18:00" },
-  { id: 202, title: "Set table", category: "Chores", person: "Sarah", done: false, source: "alexa", dueTime: "18:00" },
-  { id: 203, title: "Clean dining table and floor", category: "Chores", person: "Sarah", done: false, source: "alexa", dueTime: "15:30" },
-  { id: 204, title: "Bedroom floors", category: "Chores", person: "Sarah", done: false, source: "alexa", dueTime: "15:30" },
-  { id: 205, title: "Both toilets", category: "Hygiene", person: "Sarah", done: false, source: "alexa", dueTime: "15:30" },
-  { id: 206, title: "Fold laundry", category: "Chores", person: "Sarah", done: false, source: "alexa", dueTime: "15:30" },
-  { id: 207, title: "Get room ready for Roomba", category: "Chores", person: "Sarah", done: false, source: "alexa", dueTime: "15:30" },
-  { id: 208, title: "Vacuum Sarah’s Room", category: "Chores", person: "Sarah", done: false, source: "alexa", dueTime: "15:30" },
-  { id: 209, title: "Prep dining room and entry for vacuuming", category: "Chores", person: "Sarah", done: false, source: "alexa", dueTime: "15:30" },
-  { id: 210, title: "Do homework", category: "Homework", person: "Sarah", done: false, source: "alexa", dueTime: "16:00" },
-  { id: 301, title: "Hand washing", category: "Chores", person: "Emma", done: false, source: "alexa", dueTime: "18:00" },
-  { id: 302, title: "Wipe counters", category: "Chores", person: "Emma", done: false, source: "alexa", dueTime: "18:00" },
-  { id: 303, title: "Living room and entry floor", category: "Chores", person: "Emma", done: false, source: "alexa", dueTime: "15:30" },
-  { id: 304, title: "Bedroom floors", category: "Chores", person: "Emma", done: false, source: "alexa", dueTime: "15:30" },
-  { id: 305, title: "Kid bathroom sink", category: "Hygiene", person: "Emma", done: false, source: "alexa", dueTime: "15:30" },
-  { id: 306, title: "Fold laundry", category: "Chores", person: "Emma", done: false, source: "alexa", dueTime: "15:30" },
-  { id: 307, title: "Get room ready for Roomba", category: "Chores", person: "Emma", done: false, source: "alexa", dueTime: "15:30" },
-  { id: 308, title: "Vacuum Emma’s Room", category: "Chores", person: "Emma", done: false, source: "alexa", dueTime: "15:30" },
-  { id: 309, title: "Prep living room and den for vacuuming", category: "Chores", person: "Emma", done: false, source: "alexa", dueTime: "15:30" },
-  { id: 310, title: "Do homework", category: "Homework", person: "Emma", done: false, source: "alexa", dueTime: "16:00" },
-];
-
+let tasks = JSON.parse(localStorage.getItem("familyHubTasks")) || [];
 let streaks = JSON.parse(localStorage.getItem("familyHubStreaks")) || {
   Ben: { current: 0, best: 0, lastDate: null },
   Sarah: { current: 0, best: 0, lastDate: null },
@@ -61,12 +21,13 @@ let streaks = JSON.parse(localStorage.getItem("familyHubStreaks")) || {
   Josh: { current: 0, best: 0, lastDate: null },
   Anne: { current: 0, best: 0, lastDate: null },
 };
-
 let achievements = JSON.parse(localStorage.getItem("familyHubAchievements")) || [];
 
 let currentUser = localStorage.getItem("familyHubCurrentUser") || null;
 let viewFilter = localStorage.getItem("familyHubViewFilter") || "all";
 let currentTab = "overview";
+let webhookUrl = localStorage.getItem("familyHubWebhookUrl") || "";
+let webhookKey = localStorage.getItem("familyHubWebhookKey") || "";
 
 const content = document.getElementById("content");
 const userSelect = document.getElementById("userSelect");
@@ -74,6 +35,7 @@ const loginScreen = document.getElementById("loginScreen");
 const app = document.getElementById("app");
 const floatingAdd = document.getElementById("floatingAdd");
 const addModal = document.getElementById("addModal");
+const settingsModal = document.getElementById("settingsModal");
 
 function save() {
   localStorage.setItem("familyHubTasks", JSON.stringify(tasks));
@@ -81,6 +43,8 @@ function save() {
   localStorage.setItem("familyHubAchievements", JSON.stringify(achievements));
   if (currentUser) localStorage.setItem("familyHubCurrentUser", currentUser);
   localStorage.setItem("familyHubViewFilter", viewFilter);
+  localStorage.setItem("familyHubWebhookUrl", webhookUrl);
+  localStorage.setItem("familyHubWebhookKey", webhookKey);
 }
 
 function isParent() {
@@ -94,6 +58,27 @@ function canEditTask(task) {
 
 function todayStr() {
   return new Date().toISOString().slice(0, 10);
+}
+
+async function notifyAlexa(task, completed) {
+  if (!webhookUrl || !webhookKey || task.source !== "alexa") return;
+  try {
+    await fetch(webhookUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${webhookKey}`
+      },
+      body: JSON.stringify({
+        assignee: task.person,
+        title: task.title,
+        dueDate: todayStr(),
+        completed: completed
+      })
+    });
+  } catch (e) {
+    console.log("Webhook failed", e);
+  }
 }
 
 function updateStreaks() {
@@ -208,6 +193,24 @@ function saveNewTask() {
   }
 }
 
+function openSettings() {
+  document.getElementById("webhookUrl").value = webhookUrl;
+  document.getElementById("webhookKey").value = webhookKey;
+  settingsModal.style.display = "flex";
+}
+
+function closeSettings() {
+  settingsModal.style.display = "none";
+}
+
+function saveSettings() {
+  webhookUrl = document.getElementById("webhookUrl").value.trim();
+  webhookKey = document.getElementById("webhookKey").value.trim();
+  save();
+  closeSettings();
+  alert("Webhook settings saved on this device");
+}
+
 function render() {
   if (!currentUser) {
     showLogin();
@@ -256,12 +259,13 @@ function render() {
 
     document.querySelectorAll(".check").forEach(el => {
       if (el.style.pointerEvents === "none") return;
-      el.onclick = () => {
+      el.onclick = async () => {
         const id = +el.dataset.id;
         const task = tasks.find(t => t.id === id);
         if (task && canEditTask(task)) {
           task.done = !task.done;
           updateStreaks();
+          await notifyAlexa(task, task.done);
           render();
         }
       };
@@ -299,15 +303,14 @@ function renderAchievements() {
   `;
 }
 
-// Floating add button
-if (floatingAdd) {
-  floatingAdd.onclick = openAddModal;
-}
-
+// Event listeners
+if (floatingAdd) floatingAdd.onclick = openAddModal;
 document.getElementById("cancelAdd").onclick = closeAddModal;
 document.getElementById("saveAdd").onclick = saveNewTask;
+document.getElementById("settingsBtn").onclick = openSettings;
+document.getElementById("cancelSettings").onclick = closeSettings;
+document.getElementById("saveSettings").onclick = saveSettings;
 
-// Login handling
 document.getElementById("loginBtn").onclick = () => {
   const name = document.getElementById("loginName").value;
   const pin = document.getElementById("loginPin").value;
@@ -353,7 +356,7 @@ if (currentUser && users[currentUser]) {
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=21')
+    navigator.serviceWorker.register('./sw.js?v=22')
       .then(reg => console.log('Service Worker registered'))
       .catch(err => console.log('SW registration failed', err));
   });
