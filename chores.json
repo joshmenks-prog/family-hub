@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-12T21:03:51-10:00",
+  "updatedAt": "2026-12-12T21:07:03-10:00",
   "date": "2026-12-12",
   "tasks": [
     {
@@ -11,8 +11,8 @@
       "dueDate": "2026-12-12",
       "dueTime": "15:30",
       "alexaTime": "6:00 PM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -712,6 +712,15 @@
       "title": "Load dish washer",
       "dueDate": "2026-12-12",
       "detectedAt": "2026-12-12T21:03:51-10:00",
+      "source": "alexa-sync"
+    },
+    {
+      "title": "Brush teeth",
+      "person": "Ben",
+      "assignee": "Ben",
+      "category": "Hygiene",
+      "dueDate": "2026-12-12",
+      "detectedAt": "2026-12-12T21:07:03-10:00",
       "source": "alexa-sync"
     }
   ]
