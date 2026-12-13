@@ -20,7 +20,7 @@ const PEOPLE = ["Ben", "Sarah", "Emma", "Josh", "Anne"];
 const CATEGORY_NAMES = categories.map(c => c.name);
 // Hygiene is non-negotiable: it can NEVER use or be bridged by a Streak Freeze.
 const FREEZE_CATEGORIES = ["School Prep", "Homework", "Chores"];
-const APP_VERSION = "v37";
+const APP_VERSION = "v38";
 const TIERS = [
   { days: 1, tier: "bronze", emoji: "🥉", label: "1-Day Bronze" },
   { days: 3, tier: "silver", emoji: "🥈", label: "3-Day Silver" },
@@ -101,6 +101,473 @@ PEOPLE.forEach(p => { streakFreezes[p] = Math.max(0, Number(rawFreezes && rawFre
 let taskFlags = loadJson("familyHubTaskFlags", {});
 let achievements = normalizeAchievements(loadJson("familyHubAchievements", []));
 
+
+// ===== v38: per-user avatars, themes, and Clean Sweep celebrations =====
+const PREFS_KEY = "familyHubUserPrefs";
+const PREFS_TOPIC = "family/hub/prefs";
+const SWEEPS_KEY = "familyHubDailySweeps";
+const SEEN_SWEEPS_KEY = "familyHubSeenSweeps";
+const SWEEPS_TOPIC = "family/hub/sweeps";
+const SWEEP_KEEP_DAYS = 3;
+const CELEBRATION_MS = 4500;
+const DEFAULT_THEME = "neon";
+const DEFAULT_AVATARS = { Josh: "🎸", Anne: "🧪", Ben: "🏀", Sarah: "🌸", Emma: "🦋" };
+const AVATAR_CHOICES = [
+  "🦊", "🐼", "🐨", "🦁", "🐯", "🐸", "🐙", "🦄", "🐢", "🦉",
+  "🌸", "🌻", "🌈", "🌊", "🦋", "🏀", "⚽", "🎾", "🏄", "🎸",
+  "🎹", "🥁", "🎧", "🚀", "🛸", "⭐", "🐉", "🧙", "🧪", "🎮"
+];
+const THEMES = [
+  { id: "neon", name: "Neon Night", preview: { bg: "#030308", surface: "#141a33", text: "#ffffff", accent: "#00a8ff", accent2: "#b000cc" } },
+  { id: "ocean", name: "Ocean Wave", preview: { bg: "#04152b", surface: "#0a2a4f", text: "#eaf6ff", accent: "#2ee6d6", accent2: "#ff7a7a" } },
+  { id: "sunset", name: "Sunset Glow", preview: { bg: "#1c0f26", surface: "#3a1d44", text: "#fff3ea", accent: "#ffb347", accent2: "#ff6f91" } },
+  { id: "forest", name: "Forest Mint", preview: { bg: "#06170f", surface: "#0f3a28", text: "#eafff3", accent: "#34e39a", accent2: "#a8ffd8" } },
+  { id: "lavender", name: "Lavender Dream", preview: { bg: "#14102e", surface: "#2a2260", text: "#f3eeff", accent: "#a78bfa", accent2: "#ff8fc7" } },
+  { id: "gold", name: "Golden Ember", preview: { bg: "#0f0e0c", surface: "#2a251d", text: "#fff6e6", accent: "#f5b942", accent2: "#d9774a" } },
+  { id: "daylight", name: "Daylight", preview: { bg: "#f3f6fb", surface: "#ffffff", text: "#12203a", accent: "#0a5fd6", accent2: "#0a9d8f" } }
+];
+const THEME_IDS = THEMES.map(t => t.id);
+
+function esc(s) {
+  return String(s === null || s === undefined ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+// Keeps just one emoji (grapheme) from whatever was typed/received.
+function cleanAvatar(v) {
+  const s = String(v === null || v === undefined ? "" : v).trim();
+  if (!s) return "";
+  if (typeof Intl !== "undefined" && Intl.Segmenter) {
+    try {
+      const first = new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(s)[Symbol.iterator]().next();
+      if (!first.done) return first.value.segment;
+    } catch (e) {}
+  }
+  return Array.from(s).slice(0, 8).join("");
+}
+
+function normPref(p, user) {
+  p = p && typeof p === "object" ? p : {};
+  return {
+    avatar: cleanAvatar(p.avatar) || DEFAULT_AVATARS[user] || "🙂",
+    theme: THEME_IDS.includes(p.theme) ? p.theme : DEFAULT_THEME,
+    updatedAt: Number(p.updatedAt) > 0 ? Number(p.updatedAt) : 0
+  };
+}
+
+function loadUserPrefs() {
+  const raw = loadJson(PREFS_KEY, {});
+  const out = {};
+  PEOPLE.forEach(u => { out[u] = normPref(raw && raw[u], u); });
+  return out;
+}
+
+let userPrefs = loadUserPrefs();
+let profileDraft = null;
+let prefsSynced = false;
+let sweepsSynced = false;
+
+function saveUserPrefs() {
+  localStorage.setItem(PREFS_KEY, JSON.stringify(userPrefs));
+}
+
+function getPref(user) {
+  return userPrefs[user] || normPref(null, user);
+}
+
+function avatarHtml(user) {
+  return esc(getPref(user).avatar);
+}
+
+// Merge prefs received from another device: newest edit per person wins. Returns { changed, outdated }.
+function mergeUserPrefs(incoming) {
+  const res = { changed: false, outdated: false };
+  if (!incoming || typeof incoming !== "object" || Array.isArray(incoming)) return res;
+  PEOPLE.forEach(u => {
+    const loc = userPrefs[u];
+    if (!incoming[u] || typeof incoming[u] !== "object") {
+      if (loc.updatedAt > 0) res.outdated = true;
+      return;
+    }
+    const inc = normPref(incoming[u], u);
+    if (inc.updatedAt > loc.updatedAt) {
+      userPrefs[u] = inc;
+      res.changed = true;
+    } else if (loc.updatedAt > inc.updatedAt) {
+      res.outdated = true;
+    }
+  });
+  return res;
+}
+
+function hasCustomPrefs() {
+  return PEOPLE.some(u => userPrefs[u].updatedAt > 0);
+}
+
+function publishPrefs() {
+  if (!(mqttClient && mqttClient.connected)) return false;
+  try {
+    mqttClient.publish(PREFS_TOPIC, JSON.stringify(userPrefs), { qos: 1, retain: true });
+    return true;
+  } catch (e) {
+    console.log("MQTT publish prefs failed", e);
+    return false;
+  }
+}
+
+function handlePrefsPayload(text) {
+  prefsSynced = true;
+  let data;
+  try { data = JSON.parse(text); } catch (e) { return false; }
+  const res = mergeUserPrefs(data);
+  if (res.changed) {
+    saveUserPrefs();
+    if (!profileOpen()) applyActiveTheme();
+    refreshAvatarLabels();
+    if (currentUser && !profileOpen()) render();
+  }
+  if (res.outdated) publishPrefs();
+  return res.changed;
+}
+
+function profileOpen() {
+  const m = document.getElementById("profileModal");
+  return Boolean(profileDraft && m && m.style.display !== "none");
+}
+
+function applyTheme(theme) {
+  const id = THEME_IDS.includes(theme) ? theme : DEFAULT_THEME;
+  if (document.body) document.body.dataset.theme = id;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  const t = THEMES.find(x => x.id === id);
+  if (meta && t && meta.setAttribute) meta.setAttribute("content", t.preview.bg);
+  return id;
+}
+
+function loginSelectedName() {
+  const ln = document.getElementById("loginName");
+  return ln && PEOPLE.includes(ln.value) ? ln.value : "Josh";
+}
+
+function applyActiveTheme() {
+  if (profileOpen()) return applyTheme(profileDraft.theme); // keep the unsaved preview while the modal is open
+  return applyTheme(getPref(currentUser || loginSelectedName()).theme);
+}
+
+// Avatars next to names: login dropdown, header filter, header profile button.
+function refreshAvatarLabels() {
+  const ln = document.getElementById("loginName");
+  if (ln && ln.options) {
+    Array.from(ln.options).forEach(o => {
+      if (PEOPLE.includes(o.value)) o.textContent = getPref(o.value).avatar + " " + o.value + (users[o.value].role === "parent" ? " (Parent)" : "");
+    });
+  }
+  const la = document.getElementById("loginAvatar");
+  if (la) la.textContent = getPref(loginSelectedName()).avatar;
+  if (userSelect && userSelect.options) {
+    Array.from(userSelect.options).forEach(o => {
+      if (PEOPLE.includes(o.value)) o.textContent = getPref(o.value).avatar + " " + o.value;
+      else if (o.value === "all") o.textContent = "👨‍👩‍👧‍👦 All Family";
+    });
+  }
+  const pa = document.getElementById("profileAvatar");
+  if (pa) pa.textContent = currentUser ? getPref(currentUser).avatar : "🙂";
+}
+
+function updateProfileSelection() {
+  if (!profileDraft) return;
+  const avatar = profileDraft.avatar;
+  document.querySelectorAll("#avatarGrid .avatar-opt").forEach(el => el.classList.toggle("selected", el.dataset.avatar === avatar));
+  document.querySelectorAll("#themeGrid .theme-card").forEach(el => el.classList.toggle("selected", el.dataset.theme === profileDraft.theme));
+  const pa = document.getElementById("profilePreviewAvatar");
+  if (pa) pa.textContent = avatar;
+}
+
+function chooseAvatar(v) {
+  const a = cleanAvatar(v);
+  if (!profileDraft || !a) return false;
+  profileDraft.avatar = a;
+  updateProfileSelection();
+  return true;
+}
+
+function chooseTheme(id) {
+  if (!profileDraft || !THEME_IDS.includes(id)) return false;
+  profileDraft.theme = id;
+  applyTheme(id); // live preview; reverted on Cancel
+  updateProfileSelection();
+  return true;
+}
+
+function openProfile() {
+  if (!currentUser || !users[currentUser]) return;
+  const p = getPref(currentUser);
+  profileDraft = { avatar: p.avatar, theme: p.theme };
+  document.getElementById("profilePreviewName").textContent = currentUser;
+  document.getElementById("avatarGrid").innerHTML = AVATAR_CHOICES.map(a => '<button type="button" class="avatar-opt" data-avatar="' + esc(a) + '" aria-label="Avatar ' + esc(a) + '">' + esc(a) + "</button>").join("");
+  document.getElementById("themeGrid").innerHTML = THEMES.map(t => {
+    const c = t.preview;
+    return '<button type="button" class="theme-card" data-theme="' + t.id + '"><span class="tc-swatch" style="background:' + c.bg + ';color:' + c.text + '">' +
+      '<span class="tc-bar" style="background:linear-gradient(90deg,' + c.accent + "," + c.accent2 + ')"></span>' +
+      '<span class="tc-chip" style="background:' + c.accent + '"></span><span class="tc-chip" style="background:' + c.accent2 + '"></span><span class="tc-chip" style="background:' + c.surface + ';border:1px solid ' + c.text + '55"></span>' +
+      '<span class="tc-text">Aa</span></span><span class="tc-name">' + esc(t.name) + "</span></button>";
+  }).join("");
+  const custom = document.getElementById("avatarCustom");
+  if (custom) custom.value = AVATAR_CHOICES.includes(p.avatar) ? "" : p.avatar;
+  updateProfileSelection();
+  document.getElementById("profileModal").style.display = "flex";
+}
+
+function closeProfile() {
+  profileDraft = null;
+  document.getElementById("profileModal").style.display = "none";
+  applyActiveTheme(); // drop any unsaved theme preview
+}
+
+function saveProfile() {
+  if (!profileDraft || !currentUser || !PEOPLE.includes(currentUser)) { closeProfile(); return false; }
+  const cur = getPref(currentUser);
+  const next = normPref({ avatar: profileDraft.avatar, theme: profileDraft.theme }, currentUser);
+  if (next.avatar !== cur.avatar || next.theme !== cur.theme) {
+    next.updatedAt = Math.max(Date.now(), cur.updatedAt + 1);
+    userPrefs[currentUser] = next;
+    saveUserPrefs();
+    publishPrefs();
+  }
+  closeProfile();
+  refreshAvatarLabels();
+  render();
+  return true;
+}
+
+// ----- Clean Sweeps: record, sync, celebrate, replay -----
+function isDateKey(k) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(String(k));
+}
+
+function sweepCutoff() {
+  return daysAgoStr(SWEEP_KEEP_DAYS);
+}
+
+function normSweep(e, date) {
+  if (!e || typeof e !== "object" || !e.id) return null;
+  return {
+    id: String(e.id),
+    date: String(e.date || date),
+    label: String(e.label || "Clean Sweep"),
+    icon: String(e.icon || "🏆"),
+    scope: e.scope === "overall" ? "overall" : "category",
+    category: e.category ? String(e.category) : null,
+    at: String(e.at || new Date().toISOString())
+  };
+}
+
+function normSweepMap(raw) {
+  const out = {};
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+  const cutoff = sweepCutoff();
+  Object.keys(raw).forEach(d => {
+    if (!isDateKey(d) || d < cutoff || !Array.isArray(raw[d])) return;
+    const seen = {};
+    const list = [];
+    raw[d].forEach(e => {
+      const n = normSweep(e, d);
+      if (n && !seen[n.id]) { seen[n.id] = true; list.push(n); }
+    });
+    if (list.length) out[d] = list;
+  });
+  return out;
+}
+
+function normSeenMap(raw) {
+  const out = {};
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+  const cutoff = sweepCutoff();
+  Object.keys(raw).forEach(u => {
+    if (!raw[u] || typeof raw[u] !== "object") return;
+    Object.keys(raw[u]).forEach(d => {
+      if (!isDateKey(d) || d < cutoff || !Array.isArray(raw[u][d])) return;
+      if (!out[u]) out[u] = {};
+      out[u][d] = raw[u][d].map(String);
+    });
+  });
+  return out;
+}
+
+let dailySweeps = normSweepMap(loadJson(SWEEPS_KEY, {}));
+let seenSweeps = normSeenMap(loadJson(SEEN_SWEEPS_KEY, {}));
+
+function saveSweeps() {
+  dailySweeps = normSweepMap(dailySweeps);
+  seenSweeps = normSeenMap(seenSweeps);
+  localStorage.setItem(SWEEPS_KEY, JSON.stringify(dailySweeps));
+  localStorage.setItem(SEEN_SWEEPS_KEY, JSON.stringify(seenSweeps));
+}
+
+function makeSweep(scope, category, date) {
+  if (scope === "overall") {
+    return { id: "sweep:" + date + ":overall", date, label: "Whole Family Clean Sweep", icon: "🌟", scope: "overall", category: null, at: new Date().toISOString() };
+  }
+  return { id: "sweep:" + date + ":cat:" + category, date, label: category + " Clean Sweep", icon: getIcon(category), scope: "category", category, at: new Date().toISOString() };
+}
+
+// Adds sweeps not already known. Returns the ones that were actually new.
+function recordSweeps(entries) {
+  const added = [];
+  (entries || []).forEach(raw => {
+    const e = normSweep(raw, todayStr());
+    if (!e) return;
+    const list = dailySweeps[e.date] || (dailySweeps[e.date] = []);
+    if (list.some(x => x.id === e.id)) return;
+    list.push(e);
+    added.push(e);
+  });
+  if (added.length) saveSweeps();
+  return added;
+}
+
+function todaysSweeps() {
+  return (dailySweeps[todayStr()] || []).slice();
+}
+
+function publishSweeps() {
+  if (!(mqttClient && mqttClient.connected)) return false;
+  try {
+    mqttClient.publish(SWEEPS_TOPIC, JSON.stringify(normSweepMap(dailySweeps)), { qos: 1, retain: true });
+    return true;
+  } catch (e) {
+    console.log("MQTT publish sweeps failed", e);
+    return false;
+  }
+}
+
+function handleSweepsPayload(text) {
+  sweepsSynced = true;
+  let data;
+  try { data = JSON.parse(text); } catch (e) { return false; }
+  const incoming = normSweepMap(data);
+  const added = [];
+  Object.keys(incoming).forEach(d => incoming[d].forEach(e => added.push(e)));
+  const fresh = recordSweeps(added);
+  // If we know sweeps the broker doesn't, share them.
+  const known = {};
+  added.forEach(e => { known[e.id] = true; });
+  const extra = Object.keys(dailySweeps).some(d => dailySweeps[d].some(e => !known[e.id]));
+  if (extra) publishSweeps();
+  if (fresh.length) checkSweepReplay();
+  return fresh.length > 0;
+}
+
+function seenIdsFor(user, date) {
+  return (seenSweeps[user] && seenSweeps[user][date]) || [];
+}
+
+function unseenSweepsFor(user) {
+  if (!user) return [];
+  const today = todayStr();
+  const seen = seenIdsFor(user, today);
+  return todaysSweeps().filter(e => !seen.includes(e.id));
+}
+
+function markSweepsSeen(user, entries) {
+  if (!user || !entries || !entries.length) return;
+  const today = todayStr();
+  if (!seenSweeps[user]) seenSweeps[user] = {};
+  const list = seenSweeps[user][today] || (seenSweeps[user][today] = []);
+  entries.forEach(e => { if (!list.includes(e.id)) list.push(e.id); });
+  saveSweeps();
+}
+
+// Plays the celebration for the logged-in user and remembers they've seen it (so it never loops).
+function celebrate(entries) {
+  if (!entries || !entries.length || !currentUser || !users[currentUser]) return false;
+  markSweepsSeen(currentUser, entries);
+  const replay = entries.every(e => Date.now() - Date.parse(e.at) > 120000);
+  showCelebration(entries, replay);
+  return true;
+}
+
+// Called when this device just detected brand-new sweeps (live check-off or Alexa sync).
+function handleNewSweeps(entries) {
+  const fresh = recordSweeps(entries);
+  if (!fresh.length) return;
+  publishSweeps();
+  if (currentUser && users[currentUser]) celebrate(unseenSweepsFor(currentUser));
+}
+
+// On login / app open / coming back to the app: replay today's sweeps this person hasn't seen yet.
+function checkSweepReplay() {
+  if (!currentUser || !users[currentUser]) return false;
+  const unseen = unseenSweepsFor(currentUser);
+  if (!unseen.length) return false;
+  return celebrate(unseen);
+}
+
+let celebrationTimer = null;
+let celebrationHideTimer = null;
+let celebrationShown = [];
+
+function buildCelebrationFx() {
+  const reduce = typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduce) return "";
+  const small = (typeof window !== "undefined" && window.innerWidth ? window.innerWidth : 800) < 600;
+  const colors = ["#ff4d6d", "#ffd700", "#00e5ff", "#7cff6b", "#b388ff", "#ff9f1c", "#ff7ab8", "#4dabff"];
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  let html = '<div class="cel-fx">';
+  for (let i = 0; i < 14; i++) html += '<b style="--a:' + Math.round(i * (360 / 14)) + 'deg;animation-delay:' + (i % 2 ? 0.05 : 0) + 's"></b>';
+  const sparks = small ? 22 : 34;
+  for (let i = 0; i < sparks; i++) {
+    const ang = rnd(0, Math.PI * 2);
+    const dist = rnd(90, small ? 190 : 280);
+    html += '<s style="background:' + colors[i % colors.length] + ";--tx:" + Math.round(Math.cos(ang) * dist) + "px;--ty:" + Math.round(Math.sin(ang) * dist) + 'px"></s>';
+  }
+  const n = small ? 40 : 70;
+  for (let i = 0; i < n; i++) {
+    html += '<i class="' + (i % 3 === 0 ? "round" : "") + '" style="left:' + rnd(0, 100).toFixed(1) + "%;background:" + colors[i % colors.length] +
+      ";--dx:" + Math.round(rnd(-90, 90)) + "px;--rot:" + Math.round(rnd(360, 900)) + "deg;animation-duration:" + rnd(2.6, 4.4).toFixed(2) + "s;animation-delay:" + rnd(0, 1.4).toFixed(2) + 's"></i>';
+  }
+  return html + "</div>";
+}
+
+function showCelebration(entries, replay) {
+  const ov = document.getElementById("celebrationOverlay");
+  if (!ov) return false;
+  clearTimeout(celebrationTimer);
+  clearTimeout(celebrationHideTimer);
+  const list = (entries || []).slice().sort((a, b) => (b.scope === "overall") - (a.scope === "overall"));
+  celebrationShown = list;
+  const hasOverall = list.some(e => e.scope === "overall");
+  const trophy = hasOverall ? "🏆" : "🏅";
+  const titles = list.map((e, i) => '<div class="cel-title' + (i ? " secondary" : "") + '">' + esc(e.icon) + " " + esc(e.label) + "!</div>").join("");
+  let sub = "Everyone crushed it today!";
+  if (!hasOverall && list.length === 1 && list[0].category) sub = "Everyone finished all their " + list[0].category + " today - great teamwork!";
+  ov.innerHTML = buildCelebrationFx() +
+    '<div class="cel-card"><div class="cel-trophy">' + trophy + "</div>" +
+    (replay ? '<div class="cel-tag">Earlier today</div>' : '<div class="cel-tag">Clean Sweep!</div>') +
+    '<div class="cel-titles">' + titles + '</div><div class="cel-sub">' + esc(sub) + '</div><div class="cel-hint">Tap anywhere to dismiss</div></div>';
+  ov.classList.remove("out");
+  ov.classList.add("show");
+  ov.setAttribute("aria-hidden", "false");
+  ov.onclick = dismissCelebration;
+  celebrationTimer = setTimeout(dismissCelebration, CELEBRATION_MS);
+  return true;
+}
+
+function dismissCelebration() {
+  const ov = document.getElementById("celebrationOverlay");
+  clearTimeout(celebrationTimer);
+  celebrationTimer = null;
+  if (!ov || !ov.classList.contains("show")) return;
+  ov.classList.add("out"); // pointer-events:none immediately; fades out
+  ov.onclick = null;
+  clearTimeout(celebrationHideTimer);
+  celebrationHideTimer = setTimeout(() => {
+    ov.classList.remove("show");
+    ov.classList.remove("out");
+    ov.innerHTML = "";
+    ov.setAttribute("aria-hidden", "true");
+  }, 480);
+}
+
 let currentUser = localStorage.getItem("familyHubCurrentUser") || null;
 let viewFilter = localStorage.getItem("familyHubViewFilter") || "all";
 let currentTab = "overview";
@@ -123,6 +590,8 @@ const app = document.getElementById("app");
 const floatingAdd = document.getElementById("floatingAdd");
 const addModal = document.getElementById("addModal");
 const settingsModal = document.getElementById("settingsModal");
+applyActiveTheme();
+refreshAvatarLabels();
 
 function save() {
   localStorage.setItem("familyHubTasks", JSON.stringify(tasks));
@@ -132,6 +601,8 @@ function save() {
   localStorage.setItem("familyHubFamilyStreaks", JSON.stringify(familyStreaks));
   localStorage.setItem("familyHubStreakFreezes", JSON.stringify(streakFreezes));
   localStorage.setItem("familyHubTaskFlags", JSON.stringify(taskFlags));
+  saveUserPrefs();
+  saveSweeps();
   if (currentUser) localStorage.setItem("familyHubCurrentUser", currentUser);
   localStorage.setItem("familyHubViewFilter", viewFilter);
   localStorage.setItem("familyHubWebhookUrl", webhookUrl);
@@ -244,9 +715,8 @@ async function loadFromChoresJson(force = false) {
 function setMqttStatus(state, text) {
   const el = document.getElementById("mqttStatus");
   if (!el) return;
-  const colors = { live: "#00ff9d", connecting: "#ffc400", off: "#666", error: "#ff5c5c" };
   el.textContent = "● " + text;
-  el.style.color = colors[state] || "#666";
+  el.dataset.state = state;
   el.title = "Flespi live sync: " + text;
 }
 
@@ -283,14 +753,27 @@ function connectMqtt() {
       if (err) setMqttStatus("error", "Subscribe failed");
       else setMqttStatus("live", "Live");
     });
+    // v38: shared profile looks + today's Clean Sweeps (retained, so late joiners get them right away)
+    prefsSynced = false;
+    sweepsSynced = false;
+    client.subscribe(PREFS_TOPIC, { qos: 1 }, () => {});
+    client.subscribe(SWEEPS_TOPIC, { qos: 1 }, () => {});
+    // If the broker has nothing retained yet, share what this device already knows.
+    setTimeout(() => {
+      if (mqttClient !== client || !client.connected) return;
+      if (!prefsSynced && hasCustomPrefs()) publishPrefs();
+      if (!sweepsSynced && todaysSweeps().length) publishSweeps();
+    }, 2500);
   });
   client.on("message", (topic, payload) => {
+    if (topic === PREFS_TOPIC) { handlePrefsPayload(payload.toString()); return; }
+    if (topic === SWEEPS_TOPIC) { handleSweepsPayload(payload.toString()); return; }
     if (topic !== MQTT_TOPIC) return;
     lastMqttMessageAt = Date.now();
     try {
       const data = JSON.parse(payload.toString());
       const list = Array.isArray(data) ? data : (data && data.tasks) || [];
-      if (mergeAlexaTasks(list)) render();
+      if (mergeAlexaTasks(list)) { render(); checkSweepReplay(); }
     } catch (e) {
       console.log("Bad MQTT payload", e);
     }
@@ -542,10 +1025,14 @@ function updateStreaks() {
 
   // Whole Family Bonus
   const fam = getFamilyStatus(today);
+  const newSweeps = [];
   CATEGORY_NAMES.forEach(cat => {
     if (fam.categories[cat].sweep) {
       const s = familyStreaks.categories[cat];
-      if (advanceStreak(s, today, { freezable: false })) awardTiers("family-category", { category: cat }, s.current);
+      if (advanceStreak(s, today, { freezable: false })) {
+        awardTiers("family-category", { category: cat }, s.current);
+        newSweeps.push(makeSweep("category", cat, today));
+      }
     }
   });
   if (fam.overall.sweep) {
@@ -554,9 +1041,11 @@ function updateStreaks() {
       if (!awardTiers("family-overall", {}, s.current)) {
         showToast("🏆 Whole Family Clean Sweep! " + s.current + "-day family streak 🔥", "family");
       }
+      newSweeps.push(makeSweep("overall", null, today));
     }
   }
   save();
+  if (newSweeps.length) handleNewSweeps(newSweeps); // record + share + celebrate (one overlay for all)
 }
 
 function canUseFreeze(person, category) {
@@ -623,13 +1112,17 @@ function switchToTab(tab) {
 
 function showLogin() {
   app.style.display = "none";
-  loginScreen.style.display = "block";
+  loginScreen.style.display = "flex";
+  applyActiveTheme();
+  refreshAvatarLabels();
   if (floatingAdd) floatingAdd.style.display = "none";
 }
 
 function showApp() {
   loginScreen.style.display = "none";
   app.style.display = "block";
+  applyActiveTheme();
+  refreshAvatarLabels();
   userSelect.value = viewFilter;
   if (floatingAdd) {
     floatingAdd.style.display = isParent() ? "block" : "none";
@@ -746,7 +1239,7 @@ function renderTask(t) {
   return `
     <div class="task">
       <div class="check ${t.done ? "done" : ""}" data-id="${t.id}" ${canEditTask(t) ? "" : "style='opacity:0.5; pointer-events:none'"}>${t.done ? "✓" : ""}</div>
-      <div class="title ${t.done ? "done" : ""}" ${editable}>${t.title}${t.earnsFreeze ? ' <small class="freeze-tag">❄️ Extra</small>' : ""} <small class="${personClass(t.person)}">· ${t.person}</small>${t.dueTime ? ` <small style="color:#aaa">· ${formatDue(t.dueTime)}</small>` : ""}${dayLabel ? ` <small style="color:#666">· ${dayLabel}</small>` : ""}</div>
+      <div class="title ${t.done ? "done" : ""}" ${editable}>${t.title}${t.earnsFreeze ? ' <small class="freeze-tag">❄️ Extra</small>' : ""} <small class="${personClass(t.person)}">· ${t.person}</small>${t.dueTime ? ` <small class="t-meta">· ${formatDue(t.dueTime)}</small>` : ""}${dayLabel ? ` <small class="t-meta dim">· ${dayLabel}</small>` : ""}</div>
       ${t.source === "alexa" ? '<div class="alexa">Alexa</div>' : ""}
     </div>
   `;
@@ -793,23 +1286,23 @@ function render() {
     content.innerHTML = `
       <div class="section-title" style="display:flex; justify-content:space-between; align-items:center;">
         <span><span class="icon">${icon}</span> ${cat}</span>
-        <span style="display:flex; gap:0.4rem; align-items:center;">${freezeBtn}<button id="syncNow" style="background:none; border:1px solid #00a8ff; color:#00a8ff; border-radius:8px; padding:0.3rem 0.6rem; font-size:0.8rem;">Sync</button></span>
+        <span style="display:flex; gap:0.4rem; align-items:center;">${freezeBtn}<button id="syncNow" class="sync-btn">Sync</button></span>
       </div>
       ${groups.length ? groups.map(g => {
         const isToday = g.date === todayStr();
         const collapsed = !isToday ? "collapsed" : "";
         return `
           <div class="day-group ${collapsed}" data-date="${g.date}">
-            <div class="day-header" style="display:flex; justify-content:space-between; align-items:center; padding:0.6rem 1rem; cursor:pointer; font-weight:700;">
+            <div class="day-header">
               <span>${formatDayLabel(g.date)}</span>
-              <span style="color:#888; font-size:0.85rem;">${g.tasks.filter(t => t.done).length} / ${g.tasks.length}</span>
+              <span class="day-count">${g.tasks.filter(t => t.done).length} / ${g.tasks.length}</span>
             </div>
             <div class="day-body card" style="margin-top:0;">
               ${g.tasks.map(renderTask).join("")}
             </div>
           </div>
         `;
-      }).join("") : "<div class='card'><p style='color:#888'>No tasks yet</p></div>"}
+      }).join("") : "<div class='card'><p class='muted-p'>No tasks yet</p></div>"}
     `;
 
     document.getElementById("syncNow")?.addEventListener("click", async () => {
@@ -908,7 +1401,7 @@ function renderStreakSummary() {
     const live = liveStreak(streaks[p], null, p);
     const bank = isParent() ? '<button class="mini-btn freeze-btn" data-bank-freeze="' + p + '">+❄️ Bank Freeze</button>' : "";
     return '<div class="card streak-card">' +
-      '<div class="streak-head"><strong class="' + personClass(p) + '">' + p + "</strong>" +
+      '<div class="streak-head"><span class="avatar-chip" aria-hidden="true">' + avatarHtml(p) + '</span><strong class="' + personClass(p) + '">' + p + "</strong>" +
       '<span class="flame-pill">🔥 ' + live + "<small> best " + streaks[p].best + "</small></span>" +
       '<span class="freeze-pill' + (streakFreezes[p] > 0 ? " has" : "") + '" title="Banked Streak Freezes">❄️ ' + streakFreezes[p] + "</span>" + bank + "</div>" +
       '<div class="cat-pills">' + CATEGORY_NAMES.map(c => renderCatPill(p, c)).join("") + "</div></div>";
@@ -937,7 +1430,7 @@ function renderAchievements() {
   const famAch = achievements.filter(a => a.scope.indexOf("family") === 0);
   const famOverall = famAch.filter(a => a.scope === "family-overall").sort(byDaysDesc);
   const famCats = famAch.filter(a => a.scope === "family-category").sort(byDaysDesc);
-  const famHtml = famAch.length ? famOverall.concat(famCats).map(tierBadgeHtml).join("") : "<p style='color:#888'>No family sweeps yet. When everyone finishes every task in a day, you all earn a Family Clean Sweep!</p>";
+  const famHtml = famAch.length ? famOverall.concat(famCats).map(tierBadgeHtml).join("") : "<p class='muted-p'>No family sweeps yet. When everyone finishes every task in a day, you all earn a Family Clean Sweep!</p>";
   const pct = o.total ? Math.round((o.done / o.total) * 100) : 0;
   const famCard = '<div class="card family-bonus' + (o.sweep ? " sweep" : "") + '">' +
     '<div class="fb-count"><b>' + o.done + " / " + o.total + "</b> family tasks done today" + (o.sweep ? " 🏆" : "") + "</div>" +
@@ -951,8 +1444,8 @@ function renderAchievements() {
     const mine = achievements.filter(a => a.person === p);
     const overall = mine.filter(a => a.scope === "person-overall").sort(byDaysDesc);
     const cats = mine.filter(a => a.scope === "person-category").sort(byDaysDesc);
-    const body = mine.length ? '<div class="badge-grid">' + overall.concat(cats).map(tierBadgeHtml).join("") + "</div>" : "<p style='color:#888'>No badges yet - finish a category today for a 🥉 Bronze!</p>";
-    return '<div class="card"><div class="streak-head"><strong class="' + personClass(p) + '">' + p + '</strong><span class="freeze-pill' + (streakFreezes[p] > 0 ? " has" : "") + '">❄️ ' + streakFreezes[p] + "</span></div>" + body + "</div>";
+    const body = mine.length ? '<div class="badge-grid">' + overall.concat(cats).map(tierBadgeHtml).join("") + "</div>" : "<p class='muted-p'>No badges yet - finish a category today for a 🥉 Bronze!</p>";
+    return '<div class="card"><div class="streak-head"><span class="avatar-chip" aria-hidden="true">' + avatarHtml(p) + '</span><strong class="' + personClass(p) + '">' + p + '</strong><span class="freeze-pill' + (streakFreezes[p] > 0 ? " has" : "") + '">❄️ ' + streakFreezes[p] + "</span></div>" + body + "</div>";
   }).join("");
 
   return '<div class="section-title"><span class="icon">🏆</span> Achievements</div>' +
@@ -989,6 +1482,33 @@ document.getElementById("saveAdd").onclick = saveNewTask;
 document.getElementById("settingsBtn").onclick = openSettings;
 document.getElementById("cancelSettings").onclick = closeSettings;
 document.getElementById("saveSettings").onclick = saveSettings;
+document.getElementById("profileBtn").onclick = openProfile;
+document.getElementById("cancelProfile").onclick = closeProfile;
+document.getElementById("saveProfile").onclick = saveProfile;
+document.getElementById("profileModal").addEventListener("click", e => {
+  if (e.target === e.currentTarget) { closeProfile(); return; }
+  const av = e.target.closest && e.target.closest(".avatar-opt");
+  if (av) {
+    chooseAvatar(av.dataset.avatar);
+    const custom = document.getElementById("avatarCustom");
+    if (custom) custom.value = "";
+    return;
+  }
+  const th = e.target.closest && e.target.closest(".theme-card");
+  if (th) chooseTheme(th.dataset.theme);
+});
+document.getElementById("avatarCustom").addEventListener("input", e => {
+  if (cleanAvatar(e.target.value)) chooseAvatar(e.target.value);
+});
+document.getElementById("loginName").addEventListener("change", () => {
+  applyActiveTheme();
+  refreshAvatarLabels();
+});
+// Coming back to the app later the same day: replay any Clean Sweep this person missed.
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) checkSweepReplay();
+});
+window.addEventListener("pageshow", () => checkSweepReplay());
 
 document.getElementById("loginBtn").onclick = () => {
   const name = document.getElementById("loginName").value;
@@ -999,6 +1519,7 @@ document.getElementById("loginBtn").onclick = () => {
     save();
     showApp();
     render();
+    checkSweepReplay();
   } else {
     alert("Wrong PIN");
   }
@@ -1007,6 +1528,7 @@ document.getElementById("loginBtn").onclick = () => {
 document.getElementById("logoutBtn").onclick = () => {
   currentUser = null;
   localStorage.removeItem("familyHubCurrentUser");
+  if (document.getElementById("celebrationOverlay")) dismissCelebration();
   showLogin();
 };
 
@@ -1032,6 +1554,7 @@ userSelect.onchange = () => {
   if (currentUser && users[currentUser]) {
     showApp();
     render();
+    checkSweepReplay();
   } else {
     showLogin();
   }
@@ -1042,6 +1565,7 @@ setInterval(async () => {
   if (currentUser) {
     const changed = await loadFromChoresJson();
     if (changed) render();
+    checkSweepReplay();
   }
 }, 120000);
 

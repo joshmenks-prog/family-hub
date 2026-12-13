@@ -7,30 +7,32 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Family Hub</title>
-  <link rel="stylesheet" href="css/styles.css?v=37">
-  <link rel="manifest" href="manifest.json?v=37">
+  <link rel="stylesheet" href="css/styles.css?v=38">
+  <link rel="manifest" href="manifest.json?v=38">
   <link rel="apple-touch-icon" href="icons/icon-192.jpg">
   <link rel="icon" href="icons/icon-192.jpg">
 </head>
-<body>
-  <div id="loginScreen" style="display:none; padding:2rem 1.5rem; text-align:center; min-height:100vh; display:flex; flex-direction:column; justify-content:center;">
-    <h1 style="font-size:2rem; margin-bottom:1.5rem; background:linear-gradient(90deg,#00a8ff,#fff,#b000cc); -webkit-background-clip:text; -webkit-text-fill-color:transparent;">Family Hub</h1>
-    <select id="loginName" style="width:100%; max-width:280px; margin:0.5rem auto; padding:0.8rem; border-radius:12px; background:#111; color:#fff; border:1px solid #00a8ff;">
+<body data-theme="neon">
+  <div id="loginScreen" class="login-screen" style="display:none;">
+    <h1 class="login-title">Family Hub</h1>
+    <div id="loginAvatar" class="login-avatar" aria-hidden="true"></div>
+    <select id="loginName" class="login-field">
       <option value="Josh">Josh (Parent)</option>
       <option value="Anne">Anne (Parent)</option>
       <option value="Ben">Ben</option>
       <option value="Sarah">Sarah</option>
       <option value="Emma">Emma</option>
     </select>
-    <input id="loginPin" type="password" placeholder="PIN" style="width:100%; max-width:280px; margin:0.5rem auto; padding:0.8rem; border-radius:12px; background:#111; color:#fff; border:1px solid #00a8ff; text-align:center; font-size:1.2rem;">
-    <button id="loginBtn" style="width:100%; max-width:280px; margin:1rem auto; padding:0.9rem; border-radius:12px; background:#00a8ff; color:#000; border:none; font-weight:700; font-size:1.1rem;">Log In</button>
-    <p style="color:#666; font-size:0.85rem; margin-top:1rem;">Ben: 1111 &nbsp;|&nbsp; Sarah: 2222 &nbsp;|&nbsp; Emma: 3333</p>
+    <input id="loginPin" class="login-field" type="password" placeholder="PIN" style="text-align:center; font-size:1.2rem;">
+    <button id="loginBtn" class="login-btn">Log In</button>
+    <p class="login-hint">Ben: 1111 &nbsp;|&nbsp; Sarah: 2222 &nbsp;|&nbsp; Emma: 3333</p>
   </div>
 
   <div id="app" style="display:none;">
     <header>
       <h1>Family Hub</h1>
-      <div style="display:flex; align-items:center; gap:0.5rem;">
+      <div class="header-controls">
+        <button id="profileBtn" class="hdr-btn profile-btn" title="Customize your avatar and theme"><span class="pf-avatar" id="profileAvatar">🙂</span><span class="pf-label">🎨 Profile / Look</span></button>
         <select id="userSelect">
           <option value="all">All Family</option>
           <option value="Ben">Ben</option>
@@ -39,9 +41,9 @@
           <option value="Josh">Josh</option>
           <option value="Anne">Anne</option>
         </select>
-        <span id="mqttStatus" style="font-size:0.7rem; color:#666;" title="Flespi live sync">● Live sync off</span>
-        <button id="settingsBtn" style="background:none; border:1px solid #555; color:#aaa; border-radius:8px; padding:0.3rem 0.5rem; font-size:0.9rem;">⚙️</button>
-        <button id="logoutBtn" style="background:none; border:1px solid #555; color:#aaa; border-radius:8px; padding:0.3rem 0.6rem; font-size:0.8rem;">Log out</button>
+        <span id="mqttStatus" data-state="off" title="Flespi live sync">● Live sync off</span>
+        <button id="settingsBtn" class="hdr-btn" title="Alexa sync settings">⚙️</button>
+        <button id="logoutBtn" class="hdr-btn">Log out</button>
       </div>
     </header>
 
@@ -56,75 +58,96 @@
 
     <main id="content"></main>
 
-    <button id="floatingAdd" style="display:none; position:fixed; bottom:24px; right:16px; z-index:100; width:64px; height:64px; border-radius:50%; background:#00ff9d; color:#000; border:none; font-size:32px; font-weight:bold; box-shadow:0 4px 20px rgba(0,255,157,0.5);">+</button>
+    <button id="floatingAdd" style="display:none;">+</button>
   </div>
 
   <!-- Add Task Modal -->
-  <div id="addModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:200; align-items:center; justify-content:center; overflow-y:auto;">
-    <div style="background:#111; border:1px solid #00a8ff; border-radius:16px; padding:1.5rem; width:90%; max-width:360px; margin:1rem auto; box-sizing:border-box;">
-      <h3 style="margin-bottom:1rem; color:#00a8ff;">Add Task</h3>
-      <input id="taskTitle" placeholder="Task title" style="width:100%; padding:0.8rem; margin-bottom:0.8rem; border-radius:10px; background:#1a1a1a; color:#fff; border:1px solid #333; box-sizing:border-box;">
-      <select id="taskCategory" style="width:100%; padding:0.8rem; margin-bottom:0.8rem; border-radius:10px; background:#1a1a1a; color:#fff; border:1px solid #333; box-sizing:border-box;">
+  <div id="addModal" class="modal" style="display:none;">
+    <div class="modal-card">
+      <h3>Add Task</h3>
+      <input id="taskTitle" class="field" placeholder="Task title">
+      <select id="taskCategory" class="field">
         <option value="Hygiene">Hygiene</option>
         <option value="School Prep">School Prep</option>
         <option value="Homework">Homework</option>
         <option value="Chores">Chores</option>
       </select>
-      <select id="taskPerson" style="width:100%; padding:0.8rem; margin-bottom:0.8rem; border-radius:10px; background:#1a1a1a; color:#fff; border:1px solid #333; box-sizing:border-box;">
+      <select id="taskPerson" class="field">
         <option value="Ben">Ben</option>
         <option value="Sarah">Sarah</option>
         <option value="Emma">Emma</option>
         <option value="Josh">Josh</option>
         <option value="Anne">Anne</option>
       </select>
-      <div style="margin-bottom:0.8rem;">
-        <label style="color:#aaa; font-size:0.85rem; display:block; margin-bottom:0.4rem;">Due time</label>
-        <input id="taskDue" type="time" value="15:30" style="width:100%; max-width:100%; padding:0.8rem; border-radius:10px; background:#1a1a1a; color:#fff; border:1px solid #333; box-sizing:border-box; display:block;">
+      <div class="field-group">
+        <label class="field-label">Due time</label>
+        <input id="taskDue" class="field" type="time" value="15:30" style="margin-bottom:0;">
       </div>
-      <div style="margin-bottom:0.8rem;">
-        <label style="color:#aaa; font-size:0.85rem; display:block; margin-bottom:0.4rem;">Days</label>
-        <div id="dayCheckboxes" style="display:flex; flex-wrap:wrap; gap:0.4rem; justify-content:center;">
-          <label style="background:#1a1a1a; border:1px solid #333; border-radius:8px; padding:0.4rem 0.6rem; font-size:0.85rem;"><input type="checkbox" value="0" checked> Sun</label>
-          <label style="background:#1a1a1a; border:1px solid #333; border-radius:8px; padding:0.4rem 0.6rem; font-size:0.85rem;"><input type="checkbox" value="1" checked> Mon</label>
-          <label style="background:#1a1a1a; border:1px solid #333; border-radius:8px; padding:0.4rem 0.6rem; font-size:0.85rem;"><input type="checkbox" value="2" checked> Tue</label>
-          <label style="background:#1a1a1a; border:1px solid #333; border-radius:8px; padding:0.4rem 0.6rem; font-size:0.85rem;"><input type="checkbox" value="3" checked> Wed</label>
-          <label style="background:#1a1a1a; border:1px solid #333; border-radius:8px; padding:0.4rem 0.6rem; font-size:0.85rem;"><input type="checkbox" value="4" checked> Thu</label>
-          <label style="background:#1a1a1a; border:1px solid #333; border-radius:8px; padding:0.4rem 0.6rem; font-size:0.85rem;"><input type="checkbox" value="5" checked> Fri</label>
-          <label style="background:#1a1a1a; border:1px solid #333; border-radius:8px; padding:0.4rem 0.6rem; font-size:0.85rem;"><input type="checkbox" value="6" checked> Sat</label>
+      <div class="field-group">
+        <label class="field-label">Days</label>
+        <div id="dayCheckboxes" class="day-checkboxes">
+          <label><input type="checkbox" value="0" checked> Sun</label>
+          <label><input type="checkbox" value="1" checked> Mon</label>
+          <label><input type="checkbox" value="2" checked> Tue</label>
+          <label><input type="checkbox" value="3" checked> Wed</label>
+          <label><input type="checkbox" value="4" checked> Thu</label>
+          <label><input type="checkbox" value="5" checked> Fri</label>
+          <label><input type="checkbox" value="6" checked> Sat</label>
         </div>
       </div>
-      <div style="margin-bottom:0.8rem;">
-        <label style="display:flex; align-items:flex-start; gap:0.5rem; background:rgba(111,214,255,0.08); border:1px solid rgba(111,214,255,0.4); color:#bfeaff; border-radius:10px; padding:0.6rem 0.7rem; font-size:0.85rem; line-height:1.3;"><input type="checkbox" id="taskEarnsFreeze" style="margin-top:0.15rem; flex-shrink:0;"> <span>❄️ Extra chore (earns +1 Streak Freeze when completed)</span></label>
+      <div class="field-group">
+        <label class="freeze-opt"><input type="checkbox" id="taskEarnsFreeze"> <span>❄️ Extra chore (earns +1 Streak Freeze when completed)</span></label>
       </div>
-      <div style="margin-bottom:1.2rem; text-align:center;">
-        <label style="color:#aaa; font-size:0.85rem; margin-right:1rem;"><input type="radio" name="repeat" value="repeating" checked> Repeating</label>
-        <label style="color:#aaa; font-size:0.85rem;"><input type="radio" name="repeat" value="once"> One-time</label>
+      <div class="repeat-row">
+        <label><input type="radio" name="repeat" value="repeating" checked> Repeating</label>
+        <label><input type="radio" name="repeat" value="once"> One-time</label>
       </div>
-      <div style="display:flex; gap:0.5rem;">
-        <button id="cancelAdd" style="flex:1; padding:0.8rem; border-radius:10px; background:#333; color:#fff; border:none;">Cancel</button>
-        <button id="saveAdd" style="flex:1; padding:0.8rem; border-radius:10px; background:#00ff9d; color:#000; border:none; font-weight:700;">Add</button>
+      <div class="btn-row">
+        <button id="cancelAdd" class="btn btn-cancel">Cancel</button>
+        <button id="saveAdd" class="btn btn-primary">Add</button>
       </div>
     </div>
   </div>
 
   <!-- Settings Modal -->
-  <div id="settingsModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:200; align-items:center; justify-content:center;">
-    <div style="background:#111; border:1px solid #00a8ff; border-radius:16px; padding:1.5rem; width:90%; max-width:380px; margin:auto;">
-      <h3 style="margin-bottom:0.5rem; color:#00a8ff;">Alexa Sync Settings</h3>
-      <p style="color:#888; font-size:0.85rem; margin-bottom:1rem;">Paste the webhook URL and key from the Chores bot so check-offs and new tasks sync back to Alexa.</p>
-      <input id="webhookUrl" placeholder="Webhook URL" style="width:100%; padding:0.8rem; margin-bottom:0.8rem; border-radius:10px; background:#1a1a1a; color:#fff; border:1px solid #333;">
-      <input id="webhookKey" type="text" placeholder="Webhook key (Bearer)" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="width:100%; padding:0.8rem; margin-bottom:0.8rem; border-radius:10px; background:#1a1a1a; color:#fff; border:1px solid #333;">
-      <label for="flespiToken" style="display:block; color:#aaa; font-size:0.85rem; margin-bottom:0.4rem;">Flespi Token (live sync)</label>
-      <input id="flespiToken" type="text" placeholder="FlespiToken ..." autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="width:100%; padding:0.8rem; margin-bottom:0.4rem; border-radius:10px; background:#1a1a1a; color:#fff; border:1px solid #333;">
-      <p style="color:#666; font-size:0.75rem; margin-bottom:1.2rem;">Stays on this device only. Lets tasks update live without refreshing.</p>
-      <div style="display:flex; gap:0.5rem;">
-        <button id="cancelSettings" style="flex:1; padding:0.8rem; border-radius:10px; background:#333; color:#fff; border:none;">Cancel</button>
-        <button id="saveSettings" style="flex:1; padding:0.8rem; border-radius:10px; background:#00ff9d; color:#000; border:none; font-weight:700;">Save</button>
+  <div id="settingsModal" class="modal" style="display:none;">
+    <div class="modal-card" style="max-width:380px;">
+      <h3 style="margin-bottom:0.5rem;">Alexa Sync Settings</h3>
+      <p class="modal-note">Paste the webhook URL and key from the Chores bot so check-offs and new tasks sync back to Alexa.</p>
+      <input id="webhookUrl" class="field" placeholder="Webhook URL">
+      <input id="webhookKey" class="field" type="text" placeholder="Webhook key (Bearer)" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <label for="flespiToken" class="field-label">Flespi Token (live sync)</label>
+      <input id="flespiToken" class="field" type="text" placeholder="FlespiToken ..." autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="margin-bottom:0.4rem;">
+      <p class="modal-note small" style="margin-bottom:1.2rem;">Stays on this device only. Lets tasks update live without refreshing.</p>
+      <div class="btn-row">
+        <button id="cancelSettings" class="btn btn-cancel">Cancel</button>
+        <button id="saveSettings" class="btn btn-primary">Save</button>
       </div>
     </div>
   </div>
 
+  <!-- Customize Profile Modal -->
+  <div id="profileModal" class="modal" style="display:none;">
+    <div class="modal-card profile-card">
+      <h3>Customize Profile</h3>
+      <div class="profile-preview"><span id="profilePreviewAvatar" class="pp-avatar">🙂</span><span id="profilePreviewName" class="pp-name"></span></div>
+      <label class="field-label">Pick your avatar</label>
+      <div id="avatarGrid" class="avatar-grid"></div>
+      <label class="field-label" for="avatarCustom">Or type any emoji</label>
+      <input id="avatarCustom" class="field" type="text" placeholder="😎" maxlength="16" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="text-align:center; font-size:1.3rem;">
+      <label class="field-label">Display theme</label>
+      <div id="themeGrid" class="theme-grid"></div>
+      <div class="btn-row" style="margin-top:1.1rem;">
+        <button id="cancelProfile" class="btn btn-cancel">Cancel</button>
+        <button id="saveProfile" class="btn btn-primary">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Clean Sweep celebration -->
+  <div id="celebrationOverlay" class="celebration" aria-hidden="true"></div>
+
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
-  <script src="js/app.js?v=37"></script>
+  <script src="js/app.js?v=38"></script>
 </body>
 </html>
