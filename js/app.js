@@ -1,4 +1,58 @@
-[... earlier output omitted: 55 lines, 1956 characters dropped from the start ...]
+const categories = [
+  { name: "Hygiene", icon: "🪥", tab: "hygiene" },
+  { name: "School Prep", icon: "🎒", tab: "school" },
+  { name: "Homework", icon: "📝", tab: "homework" },
+  { name: "Chores", icon: "🧹", tab: "chores" }
+];
+
+const users = {
+  Josh: { role: "parent", pin: "2345" },
+  Anne: { role: "parent", pin: "2345" },
+  Ben: { role: "kid", pin: "1111" },
+  Sarah: { role: "kid", pin: "2222" },
+  Emma: { role: "kid", pin: "3333" }
+};
+
+const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+let tasks = JSON.parse(localStorage.getItem("familyHubTasks")) || [];
+const PEOPLE = ["Ben", "Sarah", "Emma", "Josh", "Anne"];
+const CATEGORY_NAMES = categories.map(c => c.name);
+// Hygiene is non-negotiable: it can NEVER use or be bridged by a Streak Freeze.
+const FREEZE_CATEGORIES = ["School Prep", "Homework", "Chores"];
+const APP_VERSION = "v37";
+const TIERS = [
+  { days: 1, tier: "bronze", emoji: "🥉", label: "1-Day Bronze" },
+  { days: 3, tier: "silver", emoji: "🥈", label: "3-Day Silver" },
+  { days: 7, tier: "gold", emoji: "🥇", label: "7-Day Gold" },
+  { days: 14, tier: "platinum", emoji: "💎", label: "14-Day Platinum" }
+];
+
+function loadJson(key, fallback) {
+  try {
+    const v = JSON.parse(localStorage.getItem(key));
+    return v === null || v === undefined ? fallback : v;
+  } catch (e) {
+    return fallback;
+  }
+}
+
+function normStreak(s) {
+  s = s && typeof s === "object" ? s : {};
+  return { current: Number(s.current) || 0, best: Number(s.best) || 0, lastDate: s.lastDate || null, frozenDate: s.frozenDate || null };
+}
+
+function tierForDays(days) {
+  let found = TIERS[0];
+  TIERS.forEach(t => { if (days >= t.days) found = t; });
+  return found;
+}
+
+function makeAchievement(scope, parts, earnedAt) {
+  const days = parts.days;
+  let id;
+  if (scope === "person-category") id = "pc:" + parts.person + ":" + parts.category + ":" + days;
+  else if (scope === "person-overall") id = "po:" + parts.person + ":" + days;
   else if (scope === "family-category") id = "fc:" + parts.category + ":" + days;
   else id = "fo:" + days;
   const a = { id, scope, days, tier: tierForDays(days).tier, earnedAt: earnedAt === undefined ? new Date().toISOString() : earnedAt };
