@@ -7,8 +7,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Family Hub</title>
-  <link rel="stylesheet" href="css/styles.css?v=34">
-  <link rel="manifest" href="manifest.json?v=34">
+  <link rel="stylesheet" href="css/styles.css?v=35">
+  <link rel="manifest" href="manifest.json?v=35">
   <link rel="apple-touch-icon" href="icons/icon-192.jpg">
   <link rel="icon" href="icons/icon-192.jpg">
 </head>
@@ -113,9 +113,9 @@
       <h3 style="margin-bottom:0.5rem; color:#00a8ff;">Alexa Sync Settings</h3>
       <p style="color:#888; font-size:0.85rem; margin-bottom:1rem;">Paste the webhook URL and key from the Chores bot so check-offs and new tasks sync back to Alexa.</p>
       <input id="webhookUrl" placeholder="Webhook URL" style="width:100%; padding:0.8rem; margin-bottom:0.8rem; border-radius:10px; background:#1a1a1a; color:#fff; border:1px solid #333;">
-      <input id="webhookKey" type="password" placeholder="Webhook key (Bearer)" style="width:100%; padding:0.8rem; margin-bottom:0.8rem; border-radius:10px; background:#1a1a1a; color:#fff; border:1px solid #333;">
+      <input id="webhookKey" type="text" placeholder="Webhook key (Bearer)" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="width:100%; padding:0.8rem; margin-bottom:0.8rem; border-radius:10px; background:#1a1a1a; color:#fff; border:1px solid #333;">
       <label for="flespiToken" style="display:block; color:#aaa; font-size:0.85rem; margin-bottom:0.4rem;">Flespi Token (live sync)</label>
-      <input id="flespiToken" type="password" placeholder="FlespiToken ..." autocomplete="off" style="width:100%; padding:0.8rem; margin-bottom:0.4rem; border-radius:10px; background:#1a1a1a; color:#fff; border:1px solid #333;">
+      <input id="flespiToken" type="text" placeholder="FlespiToken ..." autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="width:100%; padding:0.8rem; margin-bottom:0.4rem; border-radius:10px; background:#1a1a1a; color:#fff; border:1px solid #333;">
       <p style="color:#666; font-size:0.75rem; margin-bottom:1.2rem;">Stays on this device only. Lets tasks update live without refreshing.</p>
       <div style="display:flex; gap:0.5rem;">
         <button id="cancelSettings" style="flex:1; padding:0.8rem; border-radius:10px; background:#333; color:#fff; border:none;">Cancel</button>
@@ -125,6 +125,6 @@
   </div>
 
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
-  <script src="js/app.js?v=34"></script>
+  <script src="js/app.js?v=35"></script>
 </body>
 </html>
