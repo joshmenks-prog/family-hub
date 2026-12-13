@@ -20,7 +20,7 @@ const PEOPLE = ["Ben", "Sarah", "Emma", "Josh", "Anne"];
 const CATEGORY_NAMES = categories.map(c => c.name);
 // Hygiene is non-negotiable: it can NEVER use or be bridged by a Streak Freeze.
 const FREEZE_CATEGORIES = ["School Prep", "Homework", "Chores"];
-const APP_VERSION = "v39";
+const APP_VERSION = "v40";
 const TIERS = [
   { days: 1, tier: "bronze", emoji: "🥉", label: "1-Day Bronze" },
   { days: 3, tier: "silver", emoji: "🥈", label: "3-Day Silver" },
