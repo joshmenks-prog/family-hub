@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-12T13:08:48-10:00",
+  "updatedAt": "2026-12-12T14:06:35-10:00",
   "date": "2026-12-12",
   "tasks": [
     {
@@ -401,8 +401,8 @@
       "dueDate": "2026-12-12",
       "dueTime": "15:30",
       "alexaTime": "9:00 AM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -414,8 +414,8 @@
       "dueDate": "2026-12-12",
       "dueTime": "15:30",
       "alexaTime": "9:00 AM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -427,8 +427,8 @@
       "dueDate": "2026-12-12",
       "dueTime": "15:30",
       "alexaTime": "9:00 AM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -453,8 +453,8 @@
       "dueDate": "2026-12-12",
       "dueTime": "15:30",
       "alexaTime": "9:00 AM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -466,8 +466,8 @@
       "dueDate": "2026-12-12",
       "dueTime": "15:30",
       "alexaTime": "9:00 AM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -641,6 +641,46 @@
       "category": "Chores",
       "dueDate": "2026-12-12",
       "detectedAt": "2026-12-12T13:08:48-10:00"
+    },
+    {
+      "title": "Bedroom floors",
+      "person": "Emma",
+      "assignee": "Emma",
+      "category": "Chores",
+      "dueDate": "2026-12-12",
+      "detectedAt": "2026-12-12T14:06:35-10:00"
+    },
+    {
+      "title": "Fold laundry",
+      "person": "Emma",
+      "assignee": "Emma",
+      "category": "Chores",
+      "dueDate": "2026-12-12",
+      "detectedAt": "2026-12-12T14:06:35-10:00"
+    },
+    {
+      "title": "Get room ready for Roomba",
+      "person": "Emma",
+      "assignee": "Emma",
+      "category": "Chores",
+      "dueDate": "2026-12-12",
+      "detectedAt": "2026-12-12T14:06:35-10:00"
+    },
+    {
+      "title": "Living room and entry floor",
+      "person": "Emma",
+      "assignee": "Emma",
+      "category": "Chores",
+      "dueDate": "2026-12-12",
+      "detectedAt": "2026-12-12T14:06:35-10:00"
+    },
+    {
+      "title": "Prep living room and den for vacuuming",
+      "person": "Emma",
+      "assignee": "Emma",
+      "category": "Chores",
+      "dueDate": "2026-12-12",
+      "detectedAt": "2026-12-12T14:06:35-10:00"
     }
   ]
 }
