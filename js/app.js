@@ -20,7 +20,7 @@ const PEOPLE = ["Ben", "Sarah", "Emma", "Josh", "Anne"];
 const CATEGORY_NAMES = categories.map(c => c.name);
 // Hygiene is non-negotiable: it can NEVER use or be bridged by a Streak Freeze.
 const FREEZE_CATEGORIES = ["School Prep", "Homework", "Chores"];
-const APP_VERSION = "v38";
+const APP_VERSION = "v39";
 const TIERS = [
   { days: 1, tier: "bronze", emoji: "🥉", label: "1-Day Bronze" },
   { days: 3, tier: "silver", emoji: "🥈", label: "3-Day Silver" },
@@ -118,13 +118,13 @@ const AVATAR_CHOICES = [
   "🎹", "🥁", "🎧", "🚀", "🛸", "⭐", "🐉", "🧙", "🧪", "🎮"
 ];
 const THEMES = [
-  { id: "neon", name: "Neon Night", preview: { bg: "#030308", surface: "#141a33", text: "#ffffff", accent: "#00a8ff", accent2: "#b000cc" } },
-  { id: "ocean", name: "Ocean Wave", preview: { bg: "#04152b", surface: "#0a2a4f", text: "#eaf6ff", accent: "#2ee6d6", accent2: "#ff7a7a" } },
-  { id: "sunset", name: "Sunset Glow", preview: { bg: "#1c0f26", surface: "#3a1d44", text: "#fff3ea", accent: "#ffb347", accent2: "#ff6f91" } },
-  { id: "forest", name: "Forest Mint", preview: { bg: "#06170f", surface: "#0f3a28", text: "#eafff3", accent: "#34e39a", accent2: "#a8ffd8" } },
-  { id: "lavender", name: "Lavender Dream", preview: { bg: "#14102e", surface: "#2a2260", text: "#f3eeff", accent: "#a78bfa", accent2: "#ff8fc7" } },
-  { id: "gold", name: "Golden Ember", preview: { bg: "#0f0e0c", surface: "#2a251d", text: "#fff6e6", accent: "#f5b942", accent2: "#d9774a" } },
-  { id: "daylight", name: "Daylight", preview: { bg: "#f3f6fb", surface: "#ffffff", text: "#12203a", accent: "#0a5fd6", accent2: "#0a9d8f" } }
+  { id: "neon", name: "Neon Night", preview: { bg: "#06070c", surface: "#14161e", text: "#ffffff", accent: "#00a8ff", accent2: "#b000cc" } },
+  { id: "ocean", name: "Ocean Wave", preview: { bg: "#071323", surface: "#102643", text: "#eaf6ff", accent: "#2ee6d6", accent2: "#ff7a7a" } },
+  { id: "sunset", name: "Sunset Glow", preview: { bg: "#170f20", surface: "#301e3b", text: "#fff3ea", accent: "#ffb347", accent2: "#ff6f91" } },
+  { id: "forest", name: "Forest Mint", preview: { bg: "#081410", surface: "#133129", text: "#eafff3", accent: "#34e39a", accent2: "#a8ffd8" } },
+  { id: "lavender", name: "Lavender Dream", preview: { bg: "#110f25", surface: "#25214e", text: "#f3eeff", accent: "#a78bfa", accent2: "#ff8fc7" } },
+  { id: "gold", name: "Golden Ember", preview: { bg: "#0e0e0e", surface: "#252321", text: "#fff6e6", accent: "#f5b942", accent2: "#d9774a" } },
+  { id: "daylight", name: "Daylight", preview: { bg: "#f4f6fa", surface: "#ffffff", text: "#12203a", accent: "#0a5fd6", accent2: "#0a9d8f" } }
 ];
 const THEME_IDS = THEMES.map(t => t.id);
 
@@ -357,7 +357,8 @@ function normSweep(e, date) {
     icon: String(e.icon || "🏆"),
     scope: e.scope === "overall" ? "overall" : "category",
     category: e.category ? String(e.category) : null,
-    at: String(e.at || new Date().toISOString())
+    at: String(e.at || new Date().toISOString()),
+    reward: Number.isFinite(Number(e.reward)) && Number(e.reward) > 0 ? Math.floor(Number(e.reward)) : 0
   };
 }
 
@@ -403,9 +404,9 @@ function saveSweeps() {
   localStorage.setItem(SEEN_SWEEPS_KEY, JSON.stringify(seenSweeps));
 }
 
-function makeSweep(scope, category, date) {
+function makeSweep(scope, category, date, reward) {
   if (scope === "overall") {
-    return { id: "sweep:" + date + ":overall", date, label: "Whole Family Clean Sweep", icon: "🌟", scope: "overall", category: null, at: new Date().toISOString() };
+    return { id: "sweep:" + date + ":overall", date, label: "Whole Family Clean Sweep", icon: "🌟", scope: "overall", category: null, at: new Date().toISOString(), reward: reward || 0 };
   }
   return { id: "sweep:" + date + ":cat:" + category, date, label: category + " Clean Sweep", icon: getIcon(category), scope: "category", category, at: new Date().toISOString() };
 }
@@ -477,6 +478,97 @@ function markSweepsSeen(user, entries) {
   saveSweeps();
 }
 
+// ===== v39: Whole Family Bonus total counter + out-of-10 Family Reward tracker =====
+const FAMILY_BONUS_KEY = "familyHubFamilyBonus";
+const FAMILY_BONUS_TOPIC = "family/hub/family_bonus";
+const FAMILY_REWARD_EVERY = 10;
+const FAMILY_REWARD_IDEAS = "movie night, dinner out, or ice cream";
+
+function normFamilyBonus(raw) {
+  const seen = {};
+  const dates = [];
+  const list = raw && Array.isArray(raw.sweepDates) ? raw.sweepDates : [];
+  list.forEach(d => {
+    const k = String(d);
+    if (isDateKey(k) && !seen[k]) { seen[k] = true; dates.push(k); }
+  });
+  dates.sort();
+  return { sweepDates: dates };
+}
+
+let familyBonus = normFamilyBonus(loadJson(FAMILY_BONUS_KEY, {}));
+let familyBonusSynced = false;
+
+function saveFamilyBonus() {
+  familyBonus = normFamilyBonus(familyBonus);
+  localStorage.setItem(FAMILY_BONUS_KEY, JSON.stringify(familyBonus));
+}
+
+function familyBonusStats(fb) {
+  const total = (fb || familyBonus).sweepDates.length;
+  return {
+    totalSweeps: total,
+    rewardsEarned: Math.floor(total / FAMILY_REWARD_EVERY),
+    progressOutOfTen: total === 0 ? 0 : (total % FAMILY_REWARD_EVERY === 0 ? FAMILY_REWARD_EVERY : total % FAMILY_REWARD_EVERY),
+    unlocked: total > 0 && total % FAMILY_REWARD_EVERY === 0
+  };
+}
+
+// Counts a Whole Family Clean Sweep day (at most once per date). Returns { added, stats }.
+function recordFamilyBonusSweep(date) {
+  const d = date || todayStr();
+  let added = false;
+  if (isDateKey(d) && !familyBonus.sweepDates.includes(d)) {
+    familyBonus.sweepDates.push(d);
+    added = true;
+  }
+  saveFamilyBonus();
+  if (added) publishFamilyBonus();
+  return { added, stats: familyBonusStats() };
+}
+
+function publishFamilyBonus() {
+  if (!(mqttClient && mqttClient.connected)) return false;
+  try {
+    mqttClient.publish(FAMILY_BONUS_TOPIC, JSON.stringify(normFamilyBonus(familyBonus)), { qos: 1, retain: true });
+    return true;
+  } catch (e) {
+    console.log("MQTT publish family bonus failed", e);
+    return false;
+  }
+}
+
+// Merges another device's counted days by set union (never loses a counted day). Returns true if anything new arrived.
+function handleFamilyBonusPayload(text) {
+  familyBonusSynced = true;
+  let data;
+  try { data = JSON.parse(text); } catch (e) { return false; }
+  const incoming = normFamilyBonus(data).sweepDates;
+  const before = familyBonus.sweepDates.length;
+  const union = normFamilyBonus({ sweepDates: familyBonus.sweepDates.concat(incoming) });
+  const gained = union.sweepDates.length > before;
+  familyBonus = union;
+  saveFamilyBonus();
+  const known = {};
+  incoming.forEach(d => { known[d] = true; });
+  if (familyBonus.sweepDates.some(d => !known[d])) publishFamilyBonus(); // share days the broker doesn't have yet
+  return gained;
+}
+
+function familyRewardHtml() {
+  const st = familyBonusStats();
+  const segs = [];
+  for (let i = 1; i <= FAMILY_REWARD_EVERY; i++) segs.push('<span class="fr-seg' + (i <= st.progressOutOfTen ? " on" : "") + '"></span>');
+  const caption = st.unlocked
+    ? "🎉 10 / 10 — Family Reward Unlocked! " + FAMILY_REWARD_IDEAS.charAt(0).toUpperCase() + FAMILY_REWARD_IDEAS.slice(1) + "!"
+    : st.progressOutOfTen + " / 10 toward next Family Reward (" + FAMILY_REWARD_IDEAS + "!)";
+  return '<div class="fb-pills fb-totals"><span class="flame-pill fb-total">🌟 Total Sweeps: ' + st.totalSweeps + "</span>" +
+    (st.rewardsEarned > 0 ? '<span class="flame-pill fb-rewards">🎁 Rewards Earned: ' + st.rewardsEarned + "</span>" : "") + "</div>" +
+    '<div class="fr-head"><span>Family Reward Progress</span><b class="fr-count">' + st.progressOutOfTen + " / 10" + (st.unlocked ? " 🎉 Reward Unlocked!" : "") + "</b></div>" +
+    '<div class="fr-bar' + (st.unlocked ? " unlocked" : "") + '" role="progressbar" aria-valuemin="0" aria-valuemax="10" aria-valuenow="' + st.progressOutOfTen + '">' + segs.join("") + "</div>" +
+    '<div class="fr-caption' + (st.unlocked ? " unlocked" : "") + '">' + caption + "</div>";
+}
+
 // Plays the celebration for the logged-in user and remembers they've seen it (so it never loops).
 function celebrate(entries) {
   if (!entries || !entries.length || !currentUser || !users[currentUser]) return false;
@@ -540,10 +632,12 @@ function showCelebration(entries, replay) {
   const titles = list.map((e, i) => '<div class="cel-title' + (i ? " secondary" : "") + '">' + esc(e.icon) + " " + esc(e.label) + "!</div>").join("");
   let sub = "Everyone crushed it today!";
   if (!hasOverall && list.length === 1 && list[0].category) sub = "Everyone finished all their " + list[0].category + " today - great teamwork!";
+  const rewardEntry = list.find(e => e.scope === "overall" && e.reward > 0);
+  const rewardHtml = rewardEntry ? '<div class="cel-reward">🎉 10 / 10 — Family Reward Unlocked!<small>' + esc(FAMILY_REWARD_IDEAS.charAt(0).toUpperCase() + FAMILY_REWARD_IDEAS.slice(1)) + '!</small></div>' : "";
   ov.innerHTML = buildCelebrationFx() +
     '<div class="cel-card"><div class="cel-trophy">' + trophy + "</div>" +
     (replay ? '<div class="cel-tag">Earlier today</div>' : '<div class="cel-tag">Clean Sweep!</div>') +
-    '<div class="cel-titles">' + titles + '</div><div class="cel-sub">' + esc(sub) + '</div><div class="cel-hint">Tap anywhere to dismiss</div></div>';
+    '<div class="cel-titles">' + titles + '</div>' + rewardHtml + '<div class="cel-sub">' + esc(sub) + '</div><div class="cel-hint">Tap anywhere to dismiss</div></div>';
   ov.classList.remove("out");
   ov.classList.add("show");
   ov.setAttribute("aria-hidden", "false");
@@ -603,6 +697,7 @@ function save() {
   localStorage.setItem("familyHubTaskFlags", JSON.stringify(taskFlags));
   saveUserPrefs();
   saveSweeps();
+  saveFamilyBonus();
   if (currentUser) localStorage.setItem("familyHubCurrentUser", currentUser);
   localStorage.setItem("familyHubViewFilter", viewFilter);
   localStorage.setItem("familyHubWebhookUrl", webhookUrl);
@@ -616,7 +711,7 @@ function isParent() {
 
 function canEditTask(task) {
   if (isParent()) return true;
-  return currentUser && task.person === currentUser;
+  return Boolean(currentUser && task && task.person === currentUser);
 }
 
 // Local (device timezone) dates - NOT UTC - so Hawaii stays on "today" after 2 PM HST.
@@ -758,16 +853,20 @@ function connectMqtt() {
     sweepsSynced = false;
     client.subscribe(PREFS_TOPIC, { qos: 1 }, () => {});
     client.subscribe(SWEEPS_TOPIC, { qos: 1 }, () => {});
+    familyBonusSynced = false;
+    client.subscribe(FAMILY_BONUS_TOPIC, { qos: 1 }, () => {});
     // If the broker has nothing retained yet, share what this device already knows.
     setTimeout(() => {
       if (mqttClient !== client || !client.connected) return;
       if (!prefsSynced && hasCustomPrefs()) publishPrefs();
       if (!sweepsSynced && todaysSweeps().length) publishSweeps();
+      if (!familyBonusSynced && familyBonus.sweepDates.length) publishFamilyBonus();
     }, 2500);
   });
   client.on("message", (topic, payload) => {
     if (topic === PREFS_TOPIC) { handlePrefsPayload(payload.toString()); return; }
     if (topic === SWEEPS_TOPIC) { handleSweepsPayload(payload.toString()); return; }
+    if (topic === FAMILY_BONUS_TOPIC) { if (handleFamilyBonusPayload(payload.toString()) && currentUser) render(); return; }
     if (topic !== MQTT_TOPIC) return;
     lastMqttMessageAt = Date.now();
     try {
@@ -1037,12 +1136,18 @@ function updateStreaks() {
   });
   if (fam.overall.sweep) {
     const s = familyStreaks.overall;
+    const bonus = recordFamilyBonusSweep(today); // counts this date once (set), syncs to all devices
+    const unlocked = bonus.added && bonus.stats.unlocked;
+    const reward = unlocked ? bonus.stats.totalSweeps : 0;
     if (advanceStreak(s, today, { freezable: false })) {
       if (!awardTiers("family-overall", {}, s.current)) {
         showToast("🏆 Whole Family Clean Sweep! " + s.current + "-day family streak 🔥", "family");
       }
-      newSweeps.push(makeSweep("overall", null, today));
+      newSweeps.push(makeSweep("overall", null, today, reward));
+    } else if (unlocked) {
+      newSweeps.push(makeSweep("overall", null, today, reward));
     }
+    if (unlocked) showToast("🎉 10 / 10 — Family Reward Unlocked! " + FAMILY_REWARD_IDEAS.charAt(0).toUpperCase() + FAMILY_REWARD_IDEAS.slice(1) + "!", "family");
   }
   save();
   if (newSweeps.length) handleNewSweeps(newSweeps); // record + share + celebrate (one overlay for all)
@@ -1056,7 +1161,7 @@ function canUseFreeze(person, category) {
 }
 
 function applyFreeze(person, category) {
-  if (!(isParent() || currentUser === person)) return;
+  if (!currentUser || !(isParent() || currentUser === person)) return;
   if (!canUseFreeze(person, category)) return;
   const s = categoryStreaks[person][category];
   streakFreezes[person] -= 1;
@@ -1116,6 +1221,8 @@ function showLogin() {
   applyActiveTheme();
   refreshAvatarLabels();
   if (floatingAdd) floatingAdd.style.display = "none";
+  const sb0 = document.getElementById("settingsBtn");
+  if (sb0) sb0.style.display = "none";
 }
 
 function showApp() {
@@ -1127,9 +1234,12 @@ function showApp() {
   if (floatingAdd) {
     floatingAdd.style.display = isParent() ? "block" : "none";
   }
+  const sb = document.getElementById("settingsBtn");
+  if (sb) sb.style.display = isParent() ? "" : "none";
 }
 
 function openAddModal(task = null) {
+  if (!isParent()) return; // kids can never add or edit tasks
   editingTaskId = task ? task.id : null;
   document.getElementById("taskTitle").value = task ? task.title : "";
   document.getElementById("taskCategory").value = task ? task.category : "Hygiene";
@@ -1152,6 +1262,7 @@ function closeAddModal() {
 }
 
 function saveNewTask() {
+  if (!isParent()) return; // kids can never add or edit tasks
   const title = document.getElementById("taskTitle").value.trim();
   const category = document.getElementById("taskCategory").value;
   const person = document.getElementById("taskPerson").value;
@@ -1213,6 +1324,7 @@ function saveNewTask() {
 }
 
 function openSettings() {
+  if (!isParent()) return; // Alexa Sync Settings are parents-only
   document.getElementById("webhookUrl").value = webhookUrl;
   document.getElementById("webhookKey").value = webhookKey;
   document.getElementById("flespiToken").value = flespiToken;
@@ -1224,6 +1336,7 @@ function closeSettings() {
 }
 
 function saveSettings() {
+  if (!isParent()) return;
   webhookUrl = document.getElementById("webhookUrl").value.trim();
   webhookKey = document.getElementById("webhookKey").value.trim();
   flespiToken = document.getElementById("flespiToken").value.trim();
@@ -1233,12 +1346,31 @@ function saveSettings() {
   alert("Settings saved on this device");
 }
 
+// Kids may only check/uncheck their OWN tasks; parents can do anyone's.
+async function toggleTaskDone(taskId) {
+  const task = tasks.find(t => String(t.id) === String(taskId));
+  if (!task) return false;
+  if (!canEditTask(task)) return false;
+  task.done = !task.done;
+  lastLocalEditAt = Date.now();
+  updateStreaks();
+  render();
+  const action = task.done ? "complete" : "uncomplete";
+  if (task.source === "alexa") {
+    publishTasksToMqtt();
+    publishPendingAlexaAction(action, task, task.done);
+  }
+  await notifyAlexa(task, task.done);
+  return true;
+}
+
 function renderTask(t) {
   const dayLabel = t.repeating ? formatDays(t.days) : "One-time";
   const editable = isParent() ? `style="cursor:pointer" data-edit-id="${t.id}"` : "";
+  const mine = canEditTask(t);
   return `
     <div class="task">
-      <div class="check ${t.done ? "done" : ""}" data-id="${t.id}" ${canEditTask(t) ? "" : "style='opacity:0.5; pointer-events:none'"}>${t.done ? "✓" : ""}</div>
+      <div class="check ${t.done ? "done" : ""}${mine ? "" : " locked"}" data-id="${t.id}" ${mine ? 'aria-disabled="false"' : 'aria-disabled="true" title="Only ' + esc(t.person) + ' or a parent can check this off" style="opacity:0.45; pointer-events:none"'}>${t.done ? "✓" : ""}</div>
       <div class="title ${t.done ? "done" : ""}" ${editable}>${t.title}${t.earnsFreeze ? ' <small class="freeze-tag">❄️ Extra</small>' : ""} <small class="${personClass(t.person)}">· ${t.person}</small>${t.dueTime ? ` <small class="t-meta">· ${formatDue(t.dueTime)}</small>` : ""}${dayLabel ? ` <small class="t-meta dim">· ${dayLabel}</small>` : ""}</div>
       ${t.source === "alexa" ? '<div class="alexa">Alexa</div>' : ""}
     </div>
@@ -1319,22 +1451,10 @@ function render() {
     });
 
     document.querySelectorAll(".check").forEach(el => {
-      if (el.style.pointerEvents === "none") return;
-      el.onclick = async (e) => {
+      if (el.style.pointerEvents === "none" || el.getAttribute("aria-disabled") === "true") return;
+      el.onclick = (e) => {
         e.stopPropagation();
-        const task = tasks.find(t => String(t.id) === String(el.dataset.id));
-        if (task && canEditTask(task)) {
-          task.done = !task.done;
-          lastLocalEditAt = Date.now();
-          updateStreaks();
-          render();
-          const action = task.done ? "complete" : "uncomplete";
-          if (task.source === "alexa") {
-            publishTasksToMqtt();
-            publishPendingAlexaAction(action, task, task.done);
-          }
-          await notifyAlexa(task, task.done);
-        }
+        return toggleTaskDone(el.dataset.id);
       };
     });
 
@@ -1342,7 +1462,7 @@ function render() {
       document.querySelectorAll("[data-edit-id]").forEach(el => {
         el.onclick = () => {
           const task = tasks.find(t => String(t.id) === String(el.dataset.editId));
-          if (task) openAddModal(task);
+          if (task && isParent()) openAddModal(task);
         };
       });
     }
@@ -1370,7 +1490,7 @@ function renderFamilyBonusCard() {
     '<div class="fb-title"><span class="icon">🌟</span> Whole Family Bonus</div>' +
     '<div class="fb-count"><b>' + o.done + " / " + o.total + "</b> family tasks done today</div>" +
     '<div class="progress"><div class="progress-bar fb-bar" style="width:' + pct + '%"></div></div>' +
-    '<div class="fb-pills"><span class="flame-pill">🔥 Family Streak ' + liveFam + "<small> best " + fs.best + "</small></span></div>" +
+    '<div class="fb-pills"><span class="flame-pill">🔥 Family Streak ' + liveFam + "<small> best " + fs.best + "</small></span></div>" + familyRewardHtml() +
     '<div class="fb-msg">' + msg + "</div>" +
     '<div class="sweep-chips">' + chips + "</div>" +
     "</div>";
@@ -1434,7 +1554,7 @@ function renderAchievements() {
   const pct = o.total ? Math.round((o.done / o.total) * 100) : 0;
   const famCard = '<div class="card family-bonus' + (o.sweep ? " sweep" : "") + '">' +
     '<div class="fb-count"><b>' + o.done + " / " + o.total + "</b> family tasks done today" + (o.sweep ? " 🏆" : "") + "</div>" +
-    '<div class="progress"><div class="progress-bar fb-bar" style="width:' + pct + '%"></div></div>' +
+    '<div class="progress"><div class="progress-bar fb-bar" style="width:' + pct + '%"></div></div>' + familyRewardHtml() +
     '<div class="fb-msg">' + (o.sweep ? "Clean Sweep unlocked today!" : o.people < 2 ? "Needs at least 2 people with tasks today." : (o.people - o.donePeople) + " more to finish for today's sweep.") + "</div>" +
     '<div class="badge-grid">' + famHtml + "</div></div>";
 
@@ -1456,6 +1576,7 @@ function renderAchievements() {
     "<p><strong>🔥 Streaks:</strong> Finish <strong>all</strong> of a person's tasks in a category (🪥 Hygiene, 🎒 School Prep, 📝 Homework, 🧹 Chores) to grow that category's streak. Finishing everything across all categories grows the overall streak. Missing a day resets it.</p>" +
     "<p><strong>Metal tiers</strong> (for each category and overall): 🥉 Bronze 1 day · 🥈 Silver 3 days · 🥇 Gold 7 days · 💎 Platinum 14 days.</p>" +
     "<p><strong>🌟 Whole Family Bonus:</strong> When <em>everyone</em> who has tasks finishes all of them (at least 2 people), the family earns a 🏆 Clean Sweep and grows the Family Streak. Each category can be swept too, and the same 🥉🥈🥇💎 tiers apply.</p>" +
+    "<p><strong>🎁 Family Reward:</strong> Every Whole Family Clean Sweep day counts toward the Total Sweeps counter. Every 10 sweeps (10 / 10) unlocks a Family Reward - movie night, dinner out, or ice cream!</p>" +
     "<p><strong>❄️ Streak Freeze:</strong> Complete an <em>Extra chore</em> (marked when adding a task) to bank a freeze. Use it on 🎒 School Prep, 📝 Homework, or 🧹 Chores to protect a streak, or it auto-saves a streak after one missed day. Extra chores never count against a streak.</p>" +
     "<p><strong>🪥 Hygiene is non-negotiable and cannot use a Streak Freeze.</strong> 🔒</p>" +
     "</div>";
