@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-12-12T21:07:03-10:00",
-  "date": "2026-12-12",
+  "updatedAt": "2026-12-13T07:03:28-10:00",
+  "date": "2026-12-13",
   "tasks": [
     {
       "id": "2026-12-12-ben-brush-teeth",
@@ -50,8 +50,8 @@
       "dueDate": "2026-12-12",
       "dueTime": "16:00",
       "alexaTime": "9:00 AM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -193,8 +193,8 @@
       "dueDate": "2026-12-12",
       "dueTime": "15:30",
       "alexaTime": "6:00 PM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -206,8 +206,8 @@
       "dueDate": "2026-12-12",
       "dueTime": "15:30",
       "alexaTime": "6:00 PM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -271,8 +271,8 @@
       "dueDate": "2026-12-12",
       "dueTime": "18:00",
       "alexaTime": "6:00 PM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -349,8 +349,8 @@
       "dueDate": "2026-12-12",
       "dueTime": "15:30",
       "alexaTime": "6:00 PM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -362,8 +362,8 @@
       "dueDate": "2026-12-12",
       "dueTime": "15:30",
       "alexaTime": "9:00 AM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -375,8 +375,8 @@
       "dueDate": "2026-12-12",
       "dueTime": "15:30",
       "alexaTime": "6:00 PM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -388,8 +388,8 @@
       "dueDate": "2026-12-12",
       "dueTime": "16:00",
       "alexaTime": "9:00 AM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -440,8 +440,8 @@
       "dueDate": "2026-12-12",
       "dueTime": "18:00",
       "alexaTime": "6:00 PM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -492,6 +492,279 @@
       "dueDate": "2026-12-12",
       "dueTime": "15:30",
       "alexaTime": "9:00 AM",
+      "done": true,
+      "completed": true,
+      "source": "alexa"
+    },
+    {
+      "id": "2026-12-13-sarah-brush-teeth",
+      "title": "Brush teeth",
+      "person": "Sarah",
+      "assignee": "Sarah",
+      "category": "Hygiene",
+      "dueDate": "2026-12-13",
+      "dueTime": "15:30",
+      "alexaTime": "3:00 PM",
+      "done": false,
+      "completed": false,
+      "source": "alexa"
+    },
+    {
+      "id": "2026-12-13-ben-brush-teeth",
+      "title": "Brush teeth",
+      "person": "Ben",
+      "assignee": "Ben",
+      "category": "Hygiene",
+      "dueDate": "2026-12-13",
+      "dueTime": "15:30",
+      "alexaTime": "3:00 PM",
+      "done": false,
+      "completed": false,
+      "source": "alexa"
+    },
+    {
+      "id": "2026-12-13-sarah-put-away-laundry",
+      "title": "Put away laundry",
+      "person": "Sarah",
+      "assignee": "Sarah",
+      "category": "Chores",
+      "dueDate": "2026-12-13",
+      "dueTime": "15:30",
+      "alexaTime": "3:00 PM",
+      "done": false,
+      "completed": false,
+      "source": "alexa"
+    },
+    {
+      "id": "2026-12-13-sarah-empty-dish-washer",
+      "title": "Empty dish washer",
+      "person": "Sarah",
+      "assignee": "Sarah",
+      "category": "Chores",
+      "dueDate": "2026-12-13",
+      "dueTime": "15:30",
+      "alexaTime": "3:00 PM",
+      "done": false,
+      "completed": false,
+      "source": "alexa"
+    },
+    {
+      "id": "2026-12-13-ben-recycling",
+      "title": "Recycling",
+      "person": "Ben",
+      "assignee": "Ben",
+      "category": "Chores",
+      "dueDate": "2026-12-13",
+      "dueTime": "15:30",
+      "alexaTime": "3:00 PM",
+      "done": false,
+      "completed": false,
+      "source": "alexa"
+    },
+    {
+      "id": "2026-12-13-sarah-do-homework",
+      "title": "Do homework",
+      "person": "Sarah",
+      "assignee": "Sarah",
+      "category": "Homework",
+      "dueDate": "2026-12-13",
+      "dueTime": "16:00",
+      "alexaTime": "3:00 PM",
+      "done": false,
+      "completed": false,
+      "source": "alexa"
+    },
+    {
+      "id": "2026-12-13-ben-shower",
+      "title": "Shower",
+      "person": "Ben",
+      "assignee": "Ben",
+      "category": "Hygiene",
+      "dueDate": "2026-12-13",
+      "dueTime": "15:30",
+      "alexaTime": "3:00 PM",
+      "done": false,
+      "completed": false,
+      "source": "alexa"
+    },
+    {
+      "id": "2026-12-13-ben-do-homework",
+      "title": "Do homework",
+      "person": "Ben",
+      "assignee": "Ben",
+      "category": "Homework",
+      "dueDate": "2026-12-13",
+      "dueTime": "16:00",
+      "alexaTime": "3:00 PM",
+      "done": false,
+      "completed": false,
+      "source": "alexa"
+    },
+    {
+      "id": "2026-12-13-ben-put-away-laundry",
+      "title": "Put away laundry",
+      "person": "Ben",
+      "assignee": "Ben",
+      "category": "Chores",
+      "dueDate": "2026-12-13",
+      "dueTime": "15:30",
+      "alexaTime": "3:00 PM",
+      "done": false,
+      "completed": false,
+      "source": "alexa"
+    },
+    {
+      "id": "2026-12-13-emma-put-away-laundry",
+      "title": "Put away laundry",
+      "person": "Emma",
+      "assignee": "Emma",
+      "category": "Chores",
+      "dueDate": "2026-12-13",
+      "dueTime": "15:30",
+      "alexaTime": "3:00 PM",
+      "done": false,
+      "completed": false,
+      "source": "alexa"
+    },
+    {
+      "id": "2026-12-13-sarah-shower",
+      "title": "Shower",
+      "person": "Sarah",
+      "assignee": "Sarah",
+      "category": "Hygiene",
+      "dueDate": "2026-12-13",
+      "dueTime": "15:30",
+      "alexaTime": "3:00 PM",
+      "done": false,
+      "completed": false,
+      "source": "alexa"
+    },
+    {
+      "id": "2026-12-13-ben-den-floor",
+      "title": "Den floor",
+      "person": "Ben",
+      "assignee": "Ben",
+      "category": "Chores",
+      "dueDate": "2026-12-13",
+      "dueTime": "15:30",
+      "alexaTime": "3:00 PM",
+      "done": false,
+      "completed": false,
+      "source": "alexa"
+    },
+    {
+      "id": "2026-12-13-emma-shower",
+      "title": "Shower",
+      "person": "Emma",
+      "assignee": "Emma",
+      "category": "Hygiene",
+      "dueDate": "2026-12-13",
+      "dueTime": "15:30",
+      "alexaTime": "3:00 PM",
+      "done": false,
+      "completed": false,
+      "source": "alexa"
+    },
+    {
+      "id": "2026-12-13-emma-brush-teeth",
+      "title": "Brush teeth",
+      "person": "Emma",
+      "assignee": "Emma",
+      "category": "Hygiene",
+      "dueDate": "2026-12-13",
+      "dueTime": "15:30",
+      "alexaTime": "3:00 PM",
+      "done": false,
+      "completed": false,
+      "source": "alexa"
+    },
+    {
+      "id": "2026-12-13-ben-vacuum-ben-s-room",
+      "title": "Vacuum Ben’s Room",
+      "person": "Ben",
+      "assignee": "Ben",
+      "category": "Chores",
+      "dueDate": "2026-12-13",
+      "dueTime": "15:30",
+      "alexaTime": "3:00 PM",
+      "done": false,
+      "completed": false,
+      "source": "alexa"
+    },
+    {
+      "id": "2026-12-13-emma-wipe-counters",
+      "title": "Wipe counters",
+      "person": "Emma",
+      "assignee": "Emma",
+      "category": "Chores",
+      "dueDate": "2026-12-13",
+      "dueTime": "15:30",
+      "alexaTime": "3:00 PM",
+      "done": false,
+      "completed": false,
+      "source": "alexa"
+    },
+    {
+      "id": "2026-12-13-ben-sun-room-floor",
+      "title": "Sun room floor",
+      "person": "Ben",
+      "assignee": "Ben",
+      "category": "Chores",
+      "dueDate": "2026-12-13",
+      "dueTime": "15:30",
+      "alexaTime": "3:00 PM",
+      "done": false,
+      "completed": false,
+      "source": "alexa"
+    },
+    {
+      "id": "2026-12-13-emma-do-homework",
+      "title": "Do homework",
+      "person": "Emma",
+      "assignee": "Emma",
+      "category": "Homework",
+      "dueDate": "2026-12-13",
+      "dueTime": "16:00",
+      "alexaTime": "3:00 PM",
+      "done": false,
+      "completed": false,
+      "source": "alexa"
+    },
+    {
+      "id": "2026-12-13-emma-hand-washing",
+      "title": "Hand washing",
+      "person": "Emma",
+      "assignee": "Emma",
+      "category": "Chores",
+      "dueDate": "2026-12-13",
+      "dueTime": "18:00",
+      "alexaTime": "6:00 PM",
+      "done": false,
+      "completed": false,
+      "source": "alexa"
+    },
+    {
+      "id": "2026-12-13-sarah-set-table",
+      "title": "Set table",
+      "person": "Sarah",
+      "assignee": "Sarah",
+      "category": "Chores",
+      "dueDate": "2026-12-13",
+      "dueTime": "18:00",
+      "alexaTime": "6:00 PM",
+      "done": false,
+      "completed": false,
+      "source": "alexa"
+    },
+    {
+      "id": "2026-12-13-ben-load-dish-washer",
+      "title": "Load dish washer",
+      "person": "Ben",
+      "assignee": "Ben",
+      "category": "Chores",
+      "dueDate": "2026-12-13",
+      "dueTime": "18:00",
+      "alexaTime": "6:00 PM",
       "done": false,
       "completed": false,
       "source": "alexa"
@@ -721,6 +994,96 @@
       "category": "Hygiene",
       "dueDate": "2026-12-12",
       "detectedAt": "2026-12-12T21:07:03-10:00",
+      "source": "alexa-sync"
+    },
+    {
+      "title": "Do homework",
+      "person": "Ben",
+      "assignee": "Ben",
+      "category": "Homework",
+      "dueDate": "2026-12-12",
+      "detectedAt": "2026-12-13T07:03:28-10:00",
+      "source": "alexa-sync"
+    },
+    {
+      "title": "Brush teeth",
+      "person": "Sarah",
+      "assignee": "Sarah",
+      "category": "Hygiene",
+      "dueDate": "2026-12-12",
+      "detectedAt": "2026-12-13T07:03:28-10:00",
+      "source": "alexa-sync"
+    },
+    {
+      "title": "Shower",
+      "person": "Sarah",
+      "assignee": "Sarah",
+      "category": "Hygiene",
+      "dueDate": "2026-12-12",
+      "detectedAt": "2026-12-13T07:03:28-10:00",
+      "source": "alexa-sync"
+    },
+    {
+      "title": "Set table",
+      "person": "Sarah",
+      "assignee": "Sarah",
+      "category": "Chores",
+      "dueDate": "2026-12-12",
+      "detectedAt": "2026-12-13T07:03:28-10:00",
+      "source": "alexa-sync"
+    },
+    {
+      "title": "Brush teeth",
+      "person": "Emma",
+      "assignee": "Emma",
+      "category": "Hygiene",
+      "dueDate": "2026-12-12",
+      "detectedAt": "2026-12-13T07:03:28-10:00",
+      "source": "alexa-sync"
+    },
+    {
+      "title": "Kid bathroom sink",
+      "person": "Emma",
+      "assignee": "Emma",
+      "category": "Hygiene",
+      "dueDate": "2026-12-12",
+      "detectedAt": "2026-12-13T07:03:28-10:00",
+      "source": "alexa-sync"
+    },
+    {
+      "title": "Shower",
+      "person": "Emma",
+      "assignee": "Emma",
+      "category": "Hygiene",
+      "dueDate": "2026-12-12",
+      "detectedAt": "2026-12-13T07:03:28-10:00",
+      "source": "alexa-sync"
+    },
+    {
+      "title": "Do homework",
+      "person": "Emma",
+      "assignee": "Emma",
+      "category": "Homework",
+      "dueDate": "2026-12-12",
+      "detectedAt": "2026-12-13T07:03:28-10:00",
+      "source": "alexa-sync"
+    },
+    {
+      "title": "Hand washing",
+      "person": "Emma",
+      "assignee": "Emma",
+      "category": "Chores",
+      "dueDate": "2026-12-12",
+      "detectedAt": "2026-12-13T07:03:28-10:00",
+      "source": "alexa-sync"
+    },
+    {
+      "title": "Wipe counters",
+      "person": "Emma",
+      "assignee": "Emma",
+      "category": "Chores",
+      "dueDate": "2026-12-12",
+      "detectedAt": "2026-12-13T07:03:28-10:00",
       "source": "alexa-sync"
     }
   ]
