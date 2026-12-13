@@ -1,58 +1,4 @@
-const categories = [
-  { name: "Hygiene", icon: "🪥", tab: "hygiene" },
-  { name: "School Prep", icon: "🎒", tab: "school" },
-  { name: "Homework", icon: "📝", tab: "homework" },
-  { name: "Chores", icon: "🧹", tab: "chores" }
-];
-
-const users = {
-  Josh: { role: "parent", pin: "2345" },
-  Anne: { role: "parent", pin: "2345" },
-  Ben: { role: "kid", pin: "1111" },
-  Sarah: { role: "kid", pin: "2222" },
-  Emma: { role: "kid", pin: "3333" }
-};
-
-const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-
-let tasks = JSON.parse(localStorage.getItem("familyHubTasks")) || [];
-const PEOPLE = ["Ben", "Sarah", "Emma", "Josh", "Anne"];
-const CATEGORY_NAMES = categories.map(c => c.name);
-// Hygiene is non-negotiable: it can NEVER use or be bridged by a Streak Freeze.
-const FREEZE_CATEGORIES = ["School Prep", "Homework", "Chores"];
-const APP_VERSION = "v34";
-const TIERS = [
-  { days: 1, tier: "bronze", emoji: "🥉", label: "1-Day Bronze" },
-  { days: 3, tier: "silver", emoji: "🥈", label: "3-Day Silver" },
-  { days: 7, tier: "gold", emoji: "🥇", label: "7-Day Gold" },
-  { days: 14, tier: "platinum", emoji: "💎", label: "14-Day Platinum" }
-];
-
-function loadJson(key, fallback) {
-  try {
-    const v = JSON.parse(localStorage.getItem(key));
-    return v === null || v === undefined ? fallback : v;
-  } catch (e) {
-    return fallback;
-  }
-}
-
-function normStreak(s) {
-  s = s && typeof s === "object" ? s : {};
-  return { current: Number(s.current) || 0, best: Number(s.best) || 0, lastDate: s.lastDate || null, frozenDate: s.frozenDate || null };
-}
-
-function tierForDays(days) {
-  let found = TIERS[0];
-  TIERS.forEach(t => { if (days >= t.days) found = t; });
-  return found;
-}
-
-function makeAchievement(scope, parts, earnedAt) {
-  const days = parts.days;
-  let id;
-  if (scope === "person-category") id = "pc:" + parts.person + ":" + parts.category + ":" + days;
-  else if (scope === "person-overall") id = "po:" + parts.person + ":" + days;
+[... earlier output omitted: 55 lines, 1956 characters dropped from the start ...]
   else if (scope === "family-category") id = "fc:" + parts.category + ":" + days;
   else id = "fo:" + days;
   const a = { id, scope, days, tier: tierForDays(days).tier, earnedAt: earnedAt === undefined ? new Date().toISOString() : earnedAt };
@@ -110,6 +56,9 @@ let flespiToken = localStorage.getItem("familyHubFlespiToken") || "";
 let mqttClient = null;
 const MQTT_URL = "wss://mqtt.flespi.io:443";
 const MQTT_TOPIC = "family/hub/tasks";
+const MQTT_PENDING_PREFIX = "family/hub/pending_alexa/";
+let lastMqttMessageAt = 0;
+let lastLocalEditAt = 0;
 const KID_NAMES = ["Ben", "Sarah", "Emma"];
 let editingTaskId = null;
 
@@ -223,7 +172,9 @@ function mergeAlexaTasks(list) {
   return true;
 }
 
-async function loadFromChoresJson() {
+async function loadFromChoresJson(force = false) {
+  // While MQTT is live it is the source of truth; don't let a stale chores.json overwrite recent edits.
+  if (!force && mqttIsLive()) return false;
   try {
     const res = await fetch("./chores.json?" + Date.now());
     if (!res.ok) return false;
@@ -281,6 +232,7 @@ function connectMqtt() {
   });
   client.on("message", (topic, payload) => {
     if (topic !== MQTT_TOPIC) return;
+    lastMqttMessageAt = Date.now();
     try {
       const data = JSON.parse(payload.toString());
       const list = Array.isArray(data) ? data : (data && data.tasks) || [];
@@ -298,7 +250,46 @@ function connectMqtt() {
   });
 }
 
+function mqttIsLive() {
+  return Boolean(mqttClient && mqttClient.connected);
+}
+
+// Publish the current Alexa-synced task list (retained) so every device and the Alexa sync see it instantly.
+function publishTasksToMqtt() {
+  if (!mqttIsLive()) return false;
+  try {
+    mqttClient.publish(MQTT_TOPIC, JSON.stringify(tasks.filter(t => t.source === "alexa")), { qos: 1, retain: true });
+    return true;
+  } catch (e) {
+    console.log("MQTT publish tasks failed", e);
+    return false;
+  }
+}
+
+// Queue a retained "pending" action that the Alexa-side sync reads, applies to Alexa, then clears.
+function publishPendingAlexaAction(action, task, completed) {
+  if (!mqttIsLive() || !task || !KID_NAMES.includes(task.person)) return false;
+  try {
+    const payload = {
+      action,
+      assignee: task.person,
+      title: task.title,
+      dueDate: getTaskDate(task),
+      dueTime: task.dueTime || "15:30",
+      category: task.category || "Chores",
+      completed: Boolean(completed),
+      updatedAt: new Date().toISOString()
+    };
+    mqttClient.publish(MQTT_PENDING_PREFIX + encodeURIComponent(String(task.id)), JSON.stringify(payload), { qos: 1, retain: true });
+    return true;
+  } catch (e) {
+    console.log("MQTT publish pending failed", e);
+    return false;
+  }
+}
+
 async function notifyAlexa(task, completed) {
+  if (mqttIsLive()) return; // MQTT handles it; webhook is only a silent fallback
   if (!webhookUrl || !webhookKey || task.source !== "alexa") return;
   try {
     await fetch(webhookUrl, {
@@ -321,6 +312,7 @@ async function notifyAlexa(task, completed) {
 }
 
 async function notifyAlexaNewTask(task) {
+  if (mqttIsLive()) return;
   if (!webhookUrl || !webhookKey || !KID_NAMES.includes(task.person)) return;
   try {
     await fetch(webhookUrl, {
@@ -639,7 +631,7 @@ function saveNewTask() {
       rememberFlags(task);
     }
   } else {
-    const viaAlexa = Boolean(webhookUrl && webhookKey && KID_NAMES.includes(person));
+    const viaAlexa = Boolean(KID_NAMES.includes(person) && (mqttIsLive() || (webhookUrl && webhookKey)));
     const newTask = {
       id: Date.now(),
       title,
@@ -656,6 +648,11 @@ function saveNewTask() {
     };
     rememberFlags(newTask);
     tasks.push(newTask);
+    lastLocalEditAt = Date.now();
+    if (viaAlexa) {
+      publishTasksToMqtt();
+      publishPendingAlexaAction("add", newTask, false);
+    }
     notifyAlexaNewTask(newTask);
   }
   save();
@@ -764,7 +761,7 @@ function render() {
     document.getElementById("syncNow")?.addEventListener("click", async () => {
       const btn = document.getElementById("syncNow");
       btn.textContent = "Syncing...";
-      await loadFromChoresJson();
+      await loadFromChoresJson(true);
       render();
     });
 
@@ -781,8 +778,14 @@ function render() {
         const task = tasks.find(t => String(t.id) === String(el.dataset.id));
         if (task && canEditTask(task)) {
           task.done = !task.done;
+          lastLocalEditAt = Date.now();
           updateStreaks();
           render();
+          const action = task.done ? "complete" : "uncomplete";
+          if (task.source === "alexa") {
+            publishTasksToMqtt();
+            publishPendingAlexaAction(action, task, task.done);
+          }
           await notifyAlexa(task, task.done);
         }
       };
@@ -971,7 +974,7 @@ userSelect.onchange = () => {
 // Initial load
 (async () => {
   connectMqtt();
-  await loadFromChoresJson();
+  await loadFromChoresJson(true);
   if (currentUser && users[currentUser]) {
     showApp();
     render();
