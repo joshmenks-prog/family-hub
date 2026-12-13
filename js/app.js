@@ -6,8 +6,8 @@ const categories = [
 ];
 
 const users = {
-  Josh: { role: "parent", pin: "1234" },
-  Anne: { role: "parent", pin: "1234" },
+  Josh: { role: "parent", pin: "2345" },
+  Anne: { role: "parent", pin: "2345" },
   Ben: { role: "kid", pin: "1111" },
   Sarah: { role: "kid", pin: "2222" },
   Emma: { role: "kid", pin: "3333" }
