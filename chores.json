@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-12T14:06:35-10:00",
+  "updatedAt": "2026-12-12T15:00:46-10:00",
   "date": "2026-12-12",
   "tasks": [
     {
@@ -76,8 +76,8 @@
       "dueDate": "2026-12-12",
       "dueTime": "15:30",
       "alexaTime": "9:00 AM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -681,6 +681,14 @@
       "category": "Chores",
       "dueDate": "2026-12-12",
       "detectedAt": "2026-12-12T14:06:35-10:00"
+    },
+    {
+      "title": "Vacuum Ben’s Room",
+      "person": "Ben",
+      "assignee": "Ben",
+      "category": "Chores",
+      "dueDate": "2026-12-12",
+      "detectedAt": "2026-12-12T15:00:46-10:00"
     }
   ]
 }
