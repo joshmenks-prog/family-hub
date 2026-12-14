@@ -20,7 +20,7 @@ const PEOPLE = ["Ben", "Sarah", "Emma", "Josh", "Anne"];
 const CATEGORY_NAMES = categories.map(c => c.name);
 // Hygiene is non-negotiable: it can NEVER use or be bridged by a Streak Freeze.
 const FREEZE_CATEGORIES = ["School Prep", "Homework", "Chores"];
-const APP_VERSION = "v45";
+const APP_VERSION = "v46";
 const TIERS = [
   { days: 1, tier: "bronze", emoji: "🥉", label: "1-Day Bronze" },
   { days: 3, tier: "silver", emoji: "🥈", label: "3-Day Silver" },
@@ -1786,8 +1786,21 @@ function categoryStart(person, category) {
 function dayOutcome(person, category, date) {
   const today = todayStr();
   if (date > today) return "before";
+  // v46: a category that starts later (e.g. School Prep from Dec 14) still counts its earlier no-task days,
+  // back to STREAK_EPOCH, as long as the person ever has that category.
   const start = categoryStart(person, category);
-  if (!start || date < start) return "before";
+  if (!start && date >= STREAK_EPOCH) return "before"; // never has this category
+  if (!start || date < start) {
+    if (date < STREAK_EPOCH) return "before";
+    if (dateHasTaskData(date) && getRequiredTasks(person, category, date).length > 0) return "before";
+    const sched0 = forecast && forecast.schedule;
+    if (sched0 && sched0[date]) {
+      const has0 = category ? sched0[date].includes(person + "|" + category) : sched0[date].some(p => p.indexOf(person + "|") === 0);
+      if (has0) return "unknown";
+    }
+    if (!dateHasTaskData(date) && !(sched0 && sched0[date])) return "unknown";
+    return "empty";
+  }
   if (dateHasTaskData(date)) {
     const list = getRequiredTasks(person, category, date);
     if (list.length === 0) {
@@ -1875,6 +1888,7 @@ function applyComputedStreaks() {
         s.current = c.n;
         s.lastDate = c.end;
         s.best = Math.max(s.best || 0, s.current);
+        awardTiers(cat ? "person-category" : "person-overall", cat ? { person, category: cat } : { person }, s.current);
       }
     });
   });
@@ -2388,7 +2402,8 @@ function trackerInfo(person, category) {
   if (frozen) { todayText = "❄️ Frozen today"; todayKind = "frozen"; }
   else if (todays.length > 0 ? left === 0 : doneToday) { todayText = "✅ Done today"; todayKind = "done"; }
   else if (todays.length > 0) { todayText = "Today: " + left + " left"; todayKind = "left"; }
-  else { todayText = "No tasks today · counts ✅"; todayKind = "done"; }
+  else if (dayOutcome(person, category, today) === "empty") { todayText = "No tasks today · counts ✅"; todayKind = "done"; }
+  else { todayText = "No tasks today"; todayKind = "idle"; } // can't confirm this was a no-task day (tasks not synced)
   const broken = s.current > 0 && live === 0;
   return { s, live, best: s.best || 0, left, total: todays.length, frozen, doneToday, never, todayText, todayKind, broken, prog: tierProgress(live) };
 }
