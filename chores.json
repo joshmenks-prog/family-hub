@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-13T07:03:28-10:00",
+  "updatedAt": "2026-12-13T20:01:30-10:00",
   "date": "2026-12-13",
   "tasks": [
     {
@@ -622,8 +622,8 @@
       "dueDate": "2026-12-13",
       "dueTime": "15:30",
       "alexaTime": "3:00 PM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -674,8 +674,8 @@
       "dueDate": "2026-12-13",
       "dueTime": "15:30",
       "alexaTime": "3:00 PM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -700,8 +700,8 @@
       "dueDate": "2026-12-13",
       "dueTime": "15:30",
       "alexaTime": "3:00 PM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -765,6 +765,19 @@
       "dueDate": "2026-12-13",
       "dueTime": "18:00",
       "alexaTime": "6:00 PM",
+      "done": false,
+      "completed": false,
+      "source": "alexa"
+    },
+    {
+      "id": "2026-12-13-sarah-say-6-7-67times-to-dad",
+      "title": "Say 6 7 67times to dad",
+      "person": "Sarah",
+      "assignee": "Sarah",
+      "category": "Chores",
+      "dueDate": "2026-12-13",
+      "dueTime": "15:30",
+      "alexaTime": "8:01 PM",
       "done": false,
       "completed": false,
       "source": "alexa"
@@ -1084,6 +1097,33 @@
       "category": "Chores",
       "dueDate": "2026-12-12",
       "detectedAt": "2026-12-13T07:03:28-10:00",
+      "source": "alexa-sync"
+    },
+    {
+      "title": "Put away laundry",
+      "person": "Emma",
+      "assignee": "Emma",
+      "category": "Chores",
+      "dueDate": "2026-12-13",
+      "detectedAt": "2026-12-13T20:01:30-10:00",
+      "source": "alexa-sync"
+    },
+    {
+      "title": "Brush teeth",
+      "person": "Emma",
+      "assignee": "Emma",
+      "category": "Hygiene",
+      "dueDate": "2026-12-13",
+      "detectedAt": "2026-12-13T20:01:30-10:00",
+      "source": "alexa-sync"
+    },
+    {
+      "title": "Wipe counters",
+      "person": "Emma",
+      "assignee": "Emma",
+      "category": "Chores",
+      "dueDate": "2026-12-13",
+      "detectedAt": "2026-12-13T20:01:30-10:00",
       "source": "alexa-sync"
     }
   ]
