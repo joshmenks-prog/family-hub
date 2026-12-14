@@ -20,7 +20,7 @@ const PEOPLE = ["Ben", "Sarah", "Emma", "Josh", "Anne"];
 const CATEGORY_NAMES = categories.map(c => c.name);
 // Hygiene is non-negotiable: it can NEVER use or be bridged by a Streak Freeze.
 const FREEZE_CATEGORIES = ["School Prep", "Homework", "Chores"];
-const APP_VERSION = "v40";
+const APP_VERSION = "v41";
 const TIERS = [
   { days: 1, tier: "bronze", emoji: "🥉", label: "1-Day Bronze" },
   { days: 3, tier: "silver", emoji: "🥈", label: "3-Day Silver" },
@@ -754,6 +754,14 @@ function groupByDay(taskList) {
   return Object.keys(groups).sort().map(date => ({ date, tasks: groups[date] }));
 }
 
+// Stable sort by due time; tasks without a time go last.
+function sortByDueTime(list) {
+  return list.map((t, i) => [t, i]).sort((a, b) => {
+    const x = a[0].dueTime || "99:99", y = b[0].dueTime || "99:99";
+    return x < y ? -1 : x > y ? 1 : a[1] - b[1];
+  }).map(q => q[0]);
+}
+
 function formatDayLabel(dateStr) {
   const today = todayStr();
   const tomorrow = tomorrowStr();
@@ -768,10 +776,42 @@ function slugId(t) {
   return [t.dueDate || todayStr(), slug(t.person || t.assignee), slug(t.title)].join("-");
 }
 
-// Keep local (non-Alexa) tasks, replace all Alexa tasks with the fresh list.
+// v41: Hub-only routine tasks (source "hub", hubOnly) live in chores.json + MQTT but are NEVER sent to Alexa.
+function isHubTask(t) { return Boolean(t && (t.source === "hub" || t.hubOnly)); }
+
+// Merge incoming hub-only tasks with local copies. Local hub tasks missing from the payload are kept
+// (a sync that doesn't know about them must not drop them); done state follows the newest updatedAt.
+function mergeHubTasks(incoming) {
+  const localHub = tasks.filter(isHubTask);
+  const byId = new Map(localHub.map(t => [String(t.id), t]));
+  const out = [];
+  const seen = new Set();
+  incoming.forEach(raw => {
+    const id = String(raw.id || slugId(raw));
+    const mine = byId.get(id);
+    const t = { ...raw, id, person: raw.person || raw.assignee, source: "hub", hubOnly: true, done: Boolean(raw.done || raw.completed) };
+    if (mine && mine.updatedAt && (!raw.updatedAt || mine.updatedAt > raw.updatedAt)) {
+      t.done = Boolean(mine.done);
+      t.updatedAt = mine.updatedAt;
+    } else if (raw.updatedAt) {
+      t.updatedAt = raw.updatedAt;
+    }
+    if (mine) { if (mine.earnsFreeze) t.earnsFreeze = true; if (mine.freezeAwarded) t.freezeAwarded = true; }
+    t.completed = t.done;
+    seen.add(id);
+    out.push(t);
+  });
+  const keepFrom = daysAgoStr(2);
+  localHub.forEach(t => { if (!seen.has(String(t.id)) && getTaskDate(t) >= keepFrom) out.push(t); });
+  return out;
+}
+
+// Keep local (non-Alexa, non-hub) tasks, replace all Alexa tasks with the fresh list, merge hub-only tasks.
 function mergeAlexaTasks(list) {
   if (!Array.isArray(list) || !list.length) return false;
-  const localApp = tasks.filter(t => t.source !== "alexa");
+  const localApp = tasks.filter(t => t.source !== "alexa" && !isHubTask(t));
+  const hubIncoming = list.filter(isHubTask);
+  list = list.filter(t => !isHubTask(t));
   const alexa = list.map(t => ({
     ...t,
     person: t.person || t.assignee,
@@ -786,7 +826,7 @@ function mergeAlexaTasks(list) {
       if (f.freezeAwarded) t.freezeAwarded = true;
     }
   });
-  tasks = [...localApp, ...alexa];
+  tasks = [...localApp, ...alexa, ...mergeHubTasks(hubIncoming)];
   save();
   updateStreaks(); // tasks checked off on Alexa also update streaks/badges
   return true;
@@ -890,11 +930,11 @@ function mqttIsLive() {
   return Boolean(mqttClient && mqttClient.connected);
 }
 
-// Publish the current Alexa-synced task list (retained) so every device and the Alexa sync see it instantly.
+// Publish the current Alexa-synced + hub-only task list (retained) so every device and the Alexa sync see it instantly.
 function publishTasksToMqtt() {
   if (!mqttIsLive()) return false;
   try {
-    mqttClient.publish(MQTT_TOPIC, JSON.stringify(tasks.filter(t => t.source === "alexa")), { qos: 1, retain: true });
+    mqttClient.publish(MQTT_TOPIC, JSON.stringify(tasks.filter(t => t.source === "alexa" || isHubTask(t))), { qos: 1, retain: true });
     return true;
   } catch (e) {
     console.log("MQTT publish tasks failed", e);
@@ -1205,6 +1245,7 @@ function formatDue(dueTime) {
 function formatDays(days) {
   if (!days || days.length === 7) return "Daily";
   if (days.length === 0) return "";
+  if (days.length === 5 && [1, 2, 3, 4, 5].every(d => days.includes(d))) return "Weekdays";
   return days.map(d => dayNames[d]).join(" ");
 }
 
@@ -1353,9 +1394,15 @@ async function toggleTaskDone(taskId) {
   if (!canEditTask(task)) return false;
   task.done = !task.done;
   lastLocalEditAt = Date.now();
+  if (isHubTask(task)) { task.updatedAt = new Date().toISOString(); task.completed = task.done; }
   updateStreaks();
   render();
   const action = task.done ? "complete" : "uncomplete";
+  if (isHubTask(task)) {
+    // Hub-only: tell the other devices via family/hub/tasks, but NEVER queue a pending_alexa action.
+    publishTasksToMqtt();
+    return true;
+  }
   if (task.source === "alexa") {
     publishTasksToMqtt();
     publishPendingAlexaAction(action, task, task.done);
@@ -1421,6 +1468,7 @@ function render() {
         <span style="display:flex; gap:0.4rem; align-items:center;">${freezeBtn}<button id="syncNow" class="sync-btn">Sync</button></span>
       </div>
       ${groups.length ? groups.map(g => {
+        g.tasks = sortByDueTime(g.tasks);
         const isToday = g.date === todayStr();
         const collapsed = !isToday ? "collapsed" : "";
         return `
