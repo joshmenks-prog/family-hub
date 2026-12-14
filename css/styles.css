@@ -691,3 +691,34 @@ body:not([data-theme="daylight"]) .tier-platinum { box-shadow: 0 0 14px rgba(126
 .cel-reward { margin: 0.5rem 0 0.4rem; padding: 0.45rem 0.7rem; border-radius: 10px; border: 1px solid #ffd700; background: rgba(255, 215, 0, 0.14); color: #ffe27a; font-weight: 900; font-size: 1.05rem; }
 .cel-reward small { display: block; font-size: 0.85rem; font-weight: 700; color: #fff1b0; margin-top: 0.1rem; }
 .task .check.locked { cursor: not-allowed; }
+
+/* ===== v42: date bar + date picker + preview ===== */
+.datebar { padding: 0.5rem 1rem 0; }
+.datebar-row { display: flex; align-items: center; gap: 0.5rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: 14px; padding: 0.5rem 0.7rem; }
+.datebar-row.viewing { border-color: var(--accent); background: var(--accent-soft); }
+.datebar-label { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.datebar-kicker { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.datebar-row.viewing .datebar-kicker { color: var(--accent); }
+.datebar-day { font-size: 1.1rem; font-weight: 800; color: var(--text); }
+.datebar-btn { min-height: 44px; padding: 0.4rem 0.9rem; border-radius: 10px; border: 1px solid var(--accent); background: none; color: var(--accent); font-size: 0.95rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.datebar-btn.today-btn { background: var(--accent); color: var(--on-accent); }
+.preview-note { margin: 0.5rem 1rem; padding: 0.55rem 0.8rem; border-radius: 10px; background: var(--warn-soft); color: var(--text); border: 1px dashed var(--warn); font-size: 0.88rem; }
+.preview-tag { margin-left: auto; flex-shrink: 0; font-size: 0.68rem; font-weight: 700; color: var(--muted); border: 1px solid var(--border-strong); padding: 0.15rem 0.45rem; border-radius: 6px; }
+.preview-task .title { color: var(--muted); }
+.date-card { max-width: 400px; width: calc(100% - 2rem); max-height: 94vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.date-quick { display: flex; gap: 0.6rem; margin-bottom: 1rem; }
+.date-big { flex: 1; min-height: 72px; border-radius: 14px; border: 2px solid var(--accent); background: var(--accent-soft); color: var(--text); font-size: 1.5rem; font-weight: 800; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; }
+.date-big small { font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+.date-big.is-selected { background: var(--accent); color: var(--on-accent); }
+.date-big.is-selected small { color: var(--on-accent); }
+.cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.4rem; }
+.cal-title { font-size: 1.1rem; font-weight: 800; }
+.cal-nav { width: 48px; height: 48px; border-radius: 12px; border: 1px solid var(--border-strong); background: var(--input-bg); color: var(--text); font-size: 1.6rem; line-height: 1; cursor: pointer; }
+.cal-nav:disabled { opacity: 0.3; cursor: default; }
+.cal-dow, .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cal-dow span { text-align: center; font-size: 0.75rem; font-weight: 700; color: var(--muted); padding: 0.2rem 0; }
+.cal-blank { min-height: 46px; }
+.cal-day { min-height: 46px; border-radius: 10px; border: 1px solid var(--border); background: var(--input-bg); color: var(--text); font-size: 1.05rem; font-weight: 600; cursor: pointer; padding: 0; }
+.cal-day.is-today { border: 2px solid var(--accent); }
+.cal-day.is-selected { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.cal-day.is-off, .cal-day:disabled { opacity: 0.28; cursor: default; }

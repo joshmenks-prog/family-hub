@@ -20,7 +20,7 @@ const PEOPLE = ["Ben", "Sarah", "Emma", "Josh", "Anne"];
 const CATEGORY_NAMES = categories.map(c => c.name);
 // Hygiene is non-negotiable: it can NEVER use or be bridged by a Streak Freeze.
 const FREEZE_CATEGORIES = ["School Prep", "Homework", "Chores"];
-const APP_VERSION = "v41";
+const APP_VERSION = "v42";
 const TIERS = [
   { days: 1, tier: "bronze", emoji: "🥉", label: "1-Day Bronze" },
   { days: 3, tier: "silver", emoji: "🥈", label: "3-Day Silver" },
@@ -762,6 +762,215 @@ function sortByDueTime(list) {
   }).map(q => q[0]);
 }
 
+// ===== v42: view other days (read-only preview built from forecast.json) =====
+// Preview rows are NEVER added to tasks[], so they cannot be checked off and cannot touch streaks.
+let viewDate = null;      // null = today
+let calMonth = null;      // "YYYY-MM" currently shown in the date picker
+let forecast = null;
+let forecastLoadedAt = 0;
+try { forecast = JSON.parse(localStorage.getItem("familyHubForecast") || "null"); } catch (e) { forecast = null; }
+
+function pad2(n) { return String(n).padStart(2, "0"); }
+function parseYmd(s) { const p = String(s).split("-"); return new Date(+p[0], +p[1] - 1, +p[2], 12); }
+function addDaysStr(s, n) { const d = parseYmd(s); d.setDate(d.getDate() + n); return formatLocalDate(d); }
+function longDayLabel(s) { return parseYmd(s).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }); }
+function shortDayLabel(s) { return parseYmd(s).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }); }
+function daysBetween(a, b) { return Math.round((parseYmd(b) - parseYmd(a)) / 86400000); }
+
+// The day being viewed; falls back to today (and resets) if the saved day is now in the past.
+function viewingDate() {
+  const t = todayStr();
+  if (viewDate && viewDate <= t) viewDate = null;
+  return viewDate || t;
+}
+function isFutureView() { return viewingDate() > todayStr(); }
+function forecastEnd() {
+  const t = tomorrowStr();
+  return forecast && forecast.to && forecast.to > t ? forecast.to : t;
+}
+function setViewDate(d) {
+  viewDate = (!d || d <= todayStr()) ? null : d;
+  calMonth = null;
+  closeDateModal();
+  render();
+}
+
+async function loadForecast() {
+  try {
+    const res = await fetch("./forecast.json?" + Date.now());
+    if (!res.ok) return false;
+    const f = await res.json();
+    if (!f || !f.days) return false;
+    forecast = f;
+    forecastLoadedAt = Date.now();
+    try { localStorage.setItem("familyHubForecast", JSON.stringify(f)); } catch (e) {}
+    return true;
+  } catch (e) {
+    console.log("No forecast.json yet");
+    return false;
+  }
+}
+
+// Forecast rows for a day as display-only task objects, minus anything already live in tasks[].
+function previewTasksFor(date) {
+  const rows = forecast && forecast.days && forecast.days[date];
+  if (!rows) return [];
+  const keys = new Set();
+  tasks.filter(t => getTaskDate(t) === date).forEach(t => {
+    const base = String(t.person || "").toLowerCase() + "|" + String(t.title || "").trim().toLowerCase();
+    keys.add(base + "|" + (t.dueTime || ""));
+    if (t.source === "alexa") keys.add(base);
+  });
+  const out = [];
+  rows.forEach((r, i) => {
+    const base = String(r[0]).toLowerCase() + "|" + String(r[1]).trim().toLowerCase();
+    if (keys.has(base + "|" + (r[3] || "")) || (r[4] === "a" && keys.has(base))) return;
+    out.push({ id: "preview-" + date + "-" + i, title: r[1], person: r[0], assignee: r[0], category: r[2], dueTime: r[3] || "", dueDate: date, done: false, source: "preview", preview: true });
+  });
+  return out;
+}
+
+function viewDayTasks(date, cat) {
+  const live = getFilteredTasks().filter(t => getTaskDate(t) === date && (!cat || t.category === cat));
+  const prev = previewTasksFor(date).filter(t => (viewFilter === "all" || t.person === viewFilter) && (!cat || t.category === cat));
+  return { live, preview: prev };
+}
+
+function renderPreviewTask(t) {
+  return '<div class="task preview-task"><div class="check locked" aria-disabled="true" style="opacity:0.35; pointer-events:none"></div>' +
+    '<div class="title">' + esc(t.title) + ' <small class="' + personClass(t.person) + '">· ' + esc(t.person) + '</small>' +
+    (t.dueTime ? ' <small class="t-meta">· ' + formatDue(t.dueTime) + '</small>' : "") + '</div>' +
+    '<div class="preview-tag">Preview</div></div>';
+}
+
+function previewNoteHtml() {
+  return '<div class="preview-note">👀 <strong>Preview</strong> — schedule may change. Tasks can be checked off on the day.</div>';
+}
+
+function renderDateBar() {
+  const bar = document.getElementById("dateBar");
+  if (!bar) return;
+  const today = todayStr();
+  const vd = viewingDate();
+  let html;
+  if (vd === today) {
+    html = '<div class="datebar-row"><div class="datebar-label"><span class="datebar-kicker">Today</span><span class="datebar-day">' + esc(longDayLabel(today)) + '</span></div>' +
+      '<button type="button" class="datebar-btn" data-act="pick">📅 Change day</button></div>';
+  } else {
+    const n = daysBetween(today, vd);
+    const rel = n === 1 ? "Tomorrow" : "In " + n + " days";
+    html = '<div class="datebar-row viewing"><div class="datebar-label"><span class="datebar-kicker">Viewing · ' + rel + '</span><span class="datebar-day">' + esc(longDayLabel(vd)) + '</span></div>' +
+      '<button type="button" class="datebar-btn today-btn" data-act="today">↩ Today</button>' +
+      '<button type="button" class="datebar-btn" data-act="pick">📅 Change day</button></div>';
+  }
+  bar.innerHTML = html;
+  bar.style.display = "block";
+  if (floatingAdd) floatingAdd.style.display = (isParent() && !isFutureView()) ? "block" : "none";
+}
+
+function openDateModal() {
+  calMonth = viewingDate().slice(0, 7);
+  renderDateModal();
+  const m = document.getElementById("dateModal");
+  if (m) m.style.display = "flex";
+  if (!forecastLoadedAt || Date.now() - forecastLoadedAt > 600000) loadForecast().then(ok => { if (ok) renderDateModal(); });
+}
+function closeDateModal() {
+  const m = document.getElementById("dateModal");
+  if (m) m.style.display = "none";
+}
+function shiftCalMonth(n) {
+  const y = +calMonth.slice(0, 4), mo = +calMonth.slice(5, 7) - 1 + n;
+  const d = new Date(y, mo, 1, 12);
+  const next = d.getFullYear() + "-" + pad2(d.getMonth() + 1);
+  if (next < todayStr().slice(0, 7) || next > forecastEnd().slice(0, 7)) return; // stay within today..forecast end
+  calMonth = next;
+  renderDateModal();
+}
+
+// A simple built-in month grid (no <input type="date">, which misbehaves on Echo Show / Silk).
+function renderDateModal() {
+  const body = document.getElementById("dateModalBody");
+  if (!body) return;
+  const today = todayStr(), tomorrow = tomorrowStr(), sel = viewingDate(), end = forecastEnd();
+  if (!calMonth) calMonth = sel.slice(0, 7);
+  const y = +calMonth.slice(0, 4), m = +calMonth.slice(5, 7) - 1;
+  const startDow = new Date(y, m, 1, 12).getDay();
+  const dim = new Date(y, m + 1, 0, 12).getDate();
+  const minMonth = today.slice(0, 7), maxMonth = end.slice(0, 7);
+  let cells = "";
+  for (let i = 0; i < startDow; i++) cells += '<span class="cal-blank"></span>';
+  for (let d = 1; d <= dim; d++) {
+    const ds = y + "-" + pad2(m + 1) + "-" + pad2(d);
+    const off = ds < today || ds > end;
+    const cls = "cal-day" + (ds === today ? " is-today" : "") + (ds === sel ? " is-selected" : "") + (off ? " is-off" : "");
+    cells += '<button type="button" class="' + cls + '" data-date="' + ds + '"' + (off ? " disabled" : "") + ' aria-label="' + esc(longDayLabel(ds)) + '">' + d + '</button>';
+  }
+  const label = new Date(y, m, 1, 12).toLocaleDateString("en-US", { month: "long", year: "numeric" });
+  body.innerHTML =
+    '<h3>Go to a day</h3>' +
+    '<div class="date-quick">' +
+      '<button type="button" class="date-big' + (sel === today ? " is-selected" : "") + '" data-date="' + today + '">Today<small>' + esc(shortDayLabel(today)) + '</small></button>' +
+      '<button type="button" class="date-big' + (sel === tomorrow ? " is-selected" : "") + '" data-date="' + tomorrow + '">Tomorrow<small>' + esc(shortDayLabel(tomorrow)) + '</small></button>' +
+    '</div>' +
+    '<div class="cal-head">' +
+      '<button type="button" class="cal-nav" data-act="prev-month"' + (calMonth <= minMonth ? " disabled" : "") + ' aria-label="Previous month">‹</button>' +
+      '<div class="cal-title">' + esc(label) + '</div>' +
+      '<button type="button" class="cal-nav" data-act="next-month"' + (calMonth >= maxMonth ? " disabled" : "") + ' aria-label="Next month">›</button>' +
+    '</div>' +
+    '<div class="cal-dow"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>' +
+    '<div class="cal-grid">' + cells + '</div>' +
+    '<p class="modal-note small" style="margin:0.7rem 0;">Future days are a read-only preview' + (forecast && forecast.to ? " through " + esc(shortDayLabel(forecast.to)) : "") + '.</p>' +
+    '<div class="btn-row"><button type="button" class="btn btn-cancel" data-act="close-date">Close</button></div>';
+}
+
+function renderDayView(date) {
+  const cats = categories;
+  if (currentTab === "overview") {
+    content.innerHTML = previewNoteHtml() + cats.map(cat => {
+      const d = viewDayTasks(date, cat.name);
+      const n = d.live.length + d.preview.length;
+      return '<div class="card overview-card" data-tab="' + cat.tab + '"><div class="section-title"><span class="icon">' + cat.icon + '</span> ' + cat.name + '</div><div>' + n + ' task' + (n === 1 ? "" : "s") + ' planned</div></div>';
+    }).join("");
+    document.querySelectorAll(".overview-card").forEach(card => {
+      card.style.cursor = "pointer";
+      card.onclick = () => switchToTab(card.dataset.tab);
+    });
+    return;
+  }
+  const cat = currentTab === "school" ? "School Prep" : currentTab.charAt(0).toUpperCase() + currentTab.slice(1);
+  const d = viewDayTasks(date, cat);
+  const order = { Josh: 0, Anne: 1, Ben: 2, Sarah: 3, Emma: 4 };
+  const all = sortByDueTime(d.live.concat(d.preview)).sort((a, b) => ((a.dueTime || "99:99") === (b.dueTime || "99:99") ? (order[a.person] ?? 9) - (order[b.person] ?? 9) : 0));
+  let empty = "Nothing planned in " + cat + " for this day.";
+  if (!forecast) empty = "Preview data hasn't loaded yet. Tap Sync to try again.";
+  else if (date > forecastEnd()) empty = "No forecast that far out yet.";
+  content.innerHTML =
+    '<div class="section-title" style="display:flex; justify-content:space-between; align-items:center;">' +
+      '<span><span class="icon">' + getIcon(cat) + '</span> ' + cat + '</span>' +
+      '<span style="display:flex; gap:0.4rem; align-items:center;"><button id="syncNow" class="sync-btn">Sync</button></span></div>' +
+    previewNoteHtml() +
+    '<div class="card">' + (all.length ? all.map(t => t.preview ? renderPreviewTask(t) : renderTask(t)).join("") : "<p class='muted-p'>" + empty + "</p>") + '</div>';
+  document.getElementById("syncNow")?.addEventListener("click", async () => {
+    const btn = document.getElementById("syncNow");
+    btn.textContent = "Syncing...";
+    await Promise.all([loadFromChoresJson(true), loadForecast()]);
+    render();
+  });
+  document.querySelectorAll(".check").forEach(el => {
+    if (el.style.pointerEvents === "none" || el.getAttribute("aria-disabled") === "true") return;
+    el.onclick = (e) => { e.stopPropagation(); return toggleTaskDone(el.dataset.id); };
+  });
+  if (isParent()) {
+    document.querySelectorAll("[data-edit-id]").forEach(el => {
+      el.onclick = () => {
+        const task = tasks.find(t => String(t.id) === String(el.dataset.editId));
+        if (task && isParent()) openAddModal(task);
+      };
+    });
+  }
+}
+
 function formatDayLabel(dateStr) {
   const today = todayStr();
   const tomorrow = tomorrowStr();
@@ -1432,6 +1641,8 @@ function render() {
   showApp();
 
   const filtered = getFilteredTasks();
+  renderDateBar();
+  if (viewingDate() !== todayStr() && currentTab !== "achievements") { renderDayView(viewingDate()); return; }
 
   if (currentTab === "overview") {
     content.innerHTML = categories.map(cat => {
@@ -1695,6 +1906,7 @@ document.getElementById("loginBtn").onclick = () => {
 };
 
 document.getElementById("logoutBtn").onclick = () => {
+  viewDate = null;
   currentUser = null;
   localStorage.removeItem("familyHubCurrentUser");
   if (document.getElementById("celebrationOverlay")) dismissCelebration();
@@ -1716,9 +1928,27 @@ userSelect.onchange = () => {
   render();
 };
 
+// v42: date bar + date picker wiring (event delegation; touch friendly)
+document.getElementById("dateBar").onclick = e => {
+  const b = e.target && e.target.closest ? e.target.closest("[data-act]") : null;
+  if (!b) return;
+  if (b.dataset.act === "pick") openDateModal();
+  else if (b.dataset.act === "today") setViewDate(null);
+};
+document.getElementById("dateModal").onclick = e => {
+  if (e.target === document.getElementById("dateModal")) { closeDateModal(); return; }
+  const b = e.target && e.target.closest ? e.target.closest("[data-date],[data-act]") : null;
+  if (!b || b.disabled) return;
+  if (b.dataset.date) { setViewDate(b.dataset.date); return; }
+  if (b.dataset.act === "prev-month") shiftCalMonth(-1);
+  else if (b.dataset.act === "next-month") shiftCalMonth(1);
+  else if (b.dataset.act === "close-date") closeDateModal();
+};
+
 // Initial load
 (async () => {
   connectMqtt();
+  loadForecast().then(ok => { if (ok && currentUser && isFutureView()) render(); });
   await loadFromChoresJson(true);
   if (currentUser && users[currentUser]) {
     showApp();
@@ -1733,6 +1963,7 @@ userSelect.onchange = () => {
 setInterval(async () => {
   if (currentUser) {
     const changed = await loadFromChoresJson();
+    if (Date.now() - forecastLoadedAt > 1800000) await loadForecast();
     if (changed) render();
     checkSweepReplay();
   }
