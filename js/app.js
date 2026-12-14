@@ -20,7 +20,7 @@ const PEOPLE = ["Ben", "Sarah", "Emma", "Josh", "Anne"];
 const CATEGORY_NAMES = categories.map(c => c.name);
 // Hygiene is non-negotiable: it can NEVER use or be bridged by a Streak Freeze.
 const FREEZE_CATEGORIES = ["School Prep", "Homework", "Chores"];
-const APP_VERSION = "v46";
+const APP_VERSION = "v47";
 const TIERS = [
   { days: 1, tier: "bronze", emoji: "🥉", label: "1-Day Bronze" },
   { days: 3, tier: "silver", emoji: "🥈", label: "3-Day Silver" },
@@ -814,6 +814,13 @@ if (!freezeLedger || typeof freezeLedger !== "object") {
   PEOPLE.forEach(p => { freezeLedger[p] = { legacy: Math.max(0, Number(streakFreezes[p]) || 0), grants: [], uses: [] }; });
 } else {
   PEOPLE.forEach(p => { freezeLedger[p] = normLedger(freezeLedger[p]); });
+  // v47: if the saved bank (familyHubStreakFreezes) is higher than the ledger, keep the saved bank.
+  // Covers a ledger that was created empty while the old per-device bank still had freezes.
+  PEOPLE.forEach(p => {
+    const saved = Math.max(0, Number(rawFreezes && rawFreezes[p]) || 0);
+    const bank = ledgerBank(freezeLedger[p]);
+    if (saved > bank) freezeLedger[p].legacy += saved - bank;
+  });
 }
 function saveFreezeLedger() { try { localStorage.setItem(FREEZE_LEDGER_KEY, JSON.stringify(freezeLedger)); } catch (e) {} }
 function addFreezeGrant(person, id) {
@@ -955,7 +962,37 @@ function brokerLacksStreaks(data) {
   return false;
 }
 
-function handleStreaksPayload(text) {
+
+// v47: an empty retained topic sends nothing, so "no message yet" doesn't prove the broker has nothing.
+// Publish a NON-retained copy of our snapshot: the broker echoes it back to this subscriber, and if a retained
+// message exists it is delivered first. Only if our echo arrives without any retained message first do we seed.
+let streaksProbeId = null;
+function probeStreaksRetained(client) {
+  if (!(client && client.connected) || streaksSynced) return;
+  const id = "probe|" + streakDeviceId + "|" + Date.now();
+  streaksProbeId = id;
+  try {
+    const snap = streakSnapshot();
+    snap.probe = id;
+    client.publish(STREAKS_TOPIC, JSON.stringify(snap), { qos: 1, retain: false });
+  } catch (e) { console.log("MQTT probe streaks failed", e); }
+  // retry later if the echo never comes back
+  setTimeout(() => { if (mqttClient === client && !streaksSynced) probeStreaksRetained(client); }, 15000);
+}
+
+function handleStreaksPayload(text, packet) {
+  let data0 = null;
+  try { data0 = text && text.trim() ? JSON.parse(text) : null; } catch (e) { data0 = null; }
+  if (data0 && typeof data0 === "object" && data0.probe) {
+    // our own non-retained probe came back
+    if (packet && packet.retain) return false; // shouldn't happen (probe isn't retained)
+    if (!streaksSynced && data0.probe === streaksProbeId) {
+      // nothing retained arrived before our probe: the topic is empty, seed it
+      streaksSynced = true;
+      publishStreaks();
+    }
+    return false;
+  }
   streaksSynced = true;
   let data = null;
   if (text && text.trim()) {
@@ -993,9 +1030,9 @@ function save() {
   localStorage.setItem("familyHubAchievements", JSON.stringify(achievements));
   localStorage.setItem("familyHubCategoryStreaks", JSON.stringify(categoryStreaks));
   localStorage.setItem("familyHubFamilyStreaks", JSON.stringify(familyStreaks));
-  localStorage.setItem("familyHubStreakFreezes", JSON.stringify(streakFreezes));
   localStorage.setItem("familyHubTaskFlags", JSON.stringify(taskFlags));
   streaksSaved(); // v45: share streak changes with the other devices
+  localStorage.setItem("familyHubStreakFreezes", JSON.stringify(streakFreezes)); // after the ledger refresh (v47)
   saveUserPrefs();
   saveSweeps();
   saveFamilyBonus();
@@ -1438,14 +1475,15 @@ function connectMqtt() {
       if (!sweepsSynced && todaysSweeps().length) publishSweeps();
       if (!familyBonusSynced && familyBonus.sweepDates.length) publishFamilyBonus();
       // v45: nothing retained on family/hub/streaks yet -> seed it with this device's streaks
-      if (!streaksSynced) { streaksSynced = true; publishStreaks(); }
+      // v47: only seed if the broker confirmed there is no retained message (checked with a non-retained probe).
+      if (!streaksSynced) probeStreaksRetained(client);
     }, 2500);
   });
-  client.on("message", (topic, payload) => {
+  client.on("message", (topic, payload, packet) => {
     if (topic === PREFS_TOPIC) { handlePrefsPayload(payload.toString()); return; }
     if (topic === SWEEPS_TOPIC) { handleSweepsPayload(payload.toString()); return; }
     if (topic === FAMILY_BONUS_TOPIC) { if (handleFamilyBonusPayload(payload.toString()) && currentUser) render(); return; }
-    if (topic === STREAKS_TOPIC) { handleStreaksPayload(payload.toString()); return; }
+    if (topic === STREAKS_TOPIC) { handleStreaksPayload(payload.toString(), packet); return; }
     if (topic !== MQTT_TOPIC) return;
     lastMqttMessageAt = Date.now();
     try {
