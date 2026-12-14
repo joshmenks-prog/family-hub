@@ -1,7 +1,7 @@
 {
  "version": 1,
  "note": "Read-only preview for Family Hub. Rows: [person, title, category, dueTime|null, 'a' alexa chore | 'h' hub routine]. Built by gen_forecast.py.",
- "generatedAt": "2026-12-13T20:21:09-10:00",
+ "generatedAt": "2026-12-13T21:10:03-10:00",
  "from": "2026-12-14",
  "to": "2027-01-12",
  "days": {
@@ -235,9 +235,7 @@
    ["Emma", "Take pills", "Hygiene", null, "h"]
   ],
   "2026-12-19": [
-   ["Josh", "Take vitamins", "Hygiene", "06:40", "h"],
    ["Josh", "Keep washing and folding laundry", "Chores", "15:30", "a"],
-   ["Anne", "Take vitamins", "Hygiene", "06:40", "h"],
    ["Anne", "Keep washing and folding laundry", "Chores", "15:30", "a"],
    ["Ben", "Brush teeth", "Hygiene", "06:40", "h"],
    ["Ben", "Deodorant on", "Hygiene", "06:45", "h"],
@@ -288,9 +286,7 @@
    ["Emma", "Take pills", "Hygiene", null, "h"]
   ],
   "2026-12-20": [
-   ["Josh", "Take vitamins", "Hygiene", "06:40", "h"],
    ["Josh", "Finish laundry and put away (afternoon)", "Chores", "15:30", "a"],
-   ["Anne", "Take vitamins", "Hygiene", "06:40", "h"],
    ["Anne", "Finish laundry and put away (afternoon)", "Chores", "15:30", "a"],
    ["Ben", "Brush teeth", "Hygiene", "06:40", "h"],
    ["Ben", "Deodorant on", "Hygiene", "06:45", "h"],
@@ -490,9 +486,7 @@
    ["Emma", "Take pills", "Hygiene", null, "h"]
   ],
   "2026-12-26": [
-   ["Josh", "Take vitamins", "Hygiene", "06:40", "h"],
    ["Josh", "Keep washing and folding laundry", "Chores", "15:30", "a"],
-   ["Anne", "Take vitamins", "Hygiene", "06:40", "h"],
    ["Anne", "Keep washing and folding laundry", "Chores", "15:30", "a"],
    ["Ben", "Brush teeth", "Hygiene", "06:40", "h"],
    ["Ben", "Deodorant on", "Hygiene", "06:45", "h"],
@@ -541,9 +535,7 @@
    ["Emma", "Take pills", "Hygiene", null, "h"]
   ],
   "2026-12-27": [
-   ["Josh", "Take vitamins", "Hygiene", "06:40", "h"],
    ["Josh", "Finish laundry and put away (afternoon)", "Chores", "15:30", "a"],
-   ["Anne", "Take vitamins", "Hygiene", "06:40", "h"],
    ["Anne", "Finish laundry and put away (afternoon)", "Chores", "15:30", "a"],
    ["Ben", "Brush teeth", "Hygiene", "06:40", "h"],
    ["Ben", "Deodorant on", "Hygiene", "06:45", "h"],
@@ -743,10 +735,8 @@
    ["Emma", "Take pills", "Hygiene", null, "h"]
   ],
   "2027-01-02": [
-   ["Josh", "Take vitamins", "Hygiene", "06:40", "h"],
    ["Josh", "Keep washing and folding laundry", "Chores", "15:30", "a"],
    ["Josh", "Master shower", "Hygiene", "15:30", "a"],
-   ["Anne", "Take vitamins", "Hygiene", "06:40", "h"],
    ["Anne", "Dust", "Chores", "15:30", "a"],
    ["Anne", "Keep washing and folding laundry", "Chores", "15:30", "a"],
    ["Ben", "Brush teeth", "Hygiene", "06:40", "h"],
@@ -798,9 +788,7 @@
    ["Emma", "Take pills", "Hygiene", null, "h"]
   ],
   "2027-01-03": [
-   ["Josh", "Take vitamins", "Hygiene", "06:40", "h"],
    ["Josh", "Finish laundry and put away (afternoon)", "Chores", "15:30", "a"],
-   ["Anne", "Take vitamins", "Hygiene", "06:40", "h"],
    ["Anne", "Finish laundry and put away (afternoon)", "Chores", "15:30", "a"],
    ["Ben", "Brush teeth", "Hygiene", "06:40", "h"],
    ["Ben", "Deodorant on", "Hygiene", "06:45", "h"],
@@ -1048,9 +1036,7 @@
    ["Emma", "Take pills", "Hygiene", null, "h"]
   ],
   "2027-01-09": [
-   ["Josh", "Take vitamins", "Hygiene", "06:40", "h"],
    ["Josh", "Keep washing and folding laundry", "Chores", "15:30", "a"],
-   ["Anne", "Take vitamins", "Hygiene", "06:40", "h"],
    ["Anne", "Keep washing and folding laundry", "Chores", "15:30", "a"],
    ["Ben", "Brush teeth", "Hygiene", "06:40", "h"],
    ["Ben", "Deodorant on", "Hygiene", "06:45", "h"],
@@ -1099,9 +1085,7 @@
    ["Emma", "Take pills", "Hygiene", null, "h"]
   ],
   "2027-01-10": [
-   ["Josh", "Take vitamins", "Hygiene", "06:40", "h"],
    ["Josh", "Finish laundry and put away (afternoon)", "Chores", "15:30", "a"],
-   ["Anne", "Take vitamins", "Hygiene", "06:40", "h"],
    ["Anne", "Finish laundry and put away (afternoon)", "Chores", "15:30", "a"],
    ["Ben", "Brush teeth", "Hygiene", "06:40", "h"],
    ["Ben", "Deodorant on", "Hygiene", "06:45", "h"],
@@ -1273,29 +1257,29 @@
   "2026-12-16": ["Anne|Hygiene", "Anne|School Prep", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Ben|School Prep", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Emma|School Prep", "Josh|Hygiene", "Josh|School Prep", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene", "Sarah|School Prep"],
   "2026-12-17": ["Anne|Hygiene", "Anne|School Prep", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Ben|School Prep", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Emma|School Prep", "Josh|Hygiene", "Josh|School Prep", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene", "Sarah|School Prep"],
   "2026-12-18": ["Anne|Chores", "Anne|Hygiene", "Anne|School Prep", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Ben|School Prep", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Emma|School Prep", "Josh|Hygiene", "Josh|School Prep", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene", "Sarah|School Prep"],
-  "2026-12-19": ["Anne|Chores", "Anne|Hygiene", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Josh|Chores", "Josh|Hygiene", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene"],
-  "2026-12-20": ["Anne|Chores", "Anne|Hygiene", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Josh|Chores", "Josh|Hygiene", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene"],
+  "2026-12-19": ["Anne|Chores", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Josh|Chores", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene"],
+  "2026-12-20": ["Anne|Chores", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Josh|Chores", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene"],
   "2026-12-21": ["Anne|Hygiene", "Anne|School Prep", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Josh|Hygiene", "Josh|School Prep", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene"],
   "2026-12-22": ["Anne|Hygiene", "Anne|School Prep", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Josh|Hygiene", "Josh|School Prep", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene"],
   "2026-12-23": ["Anne|Hygiene", "Anne|School Prep", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Josh|Hygiene", "Josh|School Prep", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene"],
   "2026-12-24": ["Anne|Hygiene", "Anne|School Prep", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Josh|Hygiene", "Josh|School Prep", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene"],
   "2026-12-25": ["Anne|Chores", "Anne|Hygiene", "Anne|School Prep", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Josh|Hygiene", "Josh|School Prep", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene"],
-  "2026-12-26": ["Anne|Chores", "Anne|Hygiene", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Josh|Chores", "Josh|Hygiene", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene"],
-  "2026-12-27": ["Anne|Chores", "Anne|Hygiene", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Josh|Chores", "Josh|Hygiene", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene"],
+  "2026-12-26": ["Anne|Chores", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Josh|Chores", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene"],
+  "2026-12-27": ["Anne|Chores", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Josh|Chores", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene"],
   "2026-12-28": ["Anne|Hygiene", "Anne|School Prep", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Josh|Hygiene", "Josh|School Prep", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene"],
   "2026-12-29": ["Anne|Hygiene", "Anne|School Prep", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Josh|Hygiene", "Josh|School Prep", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene"],
   "2026-12-30": ["Anne|Hygiene", "Anne|School Prep", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Josh|Hygiene", "Josh|School Prep", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene"],
   "2026-12-31": ["Anne|Hygiene", "Anne|School Prep", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Josh|Hygiene", "Josh|School Prep", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene"],
   "2027-01-01": ["Anne|Chores", "Anne|Hygiene", "Anne|School Prep", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Josh|Hygiene", "Josh|School Prep", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene"],
-  "2027-01-02": ["Anne|Chores", "Anne|Hygiene", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Josh|Chores", "Josh|Hygiene", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene"],
-  "2027-01-03": ["Anne|Chores", "Anne|Hygiene", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Josh|Chores", "Josh|Hygiene", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene"],
+  "2027-01-02": ["Anne|Chores", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Josh|Chores", "Josh|Hygiene", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene"],
+  "2027-01-03": ["Anne|Chores", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Josh|Chores", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene"],
   "2027-01-04": ["Anne|Hygiene", "Anne|School Prep", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Josh|Hygiene", "Josh|School Prep", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene"],
   "2027-01-05": ["Anne|Hygiene", "Anne|School Prep", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Ben|School Prep", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Emma|School Prep", "Josh|Hygiene", "Josh|School Prep", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene", "Sarah|School Prep"],
   "2027-01-06": ["Anne|Hygiene", "Anne|School Prep", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Ben|School Prep", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Emma|School Prep", "Josh|Hygiene", "Josh|School Prep", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene", "Sarah|School Prep"],
   "2027-01-07": ["Anne|Hygiene", "Anne|School Prep", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Ben|School Prep", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Emma|School Prep", "Josh|Hygiene", "Josh|School Prep", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene", "Sarah|School Prep"],
   "2027-01-08": ["Anne|Chores", "Anne|Hygiene", "Anne|School Prep", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Ben|School Prep", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Emma|School Prep", "Josh|Hygiene", "Josh|School Prep", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene", "Sarah|School Prep"],
-  "2027-01-09": ["Anne|Chores", "Anne|Hygiene", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Josh|Chores", "Josh|Hygiene", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene"],
-  "2027-01-10": ["Anne|Chores", "Anne|Hygiene", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Josh|Chores", "Josh|Hygiene", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene"],
+  "2027-01-09": ["Anne|Chores", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Josh|Chores", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene"],
+  "2027-01-10": ["Anne|Chores", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Josh|Chores", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene"],
   "2027-01-11": ["Anne|Hygiene", "Anne|School Prep", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Ben|School Prep", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Emma|School Prep", "Josh|Hygiene", "Josh|School Prep", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene", "Sarah|School Prep"],
   "2027-01-12": ["Anne|Hygiene", "Anne|School Prep", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Ben|School Prep", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Emma|School Prep", "Josh|Hygiene", "Josh|School Prep", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene", "Sarah|School Prep"]
  }
