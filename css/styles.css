@@ -722,3 +722,41 @@ body:not([data-theme="daylight"]) .tier-platinum { box-shadow: 0 0 14px rgba(126
 .cal-day.is-today { border: 2px solid var(--accent); }
 .cal-day.is-selected { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 .cal-day.is-off, .cal-day:disabled { opacity: 0.28; cursor: default; }
+
+/* ===== v43: streak tracker ===== */
+.trk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.5rem; margin-top: 0.5rem; }
+.trk-item { min-width: 0; }
+.trk-cat { font-size: 0.82rem; font-weight: 800; color: var(--text); margin: 0 0 0.25rem 0.15rem; }
+.trk-cell { border: 1px solid var(--border); background: var(--soft); border-radius: 12px; padding: 0.5rem 0.6rem; min-height: 44px; }
+.trk-cell.is-active { border-color: var(--warn); }
+.trk-cell.is-done { border-color: var(--success); background: var(--success-soft); }
+.trk-cell.is-frozen { border-color: var(--ice); background: var(--ice-soft); }
+.trk-top { display: flex; align-items: center; justify-content: space-between; gap: 0.3rem; flex-wrap: wrap; }
+.trk-days { font-size: 1.25rem; font-weight: 800; color: var(--flame-text); }
+.trk-days small { font-size: 0.7rem; font-weight: 600; color: var(--muted); margin-left: 0.15rem; }
+.trk-tier { font-size: 0.74rem; font-weight: 800; padding: 0.1rem 0.4rem; border-radius: 8px; border: 1px solid var(--border-strong); color: var(--text); white-space: nowrap; }
+.trk-tier.tier-bronze { color: var(--bronze-text); }
+.trk-tier.tier-silver { color: var(--silver-text); }
+.trk-tier.tier-gold { color: var(--gold-tier-text); }
+.trk-tier.tier-platinum, .trk-tier.tier-diamond, .trk-tier.tier-legend { color: var(--platinum-text); }
+.trk-notier { color: var(--muted); font-weight: 600; }
+.trk-bar { height: 9px; background: var(--track); border-radius: 5px; overflow: hidden; margin: 0.4rem 0 0.3rem; }
+.trk-fill { height: 100%; background: linear-gradient(90deg, var(--success), var(--accent)); border-radius: 5px; }
+.trk-next { font-size: 0.8rem; font-weight: 700; color: var(--text); }
+.trk-today { font-size: 0.8rem; font-weight: 700; margin-top: 0.2rem; color: var(--muted); }
+.trk-today.trk-done { color: var(--success-text); }
+.trk-today.trk-left { color: var(--flame-text); }
+.trk-today.trk-frozen { color: var(--ice-text); }
+.trk-broken { color: var(--muted); font-weight: 600; }
+.trk-sub { font-size: 0.7rem; color: var(--muted); margin-top: 0.15rem; }
+.trk-never { text-align: center; opacity: 0.85; }
+.trk-dash { font-size: 1.5rem; font-weight: 800; color: var(--muted); line-height: 1.2; }
+.trk-legend { font-size: 0.78rem; margin: 0.4rem 1rem 1rem; }
+.trk-matrix-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; padding: 0.6rem; }
+.trk-matrix { display: grid; gap: 0.35rem; min-width: 640px; }
+.trk-mrow { display: grid; grid-template-columns: 92px repeat(5, minmax(104px, 1fr)); gap: 0.35rem; align-items: stretch; }
+.trk-mcell-h { font-size: 0.78rem; font-weight: 800; color: var(--text); text-align: center; align-self: end; padding-bottom: 0.2rem; }
+.trk-mcell-h span { display: block; }
+.trk-mname { display: flex; align-items: center; gap: 0.3rem; font-size: 0.95rem; }
+.trk-mcell .trk-cell { height: 100%; box-sizing: border-box; }
+.trk-mcell .trk-days { font-size: 1.1rem; }

@@ -20,12 +20,14 @@ const PEOPLE = ["Ben", "Sarah", "Emma", "Josh", "Anne"];
 const CATEGORY_NAMES = categories.map(c => c.name);
 // Hygiene is non-negotiable: it can NEVER use or be bridged by a Streak Freeze.
 const FREEZE_CATEGORIES = ["School Prep", "Homework", "Chores"];
-const APP_VERSION = "v42";
+const APP_VERSION = "v43";
 const TIERS = [
   { days: 1, tier: "bronze", emoji: "🥉", label: "1-Day Bronze" },
   { days: 3, tier: "silver", emoji: "🥈", label: "3-Day Silver" },
   { days: 7, tier: "gold", emoji: "🥇", label: "7-Day Gold" },
-  { days: 14, tier: "platinum", emoji: "💎", label: "14-Day Platinum" }
+  { days: 14, tier: "platinum", emoji: "💎", label: "14-Day Platinum" },
+  { days: 30, tier: "diamond", emoji: "💠", label: "30-Day Diamond" },
+  { days: 60, tier: "legend", emoji: "👑", label: "60-Day Legend" }
 ];
 
 function loadJson(key, fallback) {
@@ -1288,6 +1290,85 @@ function liveStreak(s, category, person) {
   return 0;
 }
 
+// ===== v43: days with no tasks don't break streaks =====
+// A day "counts" for a person+category only if that person had at least one required (non-extra) task there.
+// Days in between with no such tasks (weekends/holidays for School Prep, etc.) are skipped, not missed.
+// Sources: tasks loaded on this device for that date (authoritative), else forecast.json "schedule"
+// (built by gen_forecast.py, covers ~45 past days through the forecast end). Unknown days count as scheduled.
+const SCHEDULE_KNOWN_FROM = "2026-12-14"; // hub routines start; before this the schedule lacks the old Alexa hygiene tasks
+
+function dateHasTaskData(date) {
+  return tasks.some(t => getTaskDate(t) === date);
+}
+
+// true = had tasks, false = none, null = unknown
+function scheduledOn(person, category, date) {
+  if (dateHasTaskData(date)) {
+    return getRequiredTasks(person, category, date).length > 0;
+  }
+  const sched = forecast && forecast.schedule;
+  if (sched && sched[date]) {
+    const pairs = sched[date];
+    const has = category ? pairs.includes(person + "|" + category) : pairs.some(p => p.indexOf(person + "|") === 0);
+    if (has) return true;
+    return date >= SCHEDULE_KNOWN_FROM ? false : null;
+  }
+  return null;
+}
+
+// Scheduled days strictly between two dates (unknown counts as scheduled). Capped for safety.
+function scheduledBetween(person, category, fromDate, toDate) {
+  let n = 0, d = addDaysStr(fromDate, 1), guard = 0;
+  while (d < toDate && guard++ < 120) {
+    if (scheduledOn(person, category, d) !== false) n++;
+    d = addDaysStr(d, 1);
+  }
+  return n;
+}
+
+// The most recent scheduled day before today (null if none found in the window).
+function prevScheduledDay(person, category) {
+  let d = yesterdayStr();
+  for (let i = 0; i < 120; i++) {
+    if (scheduledOn(person, category, d) !== false) return d;
+    d = addDaysStr(d, -1);
+  }
+  return null;
+}
+
+// Does this person ever have tasks in this category? (any loaded task, or any schedule entry from the hub start on)
+function everHasCategory(person, category) {
+  if (tasks.some(t => t.person === person && (!category || t.category === category) && !t.earnsFreeze)) return true;
+  const sched = forecast && forecast.schedule;
+  if (!sched) return true; // unknown: don't claim "never"
+  return Object.keys(sched).some(d => d >= SCHEDULE_KNOWN_FROM && sched[d].some(p => p.indexOf(person + "|") === 0 && (!category || p === person + "|" + category)));
+}
+
+// Streak value to display, skipping no-task days. Falls back to the original rules for family streaks (no person).
+function liveStreakFor(s, category, person) {
+  if (!person || !PEOPLE.includes(person)) return liveStreak(s, category, person);
+  if (!s || !s.lastDate || s.current <= 0) return 0;
+  const today = todayStr();
+  if (s.lastDate >= today) return s.current;
+  const missed = scheduledBetween(person, category, s.lastDate, today);
+  if (missed === 0) return s.current;
+  if (missed === 1 && category && FREEZE_CATEGORIES.includes(category) && (streakFreezes[person] || 0) >= 1) return s.current;
+  return 0;
+}
+
+// ===== v43: tier progress =====
+function tierProgress(days) {
+  days = Math.max(0, Number(days) || 0);
+  let cur = null, next = null;
+  TIERS.forEach(t => { if (days >= t.days) cur = t; else if (!next) next = t; });
+  if (!next) return { days, tier: cur, next: null, pct: 100, left: 0, text: "Max level " + cur.emoji + " " + cur.tier.charAt(0).toUpperCase() + cur.tier.slice(1) };
+  const base = cur ? cur.days : 0;
+  const pct = Math.max(0, Math.min(100, Math.round(((days - base) / (next.days - base)) * 100)));
+  const left = next.days - days;
+  const name = next.tier.charAt(0).toUpperCase() + next.tier.slice(1);
+  return { days, tier: cur, next, pct, left, text: left + " more day" + (left === 1 ? "" : "s") + " to " + next.emoji + " " + name };
+}
+
 // Moves a streak forward for today. opts: { freezable, person, category }. Returns true if it changed.
 function advanceStreak(s, today, opts) {
   if (s.lastDate === today) {
@@ -1300,15 +1381,19 @@ function advanceStreak(s, today, opts) {
     }
     return false;
   }
+  const personAware = Boolean(opts.person && PEOPLE.includes(opts.person));
+  const skippedOnly = personAware && s.lastDate && s.current > 0 && s.lastDate < today && scheduledBetween(opts.person, opts.category || null, s.lastDate, today) === 0;
+  const missedOne = personAware && s.lastDate && s.lastDate < today && scheduledBetween(opts.person, opts.category || null, s.lastDate, today) === 1;
+  const bridgeOk = personAware ? missedOne : s.lastDate === daysAgoStr(2);
   if (!s.lastDate) {
     s.current = 1;
-  } else if (s.lastDate === daysAgoStr(1)) {
+  } else if (s.lastDate === daysAgoStr(1) || skippedOnly) {
     s.current += 1;
-  } else if (opts.freezable && FREEZE_CATEGORIES.includes(opts.category) && s.lastDate === daysAgoStr(2) && s.current > 0 && (streakFreezes[opts.person] || 0) >= 1) {
+  } else if (opts.freezable && FREEZE_CATEGORIES.includes(opts.category) && bridgeOk && s.current > 0 && (streakFreezes[opts.person] || 0) >= 1) {
     // Auto-bridge one missed day (never Hygiene).
     streakFreezes[opts.person] -= 1;
     s.current += 1;
-    s.frozenDate = daysAgoStr(1);
+    s.frozenDate = prevScheduledDay(opts.person, opts.category) || daysAgoStr(1);
     showToast("❄️ Streak Freeze saved " + opts.person + "'s " + opts.category + " streak!", "freeze");
   } else {
     s.current = 1;
@@ -1406,7 +1491,10 @@ function canUseFreeze(person, category) {
   if (!FREEZE_CATEGORIES.includes(category)) return false; // Hygiene can never be frozen
   if (!PEOPLE.includes(person) || (streakFreezes[person] || 0) < 1) return false;
   const s = categoryStreaks[person][category];
-  return s.current > 0 && s.lastDate === yesterdayStr();
+  if (!(s.current > 0 && s.lastDate)) return false;
+  if (s.lastDate === yesterdayStr()) return true;
+  // v43: also when exactly one scheduled day was missed and the days in between had no tasks
+  return s.lastDate < todayStr() && scheduledBetween(person, category, s.lastDate, todayStr()) === 1;
 }
 
 function applyFreeze(person, category) {
@@ -1642,7 +1730,7 @@ function render() {
 
   const filtered = getFilteredTasks();
   renderDateBar();
-  if (viewingDate() !== todayStr() && currentTab !== "achievements") { renderDayView(viewingDate()); return; }
+  if (viewingDate() !== todayStr() && currentTab !== "achievements" && currentTab !== "streaks") { renderDayView(viewingDate()); return; }
 
   if (currentTab === "overview") {
     content.innerHTML = categories.map(cat => {
@@ -1664,6 +1752,8 @@ function render() {
     });
   } else if (currentTab === "achievements") {
     content.innerHTML = renderAchievements();
+  } else if (currentTab === "streaks") {
+    content.innerHTML = renderStreakTracker(PEOPLE, true);
   } else {
     const cat = currentTab === "school" ? "School Prep" : currentTab.charAt(0).toUpperCase() + currentTab.slice(1);
     const catTasks = filtered.filter(t => t.category === cat);
@@ -1758,7 +1848,7 @@ function renderFamilyBonusCard() {
 function renderCatPill(person, cat) {
   const s = categoryStreaks[person][cat];
   const today = todayStr();
-  const n = liveStreak(s, cat, person);
+  const n = liveStreakFor(s, cat, person);
   const frozen = s.frozenDate === today;
   const doneToday = s.lastDate === today && !frozen;
   const cls = frozen ? "frozen" : doneToday ? "done" : n > 0 ? "active" : "idle";
@@ -1773,18 +1863,83 @@ function renderCatPill(person, cat) {
     '<div class="cp-n">🔥 ' + n + "<small> best " + s.best + '</small></div><div class="cp-extra">' + extra + "</div></div>";
 }
 
+// ===== v43: streak tracker =====
+const TRACK_COLS = [{ key: null, name: "Overall", icon: "🔥" }].concat(categories.map(c => ({ key: c.name, name: c.name, icon: c.icon })));
+
+function streakObjFor(person, category) {
+  return category ? categoryStreaks[person][category] : streaks[person];
+}
+
+function trackerInfo(person, category) {
+  const s = streakObjFor(person, category);
+  const today = todayStr();
+  const live = liveStreakFor(s, category, person);
+  const todays = getRequiredTasks(person, category, today);
+  const left = todays.filter(t => !t.done).length;
+  const frozen = Boolean(category && s.frozenDate === today);
+  const doneToday = s.lastDate === today && !frozen;
+  const never = category ? !everHasCategory(person, category) : !everHasCategory(person, null);
+  let todayText, todayKind;
+  if (frozen) { todayText = "❄️ Frozen today"; todayKind = "frozen"; }
+  else if (todays.length > 0 ? left === 0 : doneToday) { todayText = "✅ Done today"; todayKind = "done"; }
+  else if (todays.length > 0) { todayText = "Today: " + left + " left"; todayKind = "left"; }
+  else { todayText = "No tasks today"; todayKind = "none"; }
+  const broken = s.current > 0 && live === 0;
+  return { s, live, best: s.best || 0, left, total: todays.length, frozen, doneToday, never, todayText, todayKind, broken, prog: tierProgress(live) };
+}
+
+function tierName(t) { return t ? t.tier.charAt(0).toUpperCase() + t.tier.slice(1) : "No tier yet"; }
+
+function renderTrackerCell(person, col, compact) {
+  const info = trackerInfo(person, col.key);
+  if (info.never) {
+    return '<div class="trk-cell trk-never" title="' + esc(person) + ' never has ' + esc(col.name) + ' tasks"><div class="trk-dash">—</div><div class="trk-sub">No ' + esc(col.name) + ' tasks</div></div>';
+  }
+  const p = info.prog;
+  const tierBadge = p.tier ? '<span class="trk-tier tier-' + p.tier.tier + '">' + p.tier.emoji + " " + tierName(p.tier) + "</span>" : '<span class="trk-tier trk-notier">No tier yet</span>';
+  const cls = "trk-cell" + (info.todayKind === "done" ? " is-done" : info.frozen ? " is-frozen" : info.live > 0 ? " is-active" : "");
+  return '<div class="' + cls + '">' +
+    '<div class="trk-top"><span class="trk-days">🔥 ' + info.live + '<small> day' + (info.live === 1 ? "" : "s") + '</small></span>' + tierBadge + "</div>" +
+    '<div class="trk-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + p.pct + '"><div class="trk-fill" style="width:' + p.pct + '%"></div></div>' +
+    '<div class="trk-next">' + esc(p.text) + "</div>" +
+    '<div class="trk-today trk-' + info.todayKind + '">' + esc(info.todayText) + (info.broken ? ' <span class="trk-broken">· streak reset</span>' : "") + "</div>" +
+    (info.best > 0 ? '<div class="trk-sub">Best: ' + info.best + " day" + (info.best === 1 ? "" : "s") + "</div>" : "") +
+    "</div>";
+}
+
+function renderTrackerPerson(person) {
+  return '<div class="card trk-person"><div class="streak-head"><span class="avatar-chip" aria-hidden="true">' + avatarHtml(person) + '</span><strong class="' + personClass(person) + '">' + esc(person) + "</strong>" +
+    '<span class="freeze-pill' + (streakFreezes[person] > 0 ? " has" : "") + '" title="Banked Streak Freezes">❄️ ' + (streakFreezes[person] || 0) + "</span></div>" +
+    '<div class="trk-grid">' + TRACK_COLS.map(col => '<div class="trk-item"><div class="trk-cat">' + col.icon + " " + esc(col.name) + "</div>" + renderTrackerCell(person, col) + "</div>").join("") + "</div></div>";
+}
+
+function renderTrackerMatrix() {
+  const head = '<div class="trk-mrow trk-mhead"><div class="trk-mname"></div>' + TRACK_COLS.map(c => '<div class="trk-mcell-h">' + c.icon + "<span>" + esc(c.name) + "</span></div>").join("") + "</div>";
+  const rows = PEOPLE.map(p => '<div class="trk-mrow"><div class="trk-mname"><span class="avatar-chip" aria-hidden="true">' + avatarHtml(p) + '</span><strong class="' + personClass(p) + '">' + esc(p) + "</strong></div>" +
+    TRACK_COLS.map(col => '<div class="trk-mcell">' + renderTrackerCell(p, col, true) + "</div>").join("") + "</div>").join("");
+  return '<div class="card trk-matrix-wrap"><div class="trk-matrix">' + head + rows + "</div></div>";
+}
+
+function renderStreakTracker(people, withMatrix) {
+  const list = people.filter(p => PEOPLE.includes(p));
+  return '<div class="section-title"><span class="icon">📈</span> Streak Tracker</div>' +
+    (withMatrix ? renderTrackerMatrix() : "") +
+    list.map(renderTrackerPerson).join("") +
+    '<p class="trk-legend muted-p">Tiers: ' + TIERS.map(t => t.emoji + " " + tierName(t) + " " + t.days + "d").join(" · ") + '. Days with no tasks in a category (weekends, school holidays) don\'t break the streak. "—" = never has tasks in that category.</p>';
+}
+
 function renderStreakSummary() {
   const people = viewFilter === "all" ? PEOPLE : [viewFilter];
   return '<div class="section-title"><span class="icon">🔥</span> Streaks</div>' + renderFamilyBonusCard() + people.map(p => {
     if (!PEOPLE.includes(p)) return "";
-    const live = liveStreak(streaks[p], null, p);
+    const live = liveStreakFor(streaks[p], null, p);
     const bank = isParent() ? '<button class="mini-btn freeze-btn" data-bank-freeze="' + p + '">+❄️ Bank Freeze</button>' : "";
     return '<div class="card streak-card">' +
       '<div class="streak-head"><span class="avatar-chip" aria-hidden="true">' + avatarHtml(p) + '</span><strong class="' + personClass(p) + '">' + p + "</strong>" +
       '<span class="flame-pill">🔥 ' + live + "<small> best " + streaks[p].best + "</small></span>" +
       '<span class="freeze-pill' + (streakFreezes[p] > 0 ? " has" : "") + '" title="Banked Streak Freezes">❄️ ' + streakFreezes[p] + "</span>" + bank + "</div>" +
       '<div class="cat-pills">' + CATEGORY_NAMES.map(c => renderCatPill(p, c)).join("") + "</div></div>";
-  }).join("");
+  }).join("") + renderStreakTracker(people, false);
 }
 
 function tierBadgeHtml(a) {
@@ -1833,7 +1988,7 @@ function renderAchievements() {
     '<div class="section-title">How streaks &amp; achievements work</div>' +
     '<div class="card how-card">' +
     "<p><strong>🔥 Streaks:</strong> Finish <strong>all</strong> of a person's tasks in a category (🪥 Hygiene, 🎒 School Prep, 📝 Homework, 🧹 Chores) to grow that category's streak. Finishing everything across all categories grows the overall streak. Missing a day resets it.</p>" +
-    "<p><strong>Metal tiers</strong> (for each category and overall): 🥉 Bronze 1 day · 🥈 Silver 3 days · 🥇 Gold 7 days · 💎 Platinum 14 days.</p>" +
+    "<p><strong>Metal tiers</strong> (for each category and overall): 🥉 Bronze 1 day · 🥈 Silver 3 days · 🥇 Gold 7 days · 💎 Platinum 14 days · 💠 Diamond 30 days · 👑 Legend 60 days.</p>" +
     "<p><strong>🌟 Whole Family Bonus:</strong> When <em>everyone</em> who has tasks finishes all of them (at least 2 people), the family earns a 🏆 Clean Sweep and grows the Family Streak. Each category can be swept too, and the same 🥉🥈🥇💎 tiers apply.</p>" +
     "<p><strong>🎁 Family Reward:</strong> Every Whole Family Clean Sweep day counts toward the Total Sweeps counter. Every 10 sweeps (10 / 10) unlocks a Family Reward - movie night, dinner out, or ice cream!</p>" +
     "<p><strong>❄️ Streak Freeze:</strong> Complete an <em>Extra chore</em> (marked when adding a task) to bank a freeze. Use it on 🎒 School Prep, 📝 Homework, or 🧹 Chores to protect a streak, or it auto-saves a streak after one missed day. Extra chores never count against a streak.</p>" +
