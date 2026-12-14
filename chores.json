@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-13T20:08:08-10:00",
+  "updatedAt": "2026-12-13T21:09:07-10:00",
   "date": "2026-12-13",
   "tasks": [
     {
@@ -505,8 +505,8 @@
       "dueDate": "2026-12-13",
       "dueTime": "15:30",
       "alexaTime": "3:00 PM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -518,8 +518,8 @@
       "dueDate": "2026-12-13",
       "dueTime": "15:30",
       "alexaTime": "3:00 PM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -531,8 +531,8 @@
       "dueDate": "2026-12-13",
       "dueTime": "15:30",
       "alexaTime": "3:00 PM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -544,8 +544,8 @@
       "dueDate": "2026-12-13",
       "dueTime": "15:30",
       "alexaTime": "3:00 PM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -557,8 +557,8 @@
       "dueDate": "2026-12-13",
       "dueTime": "15:30",
       "alexaTime": "3:00 PM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -570,8 +570,8 @@
       "dueDate": "2026-12-13",
       "dueTime": "16:00",
       "alexaTime": "3:00 PM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -583,8 +583,8 @@
       "dueDate": "2026-12-13",
       "dueTime": "15:30",
       "alexaTime": "3:00 PM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -609,8 +609,8 @@
       "dueDate": "2026-12-13",
       "dueTime": "15:30",
       "alexaTime": "3:00 PM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -635,8 +635,8 @@
       "dueDate": "2026-12-13",
       "dueTime": "15:30",
       "alexaTime": "3:00 PM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -648,8 +648,8 @@
       "dueDate": "2026-12-13",
       "dueTime": "15:30",
       "alexaTime": "3:00 PM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -661,8 +661,8 @@
       "dueDate": "2026-12-13",
       "dueTime": "15:30",
       "alexaTime": "3:00 PM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -687,8 +687,8 @@
       "dueDate": "2026-12-13",
       "dueTime": "15:30",
       "alexaTime": "3:00 PM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -713,8 +713,8 @@
       "dueDate": "2026-12-13",
       "dueTime": "15:30",
       "alexaTime": "3:00 PM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -726,8 +726,8 @@
       "dueDate": "2026-12-13",
       "dueTime": "16:00",
       "alexaTime": "3:00 PM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -739,8 +739,8 @@
       "dueDate": "2026-12-13",
       "dueTime": "18:00",
       "alexaTime": "6:00 PM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -752,8 +752,8 @@
       "dueDate": "2026-12-13",
       "dueTime": "18:00",
       "alexaTime": "6:00 PM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -765,8 +765,8 @@
       "dueDate": "2026-12-13",
       "dueTime": "18:00",
       "alexaTime": "6:00 PM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -778,8 +778,8 @@
       "dueDate": "2026-12-13",
       "dueTime": "15:30",
       "alexaTime": "8:01 PM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -1847,6 +1847,168 @@
       "category": "Chores",
       "dueDate": "2026-12-13",
       "detectedAt": "2026-12-13T20:01:30-10:00",
+      "source": "alexa-sync"
+    },
+    {
+      "title": "Brush teeth",
+      "person": "Sarah",
+      "assignee": "Sarah",
+      "category": "Hygiene",
+      "dueDate": "2026-12-13",
+      "detectedAt": "2026-12-13T21:09:07-10:00",
+      "source": "alexa-sync"
+    },
+    {
+      "title": "Brush teeth",
+      "person": "Ben",
+      "assignee": "Ben",
+      "category": "Hygiene",
+      "dueDate": "2026-12-13",
+      "detectedAt": "2026-12-13T21:09:07-10:00",
+      "source": "alexa-sync"
+    },
+    {
+      "title": "Put away laundry",
+      "person": "Sarah",
+      "assignee": "Sarah",
+      "category": "Chores",
+      "dueDate": "2026-12-13",
+      "detectedAt": "2026-12-13T21:09:07-10:00",
+      "source": "alexa-sync"
+    },
+    {
+      "title": "Empty dish washer",
+      "person": "Sarah",
+      "assignee": "Sarah",
+      "category": "Chores",
+      "dueDate": "2026-12-13",
+      "detectedAt": "2026-12-13T21:09:07-10:00",
+      "source": "alexa-sync"
+    },
+    {
+      "title": "Recycling",
+      "person": "Ben",
+      "assignee": "Ben",
+      "category": "Chores",
+      "dueDate": "2026-12-13",
+      "detectedAt": "2026-12-13T21:09:07-10:00",
+      "source": "alexa-sync"
+    },
+    {
+      "title": "Do homework",
+      "person": "Sarah",
+      "assignee": "Sarah",
+      "category": "Homework",
+      "dueDate": "2026-12-13",
+      "detectedAt": "2026-12-13T21:09:07-10:00",
+      "source": "alexa-sync"
+    },
+    {
+      "title": "Shower",
+      "person": "Ben",
+      "assignee": "Ben",
+      "category": "Hygiene",
+      "dueDate": "2026-12-13",
+      "detectedAt": "2026-12-13T21:09:07-10:00",
+      "source": "alexa-sync"
+    },
+    {
+      "title": "Put away laundry",
+      "person": "Ben",
+      "assignee": "Ben",
+      "category": "Chores",
+      "dueDate": "2026-12-13",
+      "detectedAt": "2026-12-13T21:09:07-10:00",
+      "source": "alexa-sync"
+    },
+    {
+      "title": "Shower",
+      "person": "Sarah",
+      "assignee": "Sarah",
+      "category": "Hygiene",
+      "dueDate": "2026-12-13",
+      "detectedAt": "2026-12-13T21:09:07-10:00",
+      "source": "alexa-sync"
+    },
+    {
+      "title": "Den floor",
+      "person": "Ben",
+      "assignee": "Ben",
+      "category": "Chores",
+      "dueDate": "2026-12-13",
+      "detectedAt": "2026-12-13T21:09:07-10:00",
+      "source": "alexa-sync"
+    },
+    {
+      "title": "Shower",
+      "person": "Emma",
+      "assignee": "Emma",
+      "category": "Hygiene",
+      "dueDate": "2026-12-13",
+      "detectedAt": "2026-12-13T21:09:07-10:00",
+      "source": "alexa-sync"
+    },
+    {
+      "title": "Vacuum Ben’s Room",
+      "person": "Ben",
+      "assignee": "Ben",
+      "category": "Chores",
+      "dueDate": "2026-12-13",
+      "detectedAt": "2026-12-13T21:09:07-10:00",
+      "source": "alexa-sync"
+    },
+    {
+      "title": "Sun room floor",
+      "person": "Ben",
+      "assignee": "Ben",
+      "category": "Chores",
+      "dueDate": "2026-12-13",
+      "detectedAt": "2026-12-13T21:09:07-10:00",
+      "source": "alexa-sync"
+    },
+    {
+      "title": "Do homework",
+      "person": "Emma",
+      "assignee": "Emma",
+      "category": "Homework",
+      "dueDate": "2026-12-13",
+      "detectedAt": "2026-12-13T21:09:07-10:00",
+      "source": "alexa-sync"
+    },
+    {
+      "title": "Hand washing",
+      "person": "Emma",
+      "assignee": "Emma",
+      "category": "Chores",
+      "dueDate": "2026-12-13",
+      "detectedAt": "2026-12-13T21:09:07-10:00",
+      "source": "alexa-sync"
+    },
+    {
+      "title": "Set table",
+      "person": "Sarah",
+      "assignee": "Sarah",
+      "category": "Chores",
+      "dueDate": "2026-12-13",
+      "detectedAt": "2026-12-13T21:09:07-10:00",
+      "source": "alexa-sync"
+    },
+    {
+      "title": "Load dish washer",
+      "person": "Ben",
+      "assignee": "Ben",
+      "category": "Chores",
+      "dueDate": "2026-12-13",
+      "detectedAt": "2026-12-13T21:09:07-10:00",
+      "source": "alexa-sync"
+    },
+    {
+      "title": "Say 6 7 67times to dad",
+      "person": "Sarah",
+      "assignee": "Sarah",
+      "category": "Chores",
+      "dueDate": "2026-12-13",
+      "detectedAt": "2026-12-13T21:09:07-10:00",
       "source": "alexa-sync"
     }
   ]
