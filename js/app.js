@@ -20,7 +20,7 @@ const PEOPLE = ["Ben", "Sarah", "Emma", "Josh", "Anne"];
 const CATEGORY_NAMES = categories.map(c => c.name);
 // Hygiene is non-negotiable: it can NEVER use or be bridged by a Streak Freeze.
 const FREEZE_CATEGORIES = ["School Prep", "Homework", "Chores"];
-const APP_VERSION = "v44";
+const APP_VERSION = "v45";
 const TIERS = [
   { days: 1, tier: "bronze", emoji: "🥉", label: "1-Day Bronze" },
   { days: 3, tier: "silver", emoji: "🥈", label: "3-Day Silver" },
@@ -667,8 +667,9 @@ function dismissCelebration() {
 let currentUser = localStorage.getItem("familyHubCurrentUser") || null;
 let viewFilter = localStorage.getItem("familyHubViewFilter") || "all";
 let currentTab = "overview";
-let webhookUrl = localStorage.getItem("familyHubWebhookUrl") || "";
-let webhookKey = localStorage.getItem("familyHubWebhookKey") || "";
+// DEPRECATED: browser→api2.cursor.sh webhook, main check-off path through v36; kept from v37 to v44 only as a silent fallback when MQTT was offline; replaced by Flespi MQTT sync (v37). Commented out in v45 for reference.
+// let webhookUrl = localStorage.getItem("familyHubWebhookUrl") || "";
+// let webhookKey = localStorage.getItem("familyHubWebhookKey") || "";
 let flespiToken = localStorage.getItem("familyHubFlespiToken") || "";
 let mqttClient = null;
 const MQTT_URL = "wss://mqtt.flespi.io:443";
@@ -689,6 +690,303 @@ const settingsModal = document.getElementById("settingsModal");
 applyActiveTheme();
 refreshAvatarLabels();
 
+// ===== v45: cross-device streak sync over Flespi MQTT (retained, QoS 1) =====
+// Topic family/hub/streaks. Payload:
+// { v: 1, updatedAt: ISO,
+//   people: { <Person>: { overall: <entry>, categories: { <Category>: <entry> },
+//                         freezes: { legacy, grants: [id], uses: [id] } } },
+//   family: { overall: <entry>, categories: { <Category>: <entry> } } }
+// entry = { current, best, lastDate, frozenDate, rev, resetDate, resetRev }
+//
+// Merge rules (per entry, commutative, so every device converges on the same result):
+//  1. rev: a parent reset bumps rev. The higher rev wins outright (a reset lowers the streak on purpose).
+//  2. Break: if one copy ends on day D and the other has resetDate R with D < R <= today, the first copy
+//     ended before a real missed day and is dead; the other copy wins even if its lastDate is older.
+//  3. Otherwise the later lastDate wins; on a tie the higher current wins; then a real completion beats a
+//     frozen placeholder; then the higher resetRev; then a stable tiebreak.
+//  4. best = max of both (a best is never lowered).
+//  5. resetDate = the later of the two.
+// Freezes: a person's bank is a ledger, never a plain number:
+//   bank = legacy + grants (extra-chore task keys + manual parent banks, each with a unique id) - uses.
+//   Grants and uses merge by set union, legacy by max, so a freeze is never banked twice or spent twice.
+const STREAKS_TOPIC = "family/hub/streaks";
+const FREEZE_LEDGER_KEY = "familyHubFreezeLedger";
+const STREAK_DEVICE_KEY = "familyHubDeviceId";
+const STREAK_SYNC_MAX_N = 3660;
+const STREAK_SYNC_MAX_IDS = 500;
+
+let streakDeviceId = localStorage.getItem(STREAK_DEVICE_KEY) || "";
+if (!streakDeviceId) {
+  streakDeviceId = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+  try { localStorage.setItem(STREAK_DEVICE_KEY, streakDeviceId); } catch (e) {}
+}
+
+function isSyncDate(d) { return typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d); }
+function syncNum(n, max) { n = Number(n); return Number.isInteger(n) && n >= 0 && n <= max ? n : null; }
+
+// Validates one incoming entry. Returns a clean entry or null.
+function normSyncEntry(e) {
+  if (!e || typeof e !== "object") return null;
+  const current = syncNum(e.current, STREAK_SYNC_MAX_N);
+  const best = syncNum(e.best === undefined ? e.current : e.best, STREAK_SYNC_MAX_N);
+  if (current === null || best === null) return null;
+  const lastDate = e.lastDate === null || e.lastDate === undefined ? null : (isSyncDate(e.lastDate) ? e.lastDate : undefined);
+  const frozenDate = e.frozenDate === null || e.frozenDate === undefined ? null : (isSyncDate(e.frozenDate) ? e.frozenDate : undefined);
+  const resetDate = e.resetDate === null || e.resetDate === undefined ? null : (isSyncDate(e.resetDate) ? e.resetDate : undefined);
+  if (lastDate === undefined || frozenDate === undefined || resetDate === undefined) return null;
+  if (current > 0 && !lastDate) return null;
+  const rev = syncNum(e.rev || 0, 1000000);
+  const resetRev = syncNum(e.resetRev || 0, 1000000);
+  if (rev === null || resetRev === null) return null;
+  return { current, best: Math.max(best, current), lastDate, frozenDate, rev, resetDate, resetRev };
+}
+
+function localEntry(s) {
+  s = s || {};
+  return { current: Number(s.current) || 0, best: Math.max(Number(s.best) || 0, Number(s.current) || 0), lastDate: s.lastDate || null,
+    frozenDate: s.frozenDate || null, rev: Number(s.rev) || 0, resetDate: s.resetDate || null, resetRev: Number(s.resetRev) || 0 };
+}
+
+function laterDate(a, b) { if (!a) return b || null; if (!b) return a || null; return a > b ? a : b; }
+
+// x is dead if y recorded a real break after x's last credited day
+function entryDead(x, y, today) {
+  return Boolean(x.lastDate && y.resetDate && x.lastDate < y.resetDate && y.resetDate <= today);
+}
+
+function pickEntry(a, b, today) {
+  if (a.rev !== b.rev) return a.rev > b.rev ? a : b;
+  const da = entryDead(a, b, today), db = entryDead(b, a, today);
+  if (da !== db) return da ? b : a;
+  const la = a.lastDate || "", lb = b.lastDate || "";
+  if (la !== lb) return la > lb ? a : b;
+  if (a.current !== b.current) return a.current > b.current ? a : b;
+  const fa = a.frozenDate ? 1 : 0, fb = b.frozenDate ? 1 : 0;
+  if (fa !== fb) return fa ? b : a;
+  if (a.resetRev !== b.resetRev) return a.resetRev > b.resetRev ? a : b;
+  return JSON.stringify(a) >= JSON.stringify(b) ? a : b;
+}
+
+// Pure merge of two entries.
+function mergeStreakEntry(a, b, today) {
+  a = localEntry(a); b = localEntry(b);
+  const w = pickEntry(a, b, today);
+  let resetDate = laterDate(a.resetDate, b.resetDate);
+  // (a resetDate at or before the winner's lastDate is harmless: the dead check needs lastDate < resetDate)
+  return { current: w.current, best: Math.max(a.best, b.best, w.current), lastDate: w.lastDate, frozenDate: w.frozenDate,
+    rev: Math.max(a.rev, b.rev), resetDate, resetRev: Math.max(a.resetRev, b.resetRev) };
+}
+
+function sameEntry(a, b) { return JSON.stringify(localEntry(a)) === JSON.stringify(localEntry(b)); }
+
+function applyEntry(target, m) {
+  const changed = !sameEntry(target, m);
+  target.current = m.current; target.best = m.best; target.lastDate = m.lastDate; target.frozenDate = m.frozenDate;
+  if (m.rev) target.rev = m.rev; else delete target.rev;
+  if (m.resetDate) target.resetDate = m.resetDate; else delete target.resetDate;
+  if (m.resetRev) target.resetRev = m.resetRev; else delete target.resetRev;
+  return changed;
+}
+
+// ---- freeze ledger ----
+function cleanIds(list) {
+  const out = [];
+  (Array.isArray(list) ? list : []).forEach(x => {
+    if (typeof x === "string" && x.length > 0 && x.length <= 200 && !out.includes(x)) out.push(x);
+  });
+  return out.slice(0, STREAK_SYNC_MAX_IDS);
+}
+function normLedger(l) {
+  l = l && typeof l === "object" ? l : {};
+  let legacy = Number(l.legacy);
+  if (!Number.isInteger(legacy) || legacy < -1000 || legacy > 1000) legacy = 0;
+  return { legacy, grants: cleanIds(l.grants), uses: cleanIds(l.uses) };
+}
+function ledgerBank(l) { return Math.max(0, l.legacy + l.grants.length - l.uses.length); }
+function mergeLedger(a, b) {
+  a = normLedger(a); b = normLedger(b);
+  return { legacy: Math.max(a.legacy, b.legacy), grants: cleanIds(a.grants.concat(b.grants)).sort(), uses: cleanIds(a.uses.concat(b.uses)).sort() };
+}
+let freezeLedger = loadJson(FREEZE_LEDGER_KEY, null);
+if (!freezeLedger || typeof freezeLedger !== "object") {
+  // First run on v45: the bank this device already had becomes its starting balance (merged across devices by max).
+  freezeLedger = {};
+  PEOPLE.forEach(p => { freezeLedger[p] = { legacy: Math.max(0, Number(streakFreezes[p]) || 0), grants: [], uses: [] }; });
+} else {
+  PEOPLE.forEach(p => { freezeLedger[p] = normLedger(freezeLedger[p]); });
+}
+function saveFreezeLedger() { try { localStorage.setItem(FREEZE_LEDGER_KEY, JSON.stringify(freezeLedger)); } catch (e) {} }
+function addFreezeGrant(person, id) {
+  if (!PEOPLE.includes(person)) return;
+  const l = freezeLedger[person];
+  if (!l.grants.includes(id)) l.grants.push(id);
+}
+function addFreezeUse(person, id) {
+  if (!PEOPLE.includes(person)) return;
+  const l = freezeLedger[person];
+  if (!l.uses.includes(id)) l.uses.push(id);
+}
+function refreshFreezeBanks() { PEOPLE.forEach(p => { streakFreezes[p] = ledgerBank(freezeLedger[p]); }); }
+refreshFreezeBanks();
+saveFreezeLedger();
+
+// ---- break detection from shared task facts ----
+// First day after lastDate (before today) that has loaded task data and was really missed, or null.
+function missedDayAfter(person, category, lastDate) {
+  if (!lastDate) return null;
+  const today = todayStr();
+  let d = addDaysStr(lastDate, 1), guard = 0;
+  while (d < today && guard++ < 60) {
+    if (dateHasTaskData(d)) {
+      const list = getRequiredTasks(person, category, d);
+      if (list.length > 0 && !list.every(t => t.done)) return d;
+    }
+    d = addDaysStr(d, 1);
+  }
+  return null;
+}
+
+function markBreaks() {
+  PEOPLE.forEach(person => {
+    [[streaks[person], null]].concat(CATEGORY_NAMES.map(c => [categoryStreaks[person][c], c])).forEach(([s, cat]) => {
+      if (!s.lastDate || s.current <= 0) return;
+      if (cat && s.frozenDate) return; // protected by a freeze
+      const m = missedDayAfter(person, cat, s.lastDate);
+      if (m && (!s.resetDate || m > s.resetDate)) { s.resetDate = m; s.resetRev = (Number(s.resetRev) || 0) + 1; }
+    });
+  });
+}
+
+// ---- snapshot / publish ----
+let streaksSynced = false;      // true once the retained message (or its absence) is known
+let lastPublishedStreaks = "";
+
+function streakSnapshot() {
+  const out = { v: 1, updatedAt: new Date().toISOString(), people: {}, family: { overall: localEntry(familyStreaks.overall), categories: {} } };
+  PEOPLE.forEach(p => {
+    const o = { overall: localEntry(streaks[p]), categories: {}, freezes: normLedger(freezeLedger[p]) };
+    CATEGORY_NAMES.forEach(c => { o.categories[c] = localEntry(categoryStreaks[p][c]); });
+    out.people[p] = o;
+  });
+  CATEGORY_NAMES.forEach(c => { out.family.categories[c] = localEntry(familyStreaks.categories[c]); });
+  return out;
+}
+function snapshotKey(snap) { const c = Object.assign({}, snap); delete c.updatedAt; return JSON.stringify(c); }
+
+function publishStreaks() {
+  if (!(mqttClient && mqttClient.connected) || !streaksSynced) return false;
+  try {
+    const snap = streakSnapshot();
+    mqttClient.publish(STREAKS_TOPIC, JSON.stringify(snap), { qos: 1, retain: true });
+    lastPublishedStreaks = snapshotKey(snap);
+    return true;
+  } catch (e) {
+    console.log("MQTT publish streaks failed", e);
+    return false;
+  }
+}
+
+// Called from save(): share local streak changes once the retained state has been merged.
+function streaksSaved() {
+  refreshFreezeBanks();
+  saveFreezeLedger();
+  if (!streaksSynced) return;
+  if (snapshotKey(streakSnapshot()) !== lastPublishedStreaks) publishStreaks();
+}
+
+// Merges a validated incoming payload into local state. Returns true if anything local changed.
+function mergeStreakPayload(data) {
+  const today = todayStr();
+  let changed = false;
+  if (!data || typeof data !== "object") return false;
+  const people = data.people && typeof data.people === "object" ? data.people : {};
+  PEOPLE.forEach(p => {
+    const inc = people[p];
+    if (!inc || typeof inc !== "object") return;
+    const io = normSyncEntry(inc.overall);
+    if (io && applyEntry(streaks[p], mergeStreakEntry(streaks[p], io, today))) changed = true;
+    const cats = inc.categories && typeof inc.categories === "object" ? inc.categories : {};
+    CATEGORY_NAMES.forEach(c => {
+      const ic = normSyncEntry(cats[c]);
+      if (ic && applyEntry(categoryStreaks[p][c], mergeStreakEntry(categoryStreaks[p][c], ic, today))) changed = true;
+    });
+    if (inc.freezes && typeof inc.freezes === "object") {
+      const before = JSON.stringify(normLedger(freezeLedger[p]));
+      const m = mergeLedger(freezeLedger[p], inc.freezes);
+      if (JSON.stringify(m) !== before) { freezeLedger[p] = m; changed = true; }
+    }
+  });
+  const fam = data.family && typeof data.family === "object" ? data.family : null;
+  if (fam) {
+    const fo = normSyncEntry(fam.overall);
+    if (fo && applyEntry(familyStreaks.overall, mergeStreakEntry(familyStreaks.overall, fo, today))) changed = true;
+    const fc = fam.categories && typeof fam.categories === "object" ? fam.categories : {};
+    CATEGORY_NAMES.forEach(c => {
+      const f = normSyncEntry(fc[c]);
+      if (f && applyEntry(familyStreaks.categories[c], mergeStreakEntry(familyStreaks.categories[c], f, today))) changed = true;
+    });
+  }
+  refreshFreezeBanks();
+  saveFreezeLedger();
+  return changed;
+}
+
+// Does the broker's copy lack anything we know (so we should publish the merge)?
+function brokerLacksStreaks(data) {
+  const today = todayStr();
+  const lacks = (mine, inc) => {
+    const i = normSyncEntry(inc);
+    if (!i) return true;
+    return !sameEntry(mergeStreakEntry(mine, i, today), i);
+  };
+  const people = data && data.people && typeof data.people === "object" ? data.people : {};
+  for (const p of PEOPLE) {
+    const inc = people[p] && typeof people[p] === "object" ? people[p] : {};
+    if (lacks(streaks[p], inc.overall)) return true;
+    for (const c of CATEGORY_NAMES) if (lacks(categoryStreaks[p][c], (inc.categories || {})[c])) return true;
+    const il = inc.freezes && typeof inc.freezes === "object" ? normLedger(inc.freezes) : null;
+    if (!il) return true;
+    const u = mergeLedger(freezeLedger[p], il);
+    if (JSON.stringify(u) !== JSON.stringify({ legacy: il.legacy, grants: il.grants.slice().sort(), uses: il.uses.slice().sort() })) return true;
+  }
+  const fam = data && data.family && typeof data.family === "object" ? data.family : {};
+  if (lacks(familyStreaks.overall, fam.overall)) return true;
+  for (const c of CATEGORY_NAMES) if (lacks(familyStreaks.categories[c], (fam.categories || {})[c])) return true;
+  return false;
+}
+
+function handleStreaksPayload(text) {
+  streaksSynced = true;
+  let data = null;
+  if (text && text.trim()) {
+    try { data = JSON.parse(text); } catch (e) { data = null; }
+  }
+  let changed = false;
+  if (data && typeof data === "object") {
+    changed = mergeStreakPayload(data);
+    markBreaks();
+    if (changed) {
+      save();
+      if (currentUser) render();
+    }
+  }
+  if (!data || brokerLacksStreaks(data)) publishStreaks();
+  else lastPublishedStreaks = snapshotKey(streakSnapshot());
+  return changed;
+}
+
+// Parent-only reset (no UI yet): bumps rev so the reset wins over every other device.
+function resetStreakEntry(person, category) {
+  if (!isParent()) return false;
+  const s = person === "Family" ? (category ? familyStreaks.categories[category] : familyStreaks.overall) : (category ? categoryStreaks[person] && categoryStreaks[person][category] : streaks[person]);
+  if (!s) return false;
+  s.rev = (Number(s.rev) || 0) + 1;
+  s.current = 0; s.lastDate = null; s.frozenDate = null;
+  delete s.resetDate;
+  save();
+  return true;
+}
+
 function save() {
   localStorage.setItem("familyHubTasks", JSON.stringify(tasks));
   localStorage.setItem("familyHubStreaks", JSON.stringify(streaks));
@@ -697,13 +995,15 @@ function save() {
   localStorage.setItem("familyHubFamilyStreaks", JSON.stringify(familyStreaks));
   localStorage.setItem("familyHubStreakFreezes", JSON.stringify(streakFreezes));
   localStorage.setItem("familyHubTaskFlags", JSON.stringify(taskFlags));
+  streaksSaved(); // v45: share streak changes with the other devices
   saveUserPrefs();
   saveSweeps();
   saveFamilyBonus();
   if (currentUser) localStorage.setItem("familyHubCurrentUser", currentUser);
   localStorage.setItem("familyHubViewFilter", viewFilter);
-  localStorage.setItem("familyHubWebhookUrl", webhookUrl);
-  localStorage.setItem("familyHubWebhookKey", webhookKey);
+  // DEPRECATED: browser→api2.cursor.sh webhook, main check-off path through v36; kept from v37 to v44 only as a silent fallback when MQTT was offline; replaced by Flespi MQTT sync (v37). Commented out in v45 for reference.
+  // localStorage.setItem("familyHubWebhookUrl", webhookUrl);
+  // localStorage.setItem("familyHubWebhookKey", webhookKey);
   localStorage.setItem("familyHubFlespiToken", flespiToken);
 }
 
@@ -1129,18 +1429,23 @@ function connectMqtt() {
     client.subscribe(SWEEPS_TOPIC, { qos: 1 }, () => {});
     familyBonusSynced = false;
     client.subscribe(FAMILY_BONUS_TOPIC, { qos: 1 }, () => {});
+    streaksSynced = false;
+    client.subscribe(STREAKS_TOPIC, { qos: 1 }, () => {});
     // If the broker has nothing retained yet, share what this device already knows.
     setTimeout(() => {
       if (mqttClient !== client || !client.connected) return;
       if (!prefsSynced && hasCustomPrefs()) publishPrefs();
       if (!sweepsSynced && todaysSweeps().length) publishSweeps();
       if (!familyBonusSynced && familyBonus.sweepDates.length) publishFamilyBonus();
+      // v45: nothing retained on family/hub/streaks yet -> seed it with this device's streaks
+      if (!streaksSynced) { streaksSynced = true; publishStreaks(); }
     }, 2500);
   });
   client.on("message", (topic, payload) => {
     if (topic === PREFS_TOPIC) { handlePrefsPayload(payload.toString()); return; }
     if (topic === SWEEPS_TOPIC) { handleSweepsPayload(payload.toString()); return; }
     if (topic === FAMILY_BONUS_TOPIC) { if (handleFamilyBonusPayload(payload.toString()) && currentUser) render(); return; }
+    if (topic === STREAKS_TOPIC) { handleStreaksPayload(payload.toString()); return; }
     if (topic !== MQTT_TOPIC) return;
     lastMqttMessageAt = Date.now();
     try {
@@ -1198,53 +1503,54 @@ function publishPendingAlexaAction(action, task, completed) {
   }
 }
 
-async function notifyAlexa(task, completed) {
-  if (mqttIsLive()) return; // MQTT handles it; webhook is only a silent fallback
-  if (!webhookUrl || !webhookKey || task.source !== "alexa") return;
-  try {
-    await fetch(webhookUrl, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${webhookKey}`
-      },
-      body: JSON.stringify({
-        action: completed ? "complete" : "uncomplete",
-        assignee: task.person,
-        title: task.title,
-        dueDate: getTaskDate(task),
-        completed: completed
-      })
-    });
-  } catch (e) {
-    console.log("Webhook failed", e);
-  }
-}
-
-async function notifyAlexaNewTask(task) {
-  if (mqttIsLive()) return;
-  if (!webhookUrl || !webhookKey || !KID_NAMES.includes(task.person)) return;
-  try {
-    await fetch(webhookUrl, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${webhookKey}`
-      },
-      body: JSON.stringify({
-        action: "add",
-        assignee: task.person,
-        title: task.title,
-        category: task.category,
-        dueDate: getTaskDate(task),
-        dueTime: task.dueTime || "15:30",
-        completed: false
-      })
-    });
-  } catch (e) {
-    console.log("Webhook (add) failed", e);
-  }
-}
+// DEPRECATED: browser→api2.cursor.sh webhook, main check-off path through v36; kept from v37 to v44 only as a silent fallback when MQTT was offline; replaced by Flespi MQTT sync (v37). Commented out in v45 for reference.
+// async function notifyAlexa(task, completed) {
+//   if (mqttIsLive()) return; // MQTT handles it; webhook is only a silent fallback
+//   if (!webhookUrl || !webhookKey || task.source !== "alexa") return;
+//   try {
+//     await fetch(webhookUrl, {
+//       method: "POST",
+//       headers: {
+//         "Content-Type": "application/json",
+//         "Authorization": `Bearer ${webhookKey}`
+//       },
+//       body: JSON.stringify({
+//         action: completed ? "complete" : "uncomplete",
+//         assignee: task.person,
+//         title: task.title,
+//         dueDate: getTaskDate(task),
+//         completed: completed
+//       })
+//     });
+//   } catch (e) {
+//     console.log("Webhook failed", e);
+//   }
+// }
+//
+// async function notifyAlexaNewTask(task) {
+//   if (mqttIsLive()) return;
+//   if (!webhookUrl || !webhookKey || !KID_NAMES.includes(task.person)) return;
+//   try {
+//     await fetch(webhookUrl, {
+//       method: "POST",
+//       headers: {
+//         "Content-Type": "application/json",
+//         "Authorization": `Bearer ${webhookKey}`
+//       },
+//       body: JSON.stringify({
+//         action: "add",
+//         assignee: task.person,
+//         title: task.title,
+//         category: task.category,
+//         dueDate: getTaskDate(task),
+//         dueTime: task.dueTime || "15:30",
+//         completed: false
+//       })
+//     });
+//   } catch (e) {
+//     console.log("Webhook (add) failed", e);
+//   }
+// }
 
 function taskKey(t) {
   return [getTaskDate(t), String(t.person || t.assignee || "").toLowerCase(), String(t.title || "").trim().toLowerCase()].join("|");
@@ -1427,6 +1733,7 @@ function advanceStreak(s, today, opts) {
   } else if (opts.freezable && FREEZE_CATEGORIES.includes(opts.category) && bridgeOk && s.current > 0 && (streakFreezes[opts.person] || 0) >= 1) {
     // Auto-bridge one missed day (never Hygiene).
     streakFreezes[opts.person] -= 1;
+    addFreezeUse(opts.person, "bridge|" + opts.person + "|" + opts.category + "|" + (s.lastDate || ""));
     s.current += 1;
     s.frozenDate = (personAware && prevScheduledDay(opts.person, opts.category)) || addDaysStr(today, -1);
     showToast("❄️ Streak Freeze saved " + opts.person + "'s " + opts.category + " streak!", "freeze");
@@ -1620,6 +1927,7 @@ function updateStreaks() {
     if (t.done && t.earnsFreeze && !t.freezeAwarded && PEOPLE.includes(t.person)) {
       t.freezeAwarded = true;
       streakFreezes[t.person] = (streakFreezes[t.person] || 0) + 1;
+      addFreezeGrant(t.person, "task|" + taskKey(t));
       rememberFlags(t);
       showToast("❄️ " + t.person + " earned a Streak Freeze for \"" + t.title + "\"!", "freeze");
     }
@@ -1670,6 +1978,7 @@ function updateStreaks() {
     }
     if (unlocked) showToast("🎉 10 / 10 — Family Reward Unlocked! " + FAMILY_REWARD_IDEAS.charAt(0).toUpperCase() + FAMILY_REWARD_IDEAS.slice(1) + "!", "family");
   }
+  markBreaks(); // v45: remember real missed days so a stale device can't revive a broken streak
   save();
   if (newSweeps.length) handleNewSweeps(newSweeps); // record + share + celebrate (one overlay for all)
 }
@@ -1689,6 +1998,7 @@ function applyFreeze(person, category) {
   if (!canUseFreeze(person, category)) return;
   const s = categoryStreaks[person][category];
   streakFreezes[person] -= 1;
+  addFreezeUse(person, "bridge|" + person + "|" + category + "|" + (s.lastDate || ""));
   s.lastDate = todayStr();
   s.frozenDate = todayStr();
   save();
@@ -1699,6 +2009,7 @@ function applyFreeze(person, category) {
 function bankFreeze(person) {
   if (!isParent() || !PEOPLE.includes(person)) return;
   streakFreezes[person] = (streakFreezes[person] || 0) + 1;
+  addFreezeGrant(person, "manual|" + streakDeviceId + "|" + Date.now() + "|" + Math.random().toString(36).slice(2, 7));
   save();
   showToast("❄️ Banked a Streak Freeze for " + person + "!", "freeze");
   render();
@@ -1814,7 +2125,7 @@ function saveNewTask() {
       rememberFlags(task);
     }
   } else {
-    const viaAlexa = Boolean(KID_NAMES.includes(person) && (mqttIsLive() || (webhookUrl && webhookKey)));
+    const viaAlexa = Boolean(KID_NAMES.includes(person) && (mqttIsLive() || flespiToken)); // was: mqttIsLive() || (webhookUrl && webhookKey). DEPRECATED: browser→api2.cursor.sh webhook, main check-off path through v36; kept from v37 to v44 only as a silent fallback when MQTT was offline; replaced by Flespi MQTT sync (v37). Commented out in v45 for reference.
     const newTask = {
       id: Date.now(),
       title,
@@ -1836,7 +2147,7 @@ function saveNewTask() {
       publishTasksToMqtt();
       publishPendingAlexaAction("add", newTask, false);
     }
-    notifyAlexaNewTask(newTask);
+    // notifyAlexaNewTask(newTask); // DEPRECATED: browser→api2.cursor.sh webhook, main check-off path through v36; kept from v37 to v44 only as a silent fallback when MQTT was offline; replaced by Flespi MQTT sync (v37). Commented out in v45 for reference.
   }
   save();
   closeAddModal();
@@ -1850,8 +2161,9 @@ function saveNewTask() {
 
 function openSettings() {
   if (!isParent()) return; // Alexa Sync Settings are parents-only
-  document.getElementById("webhookUrl").value = webhookUrl;
-  document.getElementById("webhookKey").value = webhookKey;
+  // DEPRECATED: browser→api2.cursor.sh webhook, main check-off path through v36; kept from v37 to v44 only as a silent fallback when MQTT was offline; replaced by Flespi MQTT sync (v37). Commented out in v45 for reference.
+  // document.getElementById("webhookUrl").value = webhookUrl;
+  // document.getElementById("webhookKey").value = webhookKey;
   document.getElementById("flespiToken").value = flespiToken;
   settingsModal.style.display = "flex";
 }
@@ -1862,8 +2174,9 @@ function closeSettings() {
 
 function saveSettings() {
   if (!isParent()) return;
-  webhookUrl = document.getElementById("webhookUrl").value.trim();
-  webhookKey = document.getElementById("webhookKey").value.trim();
+  // DEPRECATED: browser→api2.cursor.sh webhook, main check-off path through v36; kept from v37 to v44 only as a silent fallback when MQTT was offline; replaced by Flespi MQTT sync (v37). Commented out in v45 for reference.
+  // webhookUrl = document.getElementById("webhookUrl").value.trim();
+  // webhookKey = document.getElementById("webhookKey").value.trim();
   flespiToken = document.getElementById("flespiToken").value.trim();
   save();
   closeSettings();
@@ -1892,7 +2205,7 @@ async function toggleTaskDone(taskId) {
     publishTasksToMqtt();
     publishPendingAlexaAction(action, task, task.done);
   }
-  await notifyAlexa(task, task.done);
+  // await notifyAlexa(task, task.done); // DEPRECATED: browser→api2.cursor.sh webhook, main check-off path through v36; kept from v37 to v44 only as a silent fallback when MQTT was offline; replaced by Flespi MQTT sync (v37). Commented out in v45 for reference.
   return true;
 }
 

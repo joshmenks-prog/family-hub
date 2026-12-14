@@ -7,8 +7,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Family Hub</title>
-  <link rel="stylesheet" href="css/styles.css?v=44">
-  <link rel="manifest" href="manifest.json?v=44">
+  <link rel="stylesheet" href="css/styles.css?v=45">
+  <link rel="manifest" href="manifest.json?v=45">
   <link rel="apple-touch-icon" href="icons/icon-192.jpg">
   <link rel="icon" href="icons/icon-192.jpg">
 </head>
@@ -121,9 +121,11 @@
   <div id="settingsModal" class="modal" style="display:none;">
     <div class="modal-card" style="max-width:380px;">
       <h3 style="margin-bottom:0.5rem;">Alexa Sync Settings</h3>
+      <!-- DEPRECATED: browser→api2.cursor.sh webhook, main check-off path through v36; kept from v37 to v44 only as a silent fallback when MQTT was offline; replaced by Flespi MQTT sync (v37). Commented out in v45 for reference.
       <p class="modal-note">Paste the webhook URL and key from the Chores bot so check-offs and new tasks sync back to Alexa.</p>
       <input id="webhookUrl" class="field" placeholder="Webhook URL">
       <input id="webhookKey" class="field" type="text" placeholder="Webhook key (Bearer)" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+      -->
       <label for="flespiToken" class="field-label">Flespi Token (live sync)</label>
       <input id="flespiToken" class="field" type="text" placeholder="FlespiToken ..." autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="margin-bottom:0.4rem;">
       <p class="modal-note small" style="margin-bottom:1.2rem;">Stays on this device only. Lets tasks update live without refreshing.</p>
@@ -156,6 +158,6 @@
   <div id="celebrationOverlay" class="celebration" aria-hidden="true"></div>
 
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
-  <script src="js/app.js?v=44"></script>
+  <script src="js/app.js?v=45"></script>
 </body>
 </html>
