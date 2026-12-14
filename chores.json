@@ -596,8 +596,8 @@
       "dueDate": "2026-12-13",
       "dueTime": "16:00",
       "alexaTime": "3:00 PM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
