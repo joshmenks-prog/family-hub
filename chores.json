@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-14T07:03:57-10:00",
+  "updatedAt": "2026-12-14T08:02:45-10:00",
   "date": "2026-12-14",
   "tasks": [
     {
@@ -1004,8 +1004,8 @@
       "category": "School Prep",
       "dueDate": "2026-12-14",
       "dueTime": "06:30",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -1015,7 +1015,8 @@
         3,
         4,
         5
-      ]
+      ],
+      "updatedAt": "2026-12-14T17:30:58.403Z"
     },
     {
       "id": "2026-12-14-ben-pack-backpack-0635",
@@ -1025,8 +1026,8 @@
       "category": "School Prep",
       "dueDate": "2026-12-14",
       "dueTime": "06:35",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -1036,7 +1037,8 @@
         3,
         4,
         5
-      ]
+      ],
+      "updatedAt": "2026-12-14T17:30:59.576Z"
     },
     {
       "id": "2026-12-14-ben-brush-teeth-0640",
@@ -1046,8 +1048,8 @@
       "category": "Hygiene",
       "dueDate": "2026-12-14",
       "dueTime": "06:40",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -1059,7 +1061,8 @@
         4,
         5,
         6
-      ]
+      ],
+      "updatedAt": "2026-12-14T17:30:53.578Z"
     },
     {
       "id": "2026-12-14-ben-deodorant-on-0645",
@@ -1069,8 +1072,8 @@
       "category": "Hygiene",
       "dueDate": "2026-12-14",
       "dueTime": "06:45",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -1082,7 +1085,8 @@
         4,
         5,
         6
-      ]
+      ],
+      "updatedAt": "2026-12-14T17:30:54.750Z"
     },
     {
       "id": "2026-12-14-ben-grab-water-bottle-0650",
@@ -1092,8 +1096,8 @@
       "category": "School Prep",
       "dueDate": "2026-12-14",
       "dueTime": "06:50",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -1103,7 +1107,8 @@
         3,
         4,
         5
-      ]
+      ],
+      "updatedAt": "2026-12-14T17:31:00.725Z"
     },
     {
       "id": "2026-12-14-ben-shoes-on-0655",
@@ -1113,8 +1118,8 @@
       "category": "School Prep",
       "dueDate": "2026-12-14",
       "dueTime": "06:55",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -1124,7 +1129,8 @@
         3,
         4,
         5
-      ]
+      ],
+      "updatedAt": "2026-12-14T17:31:01.792Z"
     },
     {
       "id": "2026-12-14-ben-brush-teeth-2030",
