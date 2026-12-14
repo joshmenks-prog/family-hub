@@ -20,7 +20,7 @@ const PEOPLE = ["Ben", "Sarah", "Emma", "Josh", "Anne"];
 const CATEGORY_NAMES = categories.map(c => c.name);
 // Hygiene is non-negotiable: it can NEVER use or be bridged by a Streak Freeze.
 const FREEZE_CATEGORIES = ["School Prep", "Homework", "Chores"];
-const APP_VERSION = "v43";
+const APP_VERSION = "v44";
 const TIERS = [
   { days: 1, tier: "bronze", emoji: "🥉", label: "1-Day Bronze" },
   { days: 3, tier: "silver", emoji: "🥈", label: "3-Day Silver" },
@@ -764,6 +764,28 @@ function sortByDueTime(list) {
   }).map(q => q[0]);
 }
 
+// ===== v44: tasks can't be checked off before the day they are due (HST) =====
+function isFutureTask(t) { return Boolean(t && t.dueDate && t.dueDate > todayStr()); }
+function opensLabel(t) {
+  const d = t.dueDate;
+  if (d === tomorrowStr()) return "Opens tomorrow";
+  return "Opens " + parseYmd(d).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+}
+// An early check-off (e.g. from an old cached client) is ignored: future tasks are always shown as not done.
+function clearEarlyCheckOffs() {
+  let changed = false;
+  tasks.forEach(t => {
+    if (isFutureTask(t) && (t.done || t.completed)) {
+      t.done = false; t.completed = false;
+      if (isHubTask(t)) delete t.updatedAt;
+      changed = true;
+    }
+  });
+  return changed;
+}
+
+clearEarlyCheckOffs(); // stored state from an older version may hold an early check-off
+
 // ===== v42: view other days (read-only preview built from forecast.json) =====
 // Preview rows are NEVER added to tasks[], so they cannot be checked off and cannot touch streaks.
 let viewDate = null;      // null = today
@@ -1038,6 +1060,7 @@ function mergeAlexaTasks(list) {
     }
   });
   tasks = [...localApp, ...alexa, ...mergeHubTasks(hubIncoming)];
+  clearEarlyCheckOffs();
   save();
   updateStreaks(); // tasks checked off on Alexa also update streaks/badges
   return true;
@@ -1344,6 +1367,18 @@ function everHasCategory(person, category) {
   return Object.keys(sched).some(d => d >= SCHEDULE_KNOWN_FROM && sched[d].some(p => p.indexOf(person + "|") === 0 && (!category || p === person + "|" + category)));
 }
 
+// v44: displayed streak = computed from task history (no-task days count) when available.
+function displayStreak(s, category, person) {
+  if (person && PEOPLE.includes(person) && !(category && !everHasCategory(person, category)) && !s.frozenDate) {
+    const c = computeStreak(person, category);
+    if (c.end && (!s.lastDate || c.end >= s.lastDate) && c.n >= (s.lastDate && c.end === s.lastDate ? 0 : 0)) {
+      if (!s.lastDate || c.end > s.lastDate || c.n >= s.current) return c.n;
+    }
+    if (!c.end && c.n === 0 && !s.lastDate) return 0;
+  }
+  return liveStreakFor(s, category, person);
+}
+
 // Streak value to display, skipping no-task days. Falls back to the original rules for family streaks (no person).
 function liveStreakFor(s, category, person) {
   if (!person || !PEOPLE.includes(person)) return liveStreak(s, category, person);
@@ -1384,16 +1419,16 @@ function advanceStreak(s, today, opts) {
   const personAware = Boolean(opts.person && PEOPLE.includes(opts.person));
   const skippedOnly = personAware && s.lastDate && s.current > 0 && s.lastDate < today && scheduledBetween(opts.person, opts.category || null, s.lastDate, today) === 0;
   const missedOne = personAware && s.lastDate && s.lastDate < today && scheduledBetween(opts.person, opts.category || null, s.lastDate, today) === 1;
-  const bridgeOk = personAware ? missedOne : s.lastDate === daysAgoStr(2);
+  const bridgeOk = personAware ? missedOne : s.lastDate === addDaysStr(today, -2);
   if (!s.lastDate) {
     s.current = 1;
-  } else if (s.lastDate === daysAgoStr(1) || skippedOnly) {
+  } else if (s.lastDate === addDaysStr(today, -1) || skippedOnly) {
     s.current += 1;
   } else if (opts.freezable && FREEZE_CATEGORIES.includes(opts.category) && bridgeOk && s.current > 0 && (streakFreezes[opts.person] || 0) >= 1) {
     // Auto-bridge one missed day (never Hygiene).
     streakFreezes[opts.person] -= 1;
     s.current += 1;
-    s.frozenDate = prevScheduledDay(opts.person, opts.category) || daysAgoStr(1);
+    s.frozenDate = (personAware && prevScheduledDay(opts.person, opts.category)) || addDaysStr(today, -1);
     showToast("❄️ Streak Freeze saved " + opts.person + "'s " + opts.category + " streak!", "freeze");
   } else {
     s.current = 1;
@@ -1425,8 +1460,160 @@ function awardTiers(scope, parts, current) {
   return fresh.length;
 }
 
+// ===== v44: a day with NO tasks in a category counts as a streak day (+1) =====
+// Per person, per category and overall. A category a person never has stays "—" and never grows.
+// Walk back from the newest day: completed day = +1, day with no tasks = +1, missed past day = stop,
+// today with open tasks = pending (not counted, doesn't break). Days before STREAK_EPOCH or without data stop the walk.
+const STREAK_EPOCH = "2026-12-12"; // first day Family Hub tracked these tasks
+
+function categoryStart(person, category) {
+  let first = null;
+  const consider = d => { if (d >= STREAK_EPOCH && (first === null || d < first)) first = d; };
+  tasks.forEach(t => { if (t.person === person && !t.earnsFreeze && (!category || t.category === category)) consider(getTaskDate(t)); });
+  const sched = forecast && forecast.schedule;
+  if (sched) Object.keys(sched).forEach(d => { if (sched[d].some(p => p.indexOf(person + "|") === 0 && (!category || p === person + "|" + category))) consider(d); });
+  return first;
+}
+
+// "done" | "empty" | "missed" | "pending" | "unknown" | "before"
+function dayOutcome(person, category, date) {
+  const today = todayStr();
+  if (date > today) return "before";
+  const start = categoryStart(person, category);
+  if (!start || date < start) return "before";
+  if (dateHasTaskData(date)) {
+    const list = getRequiredTasks(person, category, date);
+    if (list.length === 0) {
+      // Loaded data may simply not include this person's tasks (e.g. parents' Alexa chores aren't synced).
+      // Only call it a no-task day if the generated schedule agrees there were none.
+      const sched = forecast && forecast.schedule;
+      if (sched && sched[date]) {
+        const has = category ? sched[date].includes(person + "|" + category) : sched[date].some(p => p.indexOf(person + "|") === 0);
+        if (has) return "unknown";
+      }
+      return "empty";
+    }
+    if (list.every(t => t.done)) return "done";
+    return date === today ? "pending" : "missed";
+  }
+  if (scheduledOn(person, category, date) === false) return "empty";
+  return "unknown";
+}
+
+// Returns { n, end, broken } ; end = newest credited date
+function computeStreak(person, category) {
+  const today = todayStr();
+  let n = 0, end = null, broken = false;
+  let d = today;
+  for (let i = 0; i < 90; i++) {
+    const o = dayOutcome(person, category, d);
+    if (o === "done" || o === "empty") { n++; if (!end) end = d; }
+    else if (o === "pending") { /* today still open */ }
+    else if (o === "missed") { broken = n === 0; break; }
+    else break; // unknown / before start
+    d = addDaysStr(d, -1);
+  }
+  return { n, end, broken };
+}
+
+// ===== v44: credit PAST days that were completed (e.g. yesterday's homework checked off late, or seen by a
+// device that wasn't open that day). updateStreaks only ever looked at today's tasks, so a day finished after
+// midnight, or finished while this device was closed, was never counted.
+function dayComplete(person, category, date) {
+  const list = getRequiredTasks(person, category, date);
+  return list.length > 0 && list.every(t => t.done);
+}
+
+function creditPastDay(s, date, opts) {
+  if (s.lastDate && s.lastDate >= date) return false; // already counted (or counted later)
+  return advanceStreak(s, date, opts);
+}
+
+// A streak that already counted its last day (e.g. today) before this fix may be missing earlier completed
+// days. Recount the run of consecutive completed days ending at lastDate from the task data still loaded,
+// and raise the streak if that run is longer. Never lowers a streak; stops at days with no loaded data.
+function completedRunEndingAt(person, category, endDate) {
+  let n = 0, d = endDate;
+  for (let i = 0; i < 60; i++) {
+    if (!dateHasTaskData(d)) break;
+    const list = getRequiredTasks(person, category, d);
+    if (list.length === 0) {
+      if (scheduledOn(person, category, d) === false) { d = addDaysStr(d, -1); continue; } // no tasks that day: skip
+      break;
+    }
+    if (!list.every(t => t.done)) break;
+    n++;
+    d = addDaysStr(d, -1);
+  }
+  return n;
+}
+
+function raiseStreakFromHistory(s, person, category) {
+  if (!s.lastDate || s.current <= 0 || s.frozenDate) return;
+  const run = completedRunEndingAt(person, category, s.lastDate);
+  if (run > s.current) {
+    s.current = run;
+    s.best = Math.max(s.best, s.current);
+  }
+}
+
+function applyComputedStreaks() {
+  PEOPLE.forEach(person => {
+    const targets = [[streaks[person], null]].concat(CATEGORY_NAMES.map(c => [categoryStreaks[person][c], c]));
+    targets.forEach(([s, cat]) => {
+      if (cat && !everHasCategory(person, cat)) return;
+      if (s.frozenDate) return; // frozen streaks keep their stored state
+      const c = computeStreak(person, cat);
+      if (c.n > 0 && c.end && (!s.lastDate || c.end >= s.lastDate) && (c.n > s.current || !s.lastDate || c.end > s.lastDate)) {
+        s.current = c.n;
+        s.lastDate = c.end;
+        s.best = Math.max(s.best || 0, s.current);
+      }
+    });
+  });
+}
+
+function reconcilePastStreaks() {
+  const today = todayStr();
+  const past = Array.from(new Set(tasks.map(t => getTaskDate(t)).filter(d => d && d < today))).sort();
+  if (!past.length) return;
+  PEOPLE.forEach(person => {
+    past.forEach(date => {
+      if (dayComplete(person, null, date)) {
+        if (creditPastDay(streaks[person], date, { freezable: false, person })) awardTiers("person-overall", { person }, streaks[person].current);
+      }
+      CATEGORY_NAMES.forEach(cat => {
+        if (dayComplete(person, cat, date)) {
+          const s = categoryStreaks[person][cat];
+          if (creditPastDay(s, date, { freezable: true, person, category: cat })) awardTiers("person-category", { person, category: cat }, s.current);
+        }
+      });
+    });
+  });
+  applyComputedStreaks();
+  PEOPLE.forEach(person => {
+    raiseStreakFromHistory(streaks[person], person, null);
+    CATEGORY_NAMES.forEach(cat => raiseStreakFromHistory(categoryStreaks[person][cat], person, cat));
+  });
+  // Whole Family Bonus streaks (the reward counter is left alone: it only counts days seen live).
+  past.forEach(date => {
+    const fam = getFamilyStatus(date);
+    CATEGORY_NAMES.forEach(cat => {
+      if (fam.categories[cat].sweep) {
+        const s = familyStreaks.categories[cat];
+        if (creditPastDay(s, date, { freezable: false })) awardTiers("family-category", { category: cat }, s.current);
+      }
+    });
+    if (fam.overall.sweep) {
+      const s = familyStreaks.overall;
+      if (creditPastDay(s, date, { freezable: false })) awardTiers("family-overall", {}, s.current);
+    }
+  });
+}
+
 function updateStreaks() {
   const today = todayStr();
+  reconcilePastStreaks();
 
   // Bank a Streak Freeze for each newly completed extra chore.
   tasks.forEach(t => {
@@ -1689,6 +1876,7 @@ async function toggleTaskDone(taskId) {
   const task = tasks.find(t => String(t.id) === String(taskId));
   if (!task) return false;
   if (!canEditTask(task)) return false;
+  if (isFutureTask(task)) return false; // locked until its due day (parents too)
   task.done = !task.done;
   lastLocalEditAt = Date.now();
   if (isHubTask(task)) { task.updatedAt = new Date().toISOString(); task.completed = task.done; }
@@ -1711,11 +1899,15 @@ async function toggleTaskDone(taskId) {
 function renderTask(t) {
   const dayLabel = t.repeating ? formatDays(t.days) : "One-time";
   const editable = isParent() ? `style="cursor:pointer" data-edit-id="${t.id}"` : "";
-  const mine = canEditTask(t);
+  const future = isFutureTask(t);
+  const mine = canEditTask(t) && !future;
+  const lockAttrs = future
+    ? 'aria-disabled="true" title="' + esc(opensLabel(t)) + '" style="opacity:0.45; pointer-events:none"'
+    : (mine ? 'aria-disabled="false"' : 'aria-disabled="true" title="Only ' + esc(t.person) + ' or a parent can check this off" style="opacity:0.45; pointer-events:none"');
   return `
     <div class="task">
-      <div class="check ${t.done ? "done" : ""}${mine ? "" : " locked"}" data-id="${t.id}" ${mine ? 'aria-disabled="false"' : 'aria-disabled="true" title="Only ' + esc(t.person) + ' or a parent can check this off" style="opacity:0.45; pointer-events:none"'}>${t.done ? "✓" : ""}</div>
-      <div class="title ${t.done ? "done" : ""}" ${editable}>${t.title}${t.earnsFreeze ? ' <small class="freeze-tag">❄️ Extra</small>' : ""} <small class="${personClass(t.person)}">· ${t.person}</small>${t.dueTime ? ` <small class="t-meta">· ${formatDue(t.dueTime)}</small>` : ""}${dayLabel ? ` <small class="t-meta dim">· ${dayLabel}</small>` : ""}</div>
+      <div class="check ${t.done && !future ? "done" : ""}${mine ? "" : " locked"}${future ? " future-lock" : ""}" data-id="${t.id}" ${lockAttrs}>${future ? "🔒" : (t.done ? "✓" : "")}</div>
+      <div class="title ${t.done ? "done" : ""}" ${editable}>${t.title}${t.earnsFreeze ? ' <small class="freeze-tag">❄️ Extra</small>' : ""} <small class="${personClass(t.person)}">· ${t.person}</small>${t.dueTime ? ` <small class="t-meta">· ${formatDue(t.dueTime)}</small>` : ""}${dayLabel ? ` <small class="t-meta dim">· ${dayLabel}</small>` : ""}${future ? ` <small class="opens-hint">🔒 ${esc(opensLabel(t))}</small>` : ""}</div>
       ${t.source === "alexa" ? '<div class="alexa">Alexa</div>' : ""}
     </div>
   `;
@@ -1848,7 +2040,7 @@ function renderFamilyBonusCard() {
 function renderCatPill(person, cat) {
   const s = categoryStreaks[person][cat];
   const today = todayStr();
-  const n = liveStreakFor(s, cat, person);
+  const n = displayStreak(s, cat, person);
   const frozen = s.frozenDate === today;
   const doneToday = s.lastDate === today && !frozen;
   const cls = frozen ? "frozen" : doneToday ? "done" : n > 0 ? "active" : "idle";
@@ -1873,7 +2065,7 @@ function streakObjFor(person, category) {
 function trackerInfo(person, category) {
   const s = streakObjFor(person, category);
   const today = todayStr();
-  const live = liveStreakFor(s, category, person);
+  const live = displayStreak(s, category, person);
   const todays = getRequiredTasks(person, category, today);
   const left = todays.filter(t => !t.done).length;
   const frozen = Boolean(category && s.frozenDate === today);
@@ -1883,7 +2075,7 @@ function trackerInfo(person, category) {
   if (frozen) { todayText = "❄️ Frozen today"; todayKind = "frozen"; }
   else if (todays.length > 0 ? left === 0 : doneToday) { todayText = "✅ Done today"; todayKind = "done"; }
   else if (todays.length > 0) { todayText = "Today: " + left + " left"; todayKind = "left"; }
-  else { todayText = "No tasks today"; todayKind = "none"; }
+  else { todayText = "No tasks today · counts ✅"; todayKind = "done"; }
   const broken = s.current > 0 && live === 0;
   return { s, live, best: s.best || 0, left, total: todays.length, frozen, doneToday, never, todayText, todayKind, broken, prog: tierProgress(live) };
 }
@@ -1920,19 +2112,37 @@ function renderTrackerMatrix() {
   return '<div class="card trk-matrix-wrap"><div class="trk-matrix">' + head + rows + "</div></div>";
 }
 
+// v44: order = selected person (person filter, else logged-in user), then Family, then the other individuals.
+function trackerFocusPerson() {
+  if (viewFilter && viewFilter !== "all" && PEOPLE.includes(viewFilter)) return viewFilter;
+  if (currentUser && PEOPLE.includes(currentUser)) return currentUser;
+  return null;
+}
+
+function renderFamilyStreakSection() {
+  return '<div class="section-title"><span class="icon">🌟</span> Family</div>' + renderFamilyBonusCard();
+}
+
 function renderStreakTracker(people, withMatrix) {
-  const list = people.filter(p => PEOPLE.includes(p));
-  return '<div class="section-title"><span class="icon">📈</span> Streak Tracker</div>' +
-    (withMatrix ? renderTrackerMatrix() : "") +
-    list.map(renderTrackerPerson).join("") +
-    '<p class="trk-legend muted-p">Tiers: ' + TIERS.map(t => t.emoji + " " + tierName(t) + " " + t.days + "d").join(" · ") + '. Days with no tasks in a category (weekends, school holidays) don\'t break the streak. "—" = never has tasks in that category.</p>';
+  let html = '<div class="section-title"><span class="icon">📈</span> Streak Tracker</div>';
+  if (withMatrix) {
+    const focus = trackerFocusPerson();
+    if (focus) html += renderTrackerPerson(focus);
+    html += renderFamilyStreakSection();
+    html += PEOPLE.filter(p => p !== focus).map(renderTrackerPerson).join("");
+    html += '<details class="trk-all"><summary>Show everyone side by side</summary>' + renderTrackerMatrix() + '</details>';
+  } else {
+    html += people.filter(p => PEOPLE.includes(p)).map(renderTrackerPerson).join("");
+  }
+  return html +
+    '<p class="trk-legend muted-p">Tiers: ' + TIERS.map(t => t.emoji + " " + tierName(t) + " " + t.days + "d").join(" · ") + '. A day with no tasks in a category (weekends, school holidays) counts as a streak day. "—" = never has tasks in that category.</p>';
 }
 
 function renderStreakSummary() {
   const people = viewFilter === "all" ? PEOPLE : [viewFilter];
   return '<div class="section-title"><span class="icon">🔥</span> Streaks</div>' + renderFamilyBonusCard() + people.map(p => {
     if (!PEOPLE.includes(p)) return "";
-    const live = liveStreakFor(streaks[p], null, p);
+    const live = displayStreak(streaks[p], null, p);
     const bank = isParent() ? '<button class="mini-btn freeze-btn" data-bank-freeze="' + p + '">+❄️ Bank Freeze</button>' : "";
     return '<div class="card streak-card">' +
       '<div class="streak-head"><span class="avatar-chip" aria-hidden="true">' + avatarHtml(p) + '</span><strong class="' + personClass(p) + '">' + p + "</strong>" +
@@ -1987,7 +2197,7 @@ function renderAchievements() {
     '<div class="section-title"><span class="icon">🏅</span> Badges</div>' + personHtml +
     '<div class="section-title">How streaks &amp; achievements work</div>' +
     '<div class="card how-card">' +
-    "<p><strong>🔥 Streaks:</strong> Finish <strong>all</strong> of a person's tasks in a category (🪥 Hygiene, 🎒 School Prep, 📝 Homework, 🧹 Chores) to grow that category's streak. Finishing everything across all categories grows the overall streak. Missing a day resets it.</p>" +
+    "<p><strong>🔥 Streaks:</strong> Finish <strong>all</strong> of a person's tasks in a category (🪥 Hygiene, 🎒 School Prep, 📝 Homework, 🧹 Chores) to grow that category's streak. Finishing everything across all categories grows the overall streak. Missing a day resets it. A day with <strong>no tasks</strong> in a category counts as a streak day (+1), including today; a category a person never has shows —.</p>" +
     "<p><strong>Metal tiers</strong> (for each category and overall): 🥉 Bronze 1 day · 🥈 Silver 3 days · 🥇 Gold 7 days · 💎 Platinum 14 days · 💠 Diamond 30 days · 👑 Legend 60 days.</p>" +
     "<p><strong>🌟 Whole Family Bonus:</strong> When <em>everyone</em> who has tasks finishes all of them (at least 2 people), the family earns a 🏆 Clean Sweep and grows the Family Streak. Each category can be swept too, and the same 🥉🥈🥇💎 tiers apply.</p>" +
     "<p><strong>🎁 Family Reward:</strong> Every Whole Family Clean Sweep day counts toward the Total Sweeps counter. Every 10 sweeps (10 / 10) unlocks a Family Reward - movie night, dinner out, or ice cream!</p>" +
@@ -2113,6 +2323,19 @@ document.getElementById("dateModal").onclick = e => {
     showLogin();
   }
 })();
+
+// Midnight (HST) rollover: unlock tasks that become due today without a reload.
+let lastSeenToday = todayStr();
+function checkDayRollover() {
+  const now = todayStr();
+  if (now === lastSeenToday) return false;
+  lastSeenToday = now;
+  clearEarlyCheckOffs();
+  if (currentUser) { updateStreaks(); render(); }
+  return true;
+}
+setInterval(checkDayRollover, 30000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) checkDayRollover(); });
 
 // Poll for updates every 2 minutes while the app is open
 setInterval(async () => {
