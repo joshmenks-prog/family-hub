@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-15T13:10:28-10:00",
+  "updatedAt": "2026-12-15T15:57:10-10:00",
   "date": "2026-12-15",
   "tasks": [
     {
@@ -1377,8 +1377,8 @@
       "category": "Hygiene",
       "dueDate": "2026-12-14",
       "dueTime": "06:45",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -1390,7 +1390,8 @@
         4,
         5,
         6
-      ]
+      ],
+      "updatedAt": "2026-12-16T01:47:04.248Z"
     },
     {
       "id": "2026-12-14-emma-grab-water-bottle-0650",
@@ -1444,8 +1445,8 @@
       "category": "Hygiene",
       "dueDate": "2026-12-14",
       "dueTime": "20:30",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -1457,7 +1458,8 @@
         4,
         5,
         6
-      ]
+      ],
+      "updatedAt": "2026-12-16T01:31:01.782Z"
     },
     {
       "id": "2026-12-14-emma-shower-2045",
@@ -1467,8 +1469,8 @@
       "category": "Hygiene",
       "dueDate": "2026-12-14",
       "dueTime": "20:45",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -1480,7 +1482,8 @@
         4,
         5,
         6
-      ]
+      ],
+      "updatedAt": "2026-12-16T01:47:04.978Z"
     },
     {
       "id": "2026-12-14-emma-take-pills-anytime",
@@ -1782,8 +1785,8 @@
       "category": "Hygiene",
       "dueDate": "2026-12-15",
       "dueTime": "06:15",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -1793,7 +1796,8 @@
         3,
         4,
         5
-      ]
+      ],
+      "updatedAt": "2026-12-16T01:49:05.920Z"
     },
     {
       "id": "2026-12-15-anne-pack-a-lunch-0630",
@@ -1824,8 +1828,8 @@
       "category": "Hygiene",
       "dueDate": "2026-12-15",
       "dueTime": "06:40",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -1835,7 +1839,8 @@
         3,
         4,
         5
-      ]
+      ],
+      "updatedAt": "2026-12-16T01:49:06.761Z"
     },
     {
       "id": "2026-12-15-anne-grab-coffee-0650",
@@ -2048,8 +2053,8 @@
       "category": "School Prep",
       "dueDate": "2026-12-15",
       "dueTime": "06:30",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -2059,7 +2064,8 @@
         3,
         4,
         5
-      ]
+      ],
+      "updatedAt": "2026-12-16T01:30:31.962Z"
     },
     {
       "id": "2026-12-15-emma-pack-backpack-0635",
@@ -2069,8 +2075,8 @@
       "category": "School Prep",
       "dueDate": "2026-12-15",
       "dueTime": "06:35",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -2080,7 +2086,8 @@
         3,
         4,
         5
-      ]
+      ],
+      "updatedAt": "2026-12-16T01:30:33.420Z"
     },
     {
       "id": "2026-12-15-emma-brush-teeth-0640",
@@ -2090,8 +2097,8 @@
       "category": "Hygiene",
       "dueDate": "2026-12-15",
       "dueTime": "06:40",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -2103,7 +2110,8 @@
         4,
         5,
         6
-      ]
+      ],
+      "updatedAt": "2026-12-16T01:30:42.796Z"
     },
     {
       "id": "2026-12-15-emma-deodorant-on-0645",
@@ -2136,8 +2144,8 @@
       "category": "School Prep",
       "dueDate": "2026-12-15",
       "dueTime": "06:50",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -2147,7 +2155,8 @@
         3,
         4,
         5
-      ]
+      ],
+      "updatedAt": "2026-12-16T01:30:34.082Z"
     },
     {
       "id": "2026-12-15-emma-shoes-on-0655",
@@ -2157,8 +2166,8 @@
       "category": "School Prep",
       "dueDate": "2026-12-15",
       "dueTime": "06:55",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -2168,7 +2177,8 @@
         3,
         4,
         5
-      ]
+      ],
+      "updatedAt": "2026-12-16T01:30:34.665Z"
     },
     {
       "id": "2026-12-15-emma-brush-teeth-2030",
@@ -2178,8 +2188,8 @@
       "category": "Hygiene",
       "dueDate": "2026-12-15",
       "dueTime": "20:30",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -2191,7 +2201,8 @@
         4,
         5,
         6
-      ]
+      ],
+      "updatedAt": "2026-12-16T01:31:02.775Z"
     },
     {
       "id": "2026-12-15-emma-shower-2045",
@@ -2224,8 +2235,8 @@
       "category": "Hygiene",
       "dueDate": "2026-12-15",
       "dueTime": null,
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -2237,7 +2248,8 @@
         4,
         5,
         6
-      ]
+      ],
+      "updatedAt": "2026-12-16T01:30:50.510Z"
     },
     {
       "id": "2026-12-15-josh-shower-0615",
@@ -2247,8 +2259,8 @@
       "category": "Hygiene",
       "dueDate": "2026-12-15",
       "dueTime": "06:15",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -2258,7 +2270,8 @@
         3,
         4,
         5
-      ]
+      ],
+      "updatedAt": "2026-12-16T01:29:14.764Z"
     },
     {
       "id": "2026-12-15-josh-pack-a-lunch-0630",
@@ -2268,8 +2281,8 @@
       "category": "School Prep",
       "dueDate": "2026-12-15",
       "dueTime": "06:30",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -2279,7 +2292,8 @@
         3,
         4,
         5
-      ]
+      ],
+      "updatedAt": "2026-12-16T01:29:57.600Z"
     },
     {
       "id": "2026-12-15-josh-take-vitamins-0640",
@@ -2289,8 +2303,8 @@
       "category": "Hygiene",
       "dueDate": "2026-12-15",
       "dueTime": "06:40",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -2300,7 +2314,8 @@
         3,
         4,
         5
-      ]
+      ],
+      "updatedAt": "2026-12-16T01:29:13.893Z"
     },
     {
       "id": "2026-12-15-josh-grab-coffee-0650",
@@ -2310,8 +2325,8 @@
       "category": "School Prep",
       "dueDate": "2026-12-15",
       "dueTime": "06:50",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -2321,7 +2336,8 @@
         3,
         4,
         5
-      ]
+      ],
+      "updatedAt": "2026-12-16T01:29:58.367Z"
     },
     {
       "id": "2026-12-15-sarah-make-lunch-0630",
