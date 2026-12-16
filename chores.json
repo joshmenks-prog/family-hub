@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-15T15:57:10-10:00",
+  "updatedAt": "2026-12-15T18:01:29-10:00",
   "date": "2026-12-15",
   "tasks": [
     {
@@ -934,8 +934,8 @@
       "dueDate": "2026-12-15",
       "dueTime": "15:30",
       "alexaTime": "3:30 PM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -3831,6 +3831,14 @@
       "category": "Chores",
       "dueDate": "2026-12-14",
       "detectedAt": "2026-12-15T07:06:24-10:00"
+    },
+    {
+      "title": "Empty dish washer",
+      "person": "Emma",
+      "assignee": "Emma",
+      "category": "Chores",
+      "dueDate": "2026-12-15",
+      "detectedAt": "2026-12-15T18:01:29-10:00"
     }
   ]
 }
