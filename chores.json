@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-15T18:01:29-10:00",
+  "updatedAt": "2026-12-15T19:54:44-10:00",
   "date": "2026-12-15",
   "tasks": [
     {
@@ -947,8 +947,8 @@
       "dueDate": "2026-12-15",
       "dueTime": "15:30",
       "alexaTime": "3:30 PM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -986,8 +986,8 @@
       "dueDate": "2026-12-15",
       "dueTime": "16:00",
       "alexaTime": "3:30 PM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -999,8 +999,8 @@
       "dueDate": "2026-12-15",
       "dueTime": "18:00",
       "alexaTime": "6:00 PM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -1012,8 +1012,8 @@
       "dueDate": "2026-12-15",
       "dueTime": "18:00",
       "alexaTime": "6:00 PM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -1025,8 +1025,8 @@
       "dueDate": "2026-12-15",
       "dueTime": "18:00",
       "alexaTime": "6:00 PM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -2506,8 +2506,8 @@
       "category": "Hygiene",
       "dueDate": "2026-12-15",
       "dueTime": "20:45",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -2519,7 +2519,8 @@
         4,
         5,
         6
-      ]
+      ],
+      "updatedAt": "2026-12-16T05:48:40.993Z"
     },
     {
       "id": "2026-12-16-anne-shower-0615",
@@ -3839,6 +3840,46 @@
       "category": "Chores",
       "dueDate": "2026-12-15",
       "detectedAt": "2026-12-15T18:01:29-10:00"
+    },
+    {
+      "title": "Wipe counters",
+      "person": "Sarah",
+      "assignee": "Sarah",
+      "category": "Chores",
+      "dueDate": "2026-12-15",
+      "detectedAt": "2026-12-15T19:54:44-10:00"
+    },
+    {
+      "title": "Do homework",
+      "person": "Sarah",
+      "assignee": "Sarah",
+      "category": "Homework",
+      "dueDate": "2026-12-15",
+      "detectedAt": "2026-12-15T19:54:44-10:00"
+    },
+    {
+      "title": "Set table",
+      "person": "Ben",
+      "assignee": "Ben",
+      "category": "Chores",
+      "dueDate": "2026-12-15",
+      "detectedAt": "2026-12-15T19:54:44-10:00"
+    },
+    {
+      "title": "Load dish washer",
+      "person": "Sarah",
+      "assignee": "Sarah",
+      "category": "Chores",
+      "dueDate": "2026-12-15",
+      "detectedAt": "2026-12-15T19:54:44-10:00"
+    },
+    {
+      "title": "Hand washing",
+      "person": "Ben",
+      "assignee": "Ben",
+      "category": "Chores",
+      "dueDate": "2026-12-15",
+      "detectedAt": "2026-12-15T19:54:44-10:00"
     }
   ]
 }
