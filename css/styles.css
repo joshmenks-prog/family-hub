@@ -768,3 +768,9 @@ body:not([data-theme="daylight"]) .tier-platinum { box-shadow: 0 0 14px rgba(126
 /* ===== v44: streaks tab order ===== */
 .trk-all { margin: 0.6rem 1rem 0; }
 .trk-all summary { cursor: pointer; color: var(--accent); font-weight: 700; padding: 0.6rem 0; min-height: 44px; box-sizing: border-box; }
+
+/* v48: past-day streak freezes */
+.past-freeze-row { display:flex; justify-content:space-between; align-items:center; gap:0.5rem; padding:0.35rem 0; flex-wrap:wrap; }
+.past-freeze-row button[disabled] { opacity:0.45; }
+.datebar-nav { min-width:2.4rem; }
+.datebar-row { flex-wrap:wrap; }

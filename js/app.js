@@ -20,7 +20,7 @@ const PEOPLE = ["Ben", "Sarah", "Emma", "Josh", "Anne"];
 const CATEGORY_NAMES = categories.map(c => c.name);
 // Hygiene is non-negotiable: it can NEVER use or be bridged by a Streak Freeze.
 const FREEZE_CATEGORIES = ["School Prep", "Homework", "Chores"];
-const APP_VERSION = "v47";
+const APP_VERSION = "v48";
 const TIERS = [
   { days: 1, tier: "bronze", emoji: "🥉", label: "1-Day Bronze" },
   { days: 3, tier: "silver", emoji: "🥈", label: "3-Day Silver" },
@@ -802,7 +802,12 @@ function normLedger(l) {
   if (!Number.isInteger(legacy) || legacy < -1000 || legacy > 1000) legacy = 0;
   return { legacy, grants: cleanIds(l.grants), uses: cleanIds(l.uses) };
 }
-function ledgerBank(l) { return Math.max(0, l.legacy + l.grants.length - l.uses.length); }
+function ledgerBank(l) {
+  const refunds = l.grants.filter(g => g.indexOf("refund|") === 0).length;
+  const spent = Math.max(0, l.uses.length - refunds);
+  const plainGrants = l.grants.length - refunds;
+  return Math.max(0, l.legacy + plainGrants - spent);
+}
 function mergeLedger(a, b) {
   a = normLedger(a); b = normLedger(b);
   return { legacy: Math.max(a.legacy, b.legacy), grants: cleanIds(a.grants.concat(b.grants)).sort(), uses: cleanIds(a.uses.concat(b.uses)).sort() };
@@ -846,7 +851,7 @@ function missedDayAfter(person, category, lastDate) {
   while (d < today && guard++ < 60) {
     if (dateHasTaskData(d)) {
       const list = getRequiredTasks(person, category, d);
-      if (list.length > 0 && !list.every(t => t.done)) return d;
+      if (list.length > 0 && !list.every(t => t.done) && !(category && isPastFrozen(person, category, d))) return d;
     }
     d = addDaysStr(d, 1);
   }
@@ -1123,6 +1128,82 @@ function clearEarlyCheckOffs() {
 
 clearEarlyCheckOffs(); // stored state from an older version may hold an early check-off
 
+
+// ===== v48: past-day streak freezes =====
+// A freeze used on a past day D for person+category is the ledger use "past|person|category|D|n".
+// Undo adds the grant "refund|past|person|category|D|n". Both are union-merged and kept by older clients,
+// so a freeze is never double-spent and an undo reaches every device. The day is frozen while uses > refunds.
+const PAST_VIEW_DAYS = 14;
+function pastPrefix(person, category, date) { return "past|" + person + "|" + category + "|" + date + "|"; }
+function pastFreezeState(person, category, date) {
+  const l = freezeLedger[person] || { grants: [], uses: [] };
+  const pre = pastPrefix(person, category, date);
+  const uses = l.uses.filter(u => u.indexOf(pre) === 0).length;
+  const refunds = l.grants.filter(g => g.indexOf("refund|" + pre) === 0).length;
+  return { uses, refunds, active: uses > refunds };
+}
+function isPastFrozen(person, category, date) {
+  if (!person || !category || !freezeLedger[person]) return false;
+  return pastFreezeState(person, category, date).active;
+}
+function canFreezePastDay(person, category, date) {
+  if (!FREEZE_CATEGORIES.includes(category) || !PEOPLE.includes(person)) return false;
+  if (!(date < todayStr())) return false;
+  if (isPastFrozen(person, category, date)) return false;
+  const list = getRequiredTasks(person, category, date);
+  return list.length > 0 && !list.every(t => t.done);
+}
+function usePastFreeze(person, category, date) {
+  if (!currentUser || !(isParent() || currentUser === person)) return false;
+  if (!canFreezePastDay(person, category, date)) return false;
+  if ((streakFreezes[person] || 0) < 1) return false;
+  const st = pastFreezeState(person, category, date);
+  addFreezeUse(person, pastPrefix(person, category, date) + (st.uses + 1));
+  refreshFreezeBanks();
+  updateStreaks();
+  save();
+  render();
+  showToast("🧊 Freeze used on " + person + "'s " + category + " for " + shortDayLabel(date) + ".", "freeze");
+  return true;
+}
+function undoPastFreeze(person, category, date) {
+  if (!currentUser || !(isParent() || currentUser === person)) return false;
+  const st = pastFreezeState(person, category, date);
+  if (!st.active) return false;
+  addFreezeGrant(person, "refund|" + pastPrefix(person, category, date) + st.uses);
+  refreshFreezeBanks();
+  save();
+  render();
+  showToast("↩️ Freeze refunded to " + person + ".", "freeze");
+  return true;
+}
+function pastFreezeBarHtml(date) {
+  const people = PEOPLE.filter(p => viewFilter === "all" || viewFilter === p);
+  let rows = "";
+  people.forEach(person => {
+    FREEZE_CATEGORIES.forEach(cat => {
+      const allowed = currentUser && (isParent() || currentUser === person);
+      if (!allowed) return;
+      const frozen = isPastFrozen(person, cat, date);
+      const key = esc(person + "|" + cat + "|" + date);
+      if (frozen) {
+        rows += '<div class="past-freeze-row"><span><span class="' + personClass(person) + '">' + esc(person) + '</span> · ' + getIcon(cat) + ' ' + esc(cat) + ' <span class="frozen-tag">🧊 Frozen</span></span>' +
+          '<button type="button" class="mini-btn" data-undo-past-freeze="' + key + '">↩️ Undo freeze</button></div>';
+      } else if (canFreezePastDay(person, cat, date)) {
+        const none = (streakFreezes[person] || 0) < 1;
+        rows += '<div class="past-freeze-row"><span><span class="' + personClass(person) + '">' + esc(person) + '</span> · ' + getIcon(cat) + ' ' + esc(cat) + ' · not finished</span>' +
+          '<button type="button" class="mini-btn freeze-btn" data-past-freeze="' + key + '"' + (none ? " disabled" : "") + '>🧊 Use freeze' + (none ? " (none left)" : " (❄️ " + streakFreezes[person] + ")") + '</button></div>';
+      }
+    });
+  });
+  if (!rows) return "";
+  return '<div class="card past-freeze-card"><div class="section-title"><span class="icon">🧊</span> Streak freezes for this day</div>' + rows + '</div>';
+}
+function pastNoteHtml() {
+  return '<div class="preview-note">🕘 <strong>Past day</strong> — unfinished tasks can still be checked off, or kept with a streak freeze (🧊).</div>';
+}
+function earliestPastDate() { return addDaysStr(todayStr(), -PAST_VIEW_DAYS); }
+
 // ===== v42: view other days (read-only preview built from forecast.json) =====
 // Preview rows are NEVER added to tasks[], so they cannot be checked off and cannot touch streaks.
 let viewDate = null;      // null = today
@@ -1141,16 +1222,18 @@ function daysBetween(a, b) { return Math.round((parseYmd(b) - parseYmd(a)) / 864
 // The day being viewed; falls back to today (and resets) if the saved day is now in the past.
 function viewingDate() {
   const t = todayStr();
-  if (viewDate && viewDate <= t) viewDate = null;
+  if (viewDate && viewDate === t) viewDate = null;
+  if (viewDate && viewDate < earliestPastDate()) viewDate = null;
   return viewDate || t;
 }
 function isFutureView() { return viewingDate() > todayStr(); }
+function isPastView() { return viewingDate() < todayStr(); }
 function forecastEnd() {
   const t = tomorrowStr();
   return forecast && forecast.to && forecast.to > t ? forecast.to : t;
 }
 function setViewDate(d) {
-  viewDate = (!d || d <= todayStr()) ? null : d;
+  viewDate = (!d || d === todayStr()) ? null : d;
   calMonth = null;
   closeDateModal();
   render();
@@ -1213,20 +1296,25 @@ function renderDateBar() {
   if (!bar) return;
   const today = todayStr();
   const vd = viewingDate();
+  const nav = (act, label, dis) => '<button type="button" class="datebar-btn datebar-nav" data-act="' + act + '"' + (dis ? " disabled" : "") + ' aria-label="' + label + '">' + (act === "prev-day" ? "◀" : "▶") + '</button>';
+  const prevDis = vd <= earliestPastDate();
+  const nextDis = vd >= forecastEnd();
   let html;
   if (vd === today) {
     html = '<div class="datebar-row"><div class="datebar-label"><span class="datebar-kicker">Today</span><span class="datebar-day">' + esc(longDayLabel(today)) + '</span></div>' +
-      '<button type="button" class="datebar-btn" data-act="pick">📅 Change day</button></div>';
+      nav("prev-day", "Previous day", prevDis) +
+      '<button type="button" class="datebar-btn" data-act="pick">📅 Change day</button>' + nav("next-day", "Next day", nextDis) + '</div>';
   } else {
     const n = daysBetween(today, vd);
-    const rel = n === 1 ? "Tomorrow" : "In " + n + " days";
+    const rel = n < 0 ? (n === -1 ? "Yesterday" : (-n) + " days ago") : n === 1 ? "Tomorrow" : "In " + n + " days";
     html = '<div class="datebar-row viewing"><div class="datebar-label"><span class="datebar-kicker">Viewing · ' + rel + '</span><span class="datebar-day">' + esc(longDayLabel(vd)) + '</span></div>' +
+      nav("prev-day", "Previous day", prevDis) +
       '<button type="button" class="datebar-btn today-btn" data-act="today">↩ Today</button>' +
-      '<button type="button" class="datebar-btn" data-act="pick">📅 Change day</button></div>';
+      '<button type="button" class="datebar-btn" data-act="pick">📅 Change day</button>' + nav("next-day", "Next day", nextDis) + '</div>';
   }
   bar.innerHTML = html;
   bar.style.display = "block";
-  if (floatingAdd) floatingAdd.style.display = (isParent() && !isFutureView()) ? "block" : "none";
+  if (floatingAdd) floatingAdd.style.display = (isParent() && !isFutureView() && !isPastView()) ? "block" : "none";
 }
 
 function openDateModal() {
@@ -1244,7 +1332,7 @@ function shiftCalMonth(n) {
   const y = +calMonth.slice(0, 4), mo = +calMonth.slice(5, 7) - 1 + n;
   const d = new Date(y, mo, 1, 12);
   const next = d.getFullYear() + "-" + pad2(d.getMonth() + 1);
-  if (next < todayStr().slice(0, 7) || next > forecastEnd().slice(0, 7)) return; // stay within today..forecast end
+  if (next < earliestPastDate().slice(0, 7) || next > forecastEnd().slice(0, 7)) return; // stay within past window..forecast end
   calMonth = next;
   renderDateModal();
 }
@@ -1258,12 +1346,12 @@ function renderDateModal() {
   const y = +calMonth.slice(0, 4), m = +calMonth.slice(5, 7) - 1;
   const startDow = new Date(y, m, 1, 12).getDay();
   const dim = new Date(y, m + 1, 0, 12).getDate();
-  const minMonth = today.slice(0, 7), maxMonth = end.slice(0, 7);
+  const minMonth = earliestPastDate().slice(0, 7), maxMonth = end.slice(0, 7);
   let cells = "";
   for (let i = 0; i < startDow; i++) cells += '<span class="cal-blank"></span>';
   for (let d = 1; d <= dim; d++) {
     const ds = y + "-" + pad2(m + 1) + "-" + pad2(d);
-    const off = ds < today || ds > end;
+    const off = ds < earliestPastDate() || ds > end;
     const cls = "cal-day" + (ds === today ? " is-today" : "") + (ds === sel ? " is-selected" : "") + (off ? " is-off" : "");
     cells += '<button type="button" class="' + cls + '" data-date="' + ds + '"' + (off ? " disabled" : "") + ' aria-label="' + esc(longDayLabel(ds)) + '">' + d + '</button>';
   }
@@ -1281,11 +1369,40 @@ function renderDateModal() {
     '</div>' +
     '<div class="cal-dow"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>' +
     '<div class="cal-grid">' + cells + '</div>' +
-    '<p class="modal-note small" style="margin:0.7rem 0;">Future days are a read-only preview' + (forecast && forecast.to ? " through " + esc(shortDayLabel(forecast.to)) : "") + '.</p>' +
+    '<p class="modal-note small" style="margin:0.7rem 0;">Past days (up to ' + PAST_VIEW_DAYS + ' days back) can be checked off or frozen. Future days are a read-only preview' + (forecast && forecast.to ? " through " + esc(shortDayLabel(forecast.to)) : "") + '.</p>' +
     '<div class="btn-row"><button type="button" class="btn btn-cancel" data-act="close-date">Close</button></div>';
 }
 
+function renderPastDayView(date) {
+  if (currentTab === "overview") {
+    content.innerHTML = pastNoteHtml() + pastFreezeBarHtml(date) + categories.map(cat => {
+      const d = viewDayTasks(date, cat.name);
+      const list = d.live;
+      const done = list.filter(t => t.done).length;
+      return '<div class="card overview-card" data-tab="' + cat.tab + '"><div class="section-title"><span class="icon">' + cat.icon + '</span> ' + cat.name + '</div><div>' + done + ' / ' + list.length + ' done</div></div>';
+    }).join("");
+    document.querySelectorAll(".overview-card").forEach(card => { card.style.cursor = "pointer"; card.onclick = () => switchToTab(card.dataset.tab); });
+    bindChecks();
+    return;
+  }
+  const cat = currentTab === "school" ? "School Prep" : currentTab.charAt(0).toUpperCase() + currentTab.slice(1);
+  const list = sortByDueTime(viewDayTasks(date, cat).live);
+  content.innerHTML =
+    '<div class="section-title"><span class="icon">' + getIcon(cat) + '</span> ' + cat + '</div>' +
+    pastNoteHtml() + pastFreezeBarHtml(date) +
+    '<div class="card">' + (list.length ? list.map(t => renderTask(t)).join("") : "<p class='muted-p'>No " + esc(cat) + " tasks on this day.</p>") + '</div>';
+  bindChecks();
+}
+
+function bindChecks() {
+  document.querySelectorAll(".check").forEach(el => {
+    if (el.style.pointerEvents === "none" || el.getAttribute("aria-disabled") === "true") return;
+    el.onclick = () => toggleTaskDone(el.dataset.id);
+  });
+}
+
 function renderDayView(date) {
+  if (date < todayStr()) { renderPastDayView(date); return; }
   const cats = categories;
   if (currentTab === "overview") {
     content.innerHTML = previewNoteHtml() + cats.map(cat => {
@@ -1852,6 +1969,12 @@ function dayOutcome(person, category, date) {
       return "empty";
     }
     if (list.every(t => t.done)) return "done";
+    if (date !== today && category && isPastFrozen(person, category, date)) return "frozen";
+    // overall: a missed past day is kept if every unfinished task that day is in a category frozen for that day
+    if (date !== today && !category) {
+      const open = list.filter(t => !t.done);
+      if (open.length && open.every(t => isPastFrozen(person, t.category, date))) return "frozen";
+    }
     return date === today ? "pending" : "missed";
   }
   if (scheduledOn(person, category, date) === false) return "empty";
@@ -1866,6 +1989,7 @@ function computeStreak(person, category) {
   for (let i = 0; i < 90; i++) {
     const o = dayOutcome(person, category, d);
     if (o === "done" || o === "empty") { n++; if (!end) end = d; }
+    else if (o === "frozen") { /* kept by a past-day freeze: no break, no +1 */ }
     else if (o === "pending") { /* today still open */ }
     else if (o === "missed") { broken = n === 0; break; }
     else break; // unknown / before start
@@ -2659,12 +2783,23 @@ userSelect.onchange = () => {
   render();
 };
 
+document.getElementById("content")?.addEventListener("click", e => {
+  const b = e.target && e.target.closest ? e.target.closest("[data-past-freeze],[data-undo-past-freeze]") : null;
+  if (!b || b.disabled) return;
+  const undo = Boolean(b.dataset.undoPastFreeze);
+  const parts = (undo ? b.dataset.undoPastFreeze : b.dataset.pastFreeze).split("|");
+  if (undo) undoPastFreeze(parts[0], parts[1], parts[2]);
+  else usePastFreeze(parts[0], parts[1], parts[2]);
+});
+
 // v42: date bar + date picker wiring (event delegation; touch friendly)
 document.getElementById("dateBar").onclick = e => {
   const b = e.target && e.target.closest ? e.target.closest("[data-act]") : null;
   if (!b) return;
   if (b.dataset.act === "pick") openDateModal();
   else if (b.dataset.act === "today") setViewDate(null);
+  else if (b.dataset.act === "prev-day") { const d = addDaysStr(viewingDate(), -1); if (d >= earliestPastDate()) setViewDate(d); }
+  else if (b.dataset.act === "next-day") { const d = addDaysStr(viewingDate(), 1); if (d <= forecastEnd()) setViewDate(d); }
 };
 document.getElementById("dateModal").onclick = e => {
   if (e.target === document.getElementById("dateModal")) { closeDateModal(); return; }
