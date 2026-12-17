@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-16T15:53:59-10:00",
+  "updatedAt": "2026-12-16T19:55:47-10:00",
   "date": "2026-12-16",
   "tasks": [
     {
@@ -1103,8 +1103,8 @@
       "dueDate": "2026-12-16",
       "dueTime": "15:30",
       "alexaTime": "3:30 PM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -1116,8 +1116,8 @@
       "dueDate": "2026-12-16",
       "dueTime": "15:30",
       "alexaTime": "3:30 PM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -1142,8 +1142,8 @@
       "dueDate": "2026-12-16",
       "dueTime": "18:00",
       "alexaTime": "6:00 PM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -4014,6 +4014,30 @@
       "category": "Chores",
       "dueDate": "2026-12-15",
       "detectedAt": "2026-12-16T15:53:59-10:00"
+    },
+    {
+      "title": "Empty dish washer",
+      "person": "Sarah",
+      "assignee": "Sarah",
+      "category": "Chores",
+      "dueDate": "2026-12-16",
+      "detectedAt": "2026-12-16T19:55:47-10:00"
+    },
+    {
+      "title": "Wipe counters",
+      "person": "Emma",
+      "assignee": "Emma",
+      "category": "Chores",
+      "dueDate": "2026-12-16",
+      "detectedAt": "2026-12-16T19:55:47-10:00"
+    },
+    {
+      "title": "Set table",
+      "person": "Sarah",
+      "assignee": "Sarah",
+      "category": "Chores",
+      "dueDate": "2026-12-16",
+      "detectedAt": "2026-12-16T19:55:47-10:00"
     }
   ]
 }
