@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-16T19:55:47-10:00",
+  "updatedAt": "2026-12-16T21:00:54-10:00",
   "date": "2026-12-16",
   "tasks": [
     {
@@ -1051,8 +1051,8 @@
       "dueDate": "2026-12-16",
       "dueTime": "16:00",
       "alexaTime": "3:30 PM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -2594,8 +2594,8 @@
       "category": "Hygiene",
       "dueDate": "2026-12-16",
       "dueTime": "20:30",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -2607,7 +2607,8 @@
         4,
         5,
         6
-      ]
+      ],
+      "updatedAt": "2026-12-17T06:42:07.484Z"
     },
     {
       "id": "2026-12-16-sarah-shower-2045",
@@ -2617,8 +2618,8 @@
       "category": "Hygiene",
       "dueDate": "2026-12-16",
       "dueTime": "20:45",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -2630,7 +2631,8 @@
         4,
         5,
         6
-      ]
+      ],
+      "updatedAt": "2026-12-17T06:42:08.043Z"
     },
     {
       "id": "2026-12-17-anne-shower-0615",
@@ -4038,6 +4040,14 @@
       "category": "Chores",
       "dueDate": "2026-12-16",
       "detectedAt": "2026-12-16T19:55:47-10:00"
+    },
+    {
+      "title": "Do homework",
+      "person": "Sarah",
+      "assignee": "Sarah",
+      "category": "Homework",
+      "dueDate": "2026-12-16",
+      "detectedAt": "2026-12-16T21:00:54-10:00"
     }
   ]
 }
