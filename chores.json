@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-16T07:02:12-10:00",
+  "updatedAt": "2026-12-16T15:53:59-10:00",
   "date": "2026-12-16",
   "tasks": [
     {
@@ -960,8 +960,8 @@
       "dueDate": "2026-12-15",
       "dueTime": "16:00",
       "alexaTime": "3:30 PM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -973,8 +973,8 @@
       "dueDate": "2026-12-15",
       "dueTime": "15:30",
       "alexaTime": "3:30 PM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -3998,6 +3998,22 @@
       "category": "Homework",
       "dueDate": "2026-12-15",
       "detectedAt": "2026-12-16T07:02:12-10:00"
+    },
+    {
+      "title": "Do homework",
+      "person": "Emma",
+      "assignee": "Emma",
+      "category": "Homework",
+      "dueDate": "2026-12-15",
+      "detectedAt": "2026-12-16T15:53:59-10:00"
+    },
+    {
+      "title": "Recycling",
+      "person": "Emma",
+      "assignee": "Emma",
+      "category": "Chores",
+      "dueDate": "2026-12-15",
+      "detectedAt": "2026-12-16T15:53:59-10:00"
     }
   ]
 }
