@@ -800,3 +800,9 @@ body:not([data-theme="daylight"]) .tier-platinum { box-shadow: 0 0 14px rgba(126
   .datebar-actions .datebar-btn:not(.datebar-nav) { flex: 0 0 auto; }
   .datebar-actions .datebar-nav { min-width: 2.6rem; flex: 0 0 auto; }
 }
+
+/* ===== v51: whole streak-tracker sections (label + cell) and card headers are tap targets ===== */
+.trk-item.jump-area, .trk-mcell.jump-area { border-radius: 12px; }
+.trk-item.jump-area .trk-cat::after, .streak-head.jump-area strong::after, .trk-mname.jump-area strong::after { content: " ›"; opacity: 0.55; font-weight: 700; }
+.section-title.jump-area { display: inline-flex; align-items: center; gap: 0.3rem; }
+.jump-area .jump-area { box-shadow: none; }

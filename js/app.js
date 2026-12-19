@@ -20,7 +20,7 @@ const PEOPLE = ["Ben", "Sarah", "Emma", "Josh", "Anne"];
 const CATEGORY_NAMES = categories.map(c => c.name);
 // Hygiene is non-negotiable: it can NEVER use or be bridged by a Streak Freeze.
 const FREEZE_CATEGORIES = ["School Prep", "Homework", "Chores"];
-const APP_VERSION = "v50";
+const APP_VERSION = "v51";
 const TIERS = [
   { days: 1, tier: "bronze", emoji: "🥉", label: "1-Day Bronze" },
   { days: 3, tier: "silver", emoji: "🥈", label: "3-Day Silver" },
@@ -1302,22 +1302,27 @@ function previewNoteHtml() {
 // section for that person, keeping the selected day, so a streak freeze can be applied there.
 // Viewing only: permissions are unchanged (kids still can't check off or freeze another person's tasks).
 const JUMP_TAB_FOR = { "Hygiene": "hygiene", "School Prep": "school", "Homework": "homework", "Chores": "chores" };
-function jumpAttrs(person, category) {
-  const label = (person === "Family" ? "Family" : person + "'s") + " " + (category || "Overall");
-  return ' data-jump-person="' + esc(person) + '" data-jump-cat="' + esc(category || "") + '" role="button" tabindex="0"' +
+function jumpAttrs(person, category, tab) {
+  const label = tab === "streaks" ? ((person === "Family" ? "Family" : person + "'s") + " streaks") : (person === "Family" ? "Family" : person + "'s") + " " + (category || "Overall");
+  return ' data-jump-person="' + esc(person) + '" data-jump-cat="' + esc(category || "") + '"' + (tab ? ' data-jump-tab="' + esc(tab) + '"' : "") + ' role="button" tabindex="0"' +
     ' aria-label="Open ' + esc(label) + '" title="Open ' + esc(label) + '"';
 }
 let jumpHighlight = null; // { person, category, date } of the last jump, highlighted once on the destination
-function jumpToPersonCategory(person, category) {
+// v51: the Streaks and Achievements tabs are summaries that always show today's streaks (they ignore the
+// date bar's selected day), so a jump from there opens TODAY's section. Jumps made while a past/future day
+// is actually on screen (Overview or a category tab) keep that day, so a freeze can be applied there.
+function jumpGoesToToday() { return currentTab === "streaks" || currentTab === "achievements"; }
+function jumpToPersonCategory(person, category, tab) {
   if (!currentUser) return false;
   const isFamily = person === "Family" || person === "all";
   if (!isFamily && !PEOPLE.includes(person)) return false;
   if (category && !CATEGORY_NAMES.includes(category)) category = "";
+  if (jumpGoesToToday()) viewDate = null;
   viewFilter = isFamily ? "all" : person;
   if (userSelect) userSelect.value = viewFilter;
   jumpHighlight = { person: isFamily ? "Family" : person, category: category || "", date: viewingDate() };
   try { localStorage.setItem("familyHubViewFilter", viewFilter); } catch (e) {}
-  switchToTab(category ? JUMP_TAB_FOR[category] : "overview");
+  switchToTab(tab === "streaks" ? "streaks" : (category ? JUMP_TAB_FOR[category] : "overview"));
   try { window.scrollTo(0, 0); } catch (e) {}
   return true;
 }
@@ -2596,7 +2601,7 @@ function renderFamilyBonusCard() {
   if (o.sweep) msg = "🏆 Family Clean Sweep! Everyone finished everything today!";
   else if (o.people < 2) msg = "A sweep needs at least 2 people with tasks today.";
   else msg = (o.people - o.donePeople) + " of " + o.people + " people still have tasks to finish.";
-  return '<div class="card family-bonus' + (o.sweep ? " sweep" : "") + '">' +
+  return '<div class="card family-bonus jump-area' + (o.sweep ? " sweep" : "") + '"' + jumpAttrs("Family", "") + '>' +
     '<div class="fb-title"><span class="icon">🌟</span> Whole Family Bonus</div>' +
     '<div class="fb-count"><b>' + o.done + " / " + o.total + "</b> family tasks done today</div>" +
     '<div class="progress"><div class="progress-bar fb-bar" style="width:' + pct + '%"></div></div>' +
@@ -2670,15 +2675,15 @@ function renderTrackerCell(person, col, compact) {
 }
 
 function renderTrackerPerson(person) {
-  return '<div class="card trk-person"><div class="streak-head"><span class="avatar-chip" aria-hidden="true">' + avatarHtml(person) + '</span><strong class="' + personClass(person) + '">' + esc(person) + "</strong>" +
+  return '<div class="card trk-person"><div class="streak-head jump-area"' + jumpAttrs(person, "") + '><span class="avatar-chip" aria-hidden="true">' + avatarHtml(person) + '</span><strong class="' + personClass(person) + '">' + esc(person) + "</strong>" +
     '<span class="freeze-pill' + (streakFreezes[person] > 0 ? " has" : "") + '" title="Banked Streak Freezes">❄️ ' + (streakFreezes[person] || 0) + "</span></div>" +
-    '<div class="trk-grid">' + TRACK_COLS.map(col => '<div class="trk-item"><div class="trk-cat">' + col.icon + " " + esc(col.name) + "</div>" + renderTrackerCell(person, col) + "</div>").join("") + "</div></div>";
+    '<div class="trk-grid">' + TRACK_COLS.map(col => '<div class="trk-item jump-area"' + jumpAttrs(person, col.key || "") + '><div class="trk-cat">' + col.icon + " " + esc(col.name) + "</div>" + renderTrackerCell(person, col) + "</div>").join("") + "</div></div>";
 }
 
 function renderTrackerMatrix() {
   const head = '<div class="trk-mrow trk-mhead"><div class="trk-mname"></div>' + TRACK_COLS.map(c => '<div class="trk-mcell-h">' + c.icon + "<span>" + esc(c.name) + "</span></div>").join("") + "</div>";
-  const rows = PEOPLE.map(p => '<div class="trk-mrow"><div class="trk-mname"><span class="avatar-chip" aria-hidden="true">' + avatarHtml(p) + '</span><strong class="' + personClass(p) + '">' + esc(p) + "</strong></div>" +
-    TRACK_COLS.map(col => '<div class="trk-mcell">' + renderTrackerCell(p, col, true) + "</div>").join("") + "</div>").join("");
+  const rows = PEOPLE.map(p => '<div class="trk-mrow"><div class="trk-mname jump-area"' + jumpAttrs(p, "") + '><span class="avatar-chip" aria-hidden="true">' + avatarHtml(p) + '</span><strong class="' + personClass(p) + '">' + esc(p) + "</strong></div>" +
+    TRACK_COLS.map(col => '<div class="trk-mcell jump-area"' + jumpAttrs(p, col.key || "") + '>' + renderTrackerCell(p, col, true) + "</div>").join("") + "</div>").join("");
   return '<div class="card trk-matrix-wrap"><div class="trk-matrix">' + head + rows + "</div></div>";
 }
 
@@ -2690,7 +2695,7 @@ function trackerFocusPerson() {
 }
 
 function renderFamilyStreakSection() {
-  return '<div class="section-title"><span class="icon">🌟</span> Family</div>' + renderFamilyBonusCard();
+  return '<div class="section-title jump-area"' + jumpAttrs("Family", "") + '><span class="icon">🌟</span> Family</div>' + renderFamilyBonusCard();
 }
 
 function renderStreakTracker(people, withMatrix) {
@@ -2715,7 +2720,7 @@ function renderStreakSummary() {
     const live = displayStreak(streaks[p], null, p);
     const bank = isParent() ? '<button class="mini-btn freeze-btn" data-bank-freeze="' + p + '">+❄️ Bank Freeze</button>' : "";
     return '<div class="card streak-card">' +
-      '<div class="streak-head"><span class="avatar-chip" aria-hidden="true">' + avatarHtml(p) + '</span><strong class="' + personClass(p) + '">' + p + "</strong>" +
+      '<div class="streak-head jump-area"' + jumpAttrs(p, "") + '><span class="avatar-chip" aria-hidden="true">' + avatarHtml(p) + '</span><strong class="' + personClass(p) + '">' + p + "</strong>" +
       '<span class="flame-pill jump-area"' + jumpAttrs(p, "") + '>🔥 ' + live + "<small> best " + streaks[p].best + "</small></span>" +
       '<span class="freeze-pill' + (streakFreezes[p] > 0 ? " has" : "") + '" title="Banked Streak Freezes">❄️ ' + streakFreezes[p] + "</span>" + bank + "</div>" +
       '<div class="cat-pills">' + CATEGORY_NAMES.map(c => renderCatPill(p, c)).join("") + "</div></div>";
@@ -2725,12 +2730,14 @@ function renderStreakSummary() {
 function tierBadgeHtml(a) {
   const t = tierForDays(a.days);
   const fam = a.scope.indexOf("family") === 0;
+  // v51: a badge opens the section it was earned in (today)
+  const badgeJump = jumpAttrs(fam ? "Family" : (PEOPLE.includes(a.person) ? a.person : "Family"), a.scope.indexOf("category") >= 0 ? (a.category || "") : "");
   let sub;
   if (a.scope === "person-category") sub = getIcon(a.category) + " " + a.category;
   else if (a.scope === "person-overall") sub = "🔥 All tasks";
   else if (a.scope === "family-category") sub = "🌟 " + getIcon(a.category) + " " + a.category + " sweep";
   else sub = "🏆 Whole family sweep";
-  return '<div class="tier-badge tier-' + t.tier + (fam ? " family-badge" : "") + '"><span class="tb-emoji">' + t.emoji + '</span><span class="tb-text"><b>' + t.label + "</b><small>" + sub + "</small></span></div>";
+  return '<div class="tier-badge jump-area tier-' + t.tier + (fam ? " family-badge" : "") + '"' + badgeJump + '><span class="tb-emoji">' + t.emoji + '</span><span class="tb-text"><b>' + t.label + "</b><small>" + sub + "</small></span></div>";
 }
 
 function byDaysDesc(a, b) {
@@ -2746,7 +2753,7 @@ function renderAchievements() {
   const famCats = famAch.filter(a => a.scope === "family-category").sort(byDaysDesc);
   const famHtml = famAch.length ? famOverall.concat(famCats).map(tierBadgeHtml).join("") : "<p class='muted-p'>No family sweeps yet. When everyone finishes every task in a day, you all earn a Family Clean Sweep!</p>";
   const pct = o.total ? Math.round((o.done / o.total) * 100) : 0;
-  const famCard = '<div class="card family-bonus' + (o.sweep ? " sweep" : "") + '">' +
+  const famCard = '<div class="card family-bonus jump-area' + (o.sweep ? " sweep" : "") + '"' + jumpAttrs("Family", "") + '>' +
     '<div class="fb-count"><b>' + o.done + " / " + o.total + "</b> family tasks done today" + (o.sweep ? " 🏆" : "") + "</div>" +
     '<div class="progress"><div class="progress-bar fb-bar" style="width:' + pct + '%"></div></div>' + familyRewardHtml() +
     '<div class="fb-msg">' + (o.sweep ? "Clean Sweep unlocked today!" : o.people < 2 ? "Needs at least 2 people with tasks today." : (o.people - o.donePeople) + " more to finish for today's sweep.") + "</div>" +
@@ -2759,7 +2766,7 @@ function renderAchievements() {
     const overall = mine.filter(a => a.scope === "person-overall").sort(byDaysDesc);
     const cats = mine.filter(a => a.scope === "person-category").sort(byDaysDesc);
     const body = mine.length ? '<div class="badge-grid">' + overall.concat(cats).map(tierBadgeHtml).join("") + "</div>" : "<p class='muted-p'>No badges yet - finish a category today for a 🥉 Bronze!</p>";
-    return '<div class="card"><div class="streak-head"><span class="avatar-chip" aria-hidden="true">' + avatarHtml(p) + '</span><strong class="' + personClass(p) + '">' + p + '</strong><span class="freeze-pill' + (streakFreezes[p] > 0 ? " has" : "") + '">❄️ ' + streakFreezes[p] + "</span></div>" + body + "</div>";
+    return '<div class="card"><div class="streak-head jump-area"' + jumpAttrs(p, "") + '><span class="avatar-chip" aria-hidden="true">' + avatarHtml(p) + '</span><strong class="' + personClass(p) + '">' + p + '</strong><span class="freeze-pill' + (streakFreezes[p] > 0 ? " has" : "") + '">❄️ ' + streakFreezes[p] + "</span></div>" + body + "</div>";
   }).join("");
 
   return '<div class="section-title"><span class="icon">🏆</span> Achievements</div>' +
@@ -2795,13 +2802,13 @@ content.addEventListener("click", e => {
 function handleJumpEvent(e) {
   const t = e.target;
   if (!t || !t.closest) return false;
-  if (t.closest("button, a, input, select, summary")) return false;
+  if (t.closest("button, a, input, select, summary, .check, [data-edit-id]")) return false;
   const j = t.closest("[data-jump-person]");
   if (!j) return false;
   if (e.type === "keydown" && e.key !== "Enter" && e.key !== " ") return false;
   if (e.preventDefault) e.preventDefault();
   e.stopPropagation();
-  jumpToPersonCategory(j.dataset.jumpPerson, j.dataset.jumpCat || "");
+  jumpToPersonCategory(j.dataset.jumpPerson, j.dataset.jumpCat || "", j.dataset.jumpTab || "");
   return true;
 }
 content.addEventListener("click", handleJumpEvent);
