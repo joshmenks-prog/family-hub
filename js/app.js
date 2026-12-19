@@ -20,7 +20,7 @@ const PEOPLE = ["Ben", "Sarah", "Emma", "Josh", "Anne"];
 const CATEGORY_NAMES = categories.map(c => c.name);
 // Hygiene is non-negotiable: it can NEVER use or be bridged by a Streak Freeze.
 const FREEZE_CATEGORIES = ["School Prep", "Homework", "Chores"];
-const APP_VERSION = "v49";
+const APP_VERSION = "v50";
 const TIERS = [
   { days: 1, tier: "bronze", emoji: "🥉", label: "1-Day Bronze" },
   { days: 3, tier: "silver", emoji: "🥈", label: "3-Day Silver" },
@@ -1194,11 +1194,11 @@ function pastFreezeBarHtml(date) {
       const frozen = isPastFrozen(person, cat, date);
       const key = esc(person + "|" + cat + "|" + date);
       if (frozen) {
-        rows += '<div class="past-freeze-row"><span><span class="' + personClass(person) + '">' + esc(person) + '</span> · ' + getIcon(cat) + ' ' + esc(cat) + ' <span class="frozen-tag">🧊 Frozen</span></span>' +
+        rows += '<div class="past-freeze-row" data-freeze-person="' + esc(person) + '" data-freeze-cat="' + esc(cat) + '"><span><span class="' + personClass(person) + '">' + esc(person) + '</span> · ' + getIcon(cat) + ' ' + esc(cat) + ' <span class="frozen-tag">🧊 Frozen</span></span>' +
           '<button type="button" class="mini-btn" data-undo-past-freeze="' + key + '">↩️ Undo freeze</button></div>';
       } else if (canFreezePastDay(person, cat, date)) {
         const none = (streakFreezes[person] || 0) < 1;
-        rows += '<div class="past-freeze-row"><span><span class="' + personClass(person) + '">' + esc(person) + '</span> · ' + getIcon(cat) + ' ' + esc(cat) + ' · not finished</span>' +
+        rows += '<div class="past-freeze-row" data-freeze-person="' + esc(person) + '" data-freeze-cat="' + esc(cat) + '"><span><span class="' + personClass(person) + '">' + esc(person) + '</span> · ' + getIcon(cat) + ' ' + esc(cat) + ' · not finished</span>' +
           '<button type="button" class="mini-btn freeze-btn" data-past-freeze="' + key + '"' + (none ? " disabled" : "") + '>🧊 Use freeze' + (none ? " (none left)" : " (❄️ " + streakFreezes[person] + ")") + '</button></div>';
       }
     });
@@ -1298,26 +1298,69 @@ function previewNoteHtml() {
   return '<div class="preview-note">👀 <strong>Preview</strong> — schedule may change. Tasks can be checked off on the day.</div>';
 }
 
+// ===== v50: tap a person's category (Chores, School Prep, Homework, Hygiene, Overall) anywhere to open that
+// section for that person, keeping the selected day, so a streak freeze can be applied there.
+// Viewing only: permissions are unchanged (kids still can't check off or freeze another person's tasks).
+const JUMP_TAB_FOR = { "Hygiene": "hygiene", "School Prep": "school", "Homework": "homework", "Chores": "chores" };
+function jumpAttrs(person, category) {
+  const label = (person === "Family" ? "Family" : person + "'s") + " " + (category || "Overall");
+  return ' data-jump-person="' + esc(person) + '" data-jump-cat="' + esc(category || "") + '" role="button" tabindex="0"' +
+    ' aria-label="Open ' + esc(label) + '" title="Open ' + esc(label) + '"';
+}
+let jumpHighlight = null; // { person, category, date } of the last jump, highlighted once on the destination
+function jumpToPersonCategory(person, category) {
+  if (!currentUser) return false;
+  const isFamily = person === "Family" || person === "all";
+  if (!isFamily && !PEOPLE.includes(person)) return false;
+  if (category && !CATEGORY_NAMES.includes(category)) category = "";
+  viewFilter = isFamily ? "all" : person;
+  if (userSelect) userSelect.value = viewFilter;
+  jumpHighlight = { person: isFamily ? "Family" : person, category: category || "", date: viewingDate() };
+  try { localStorage.setItem("familyHubViewFilter", viewFilter); } catch (e) {}
+  switchToTab(category ? JUMP_TAB_FOR[category] : "overview");
+  try { window.scrollTo(0, 0); } catch (e) {}
+  return true;
+}
+function applyJumpHighlight() {
+  const j = jumpHighlight;
+  jumpHighlight = null;
+  if (!j || !content || !content.querySelectorAll) return;
+  const tabCat = currentTab === "overview" ? "" : (currentTab === "school" ? "School Prep" : currentTab.charAt(0).toUpperCase() + currentTab.slice(1));
+  if (tabCat !== j.category) return;
+  const rows = Array.from(content.querySelectorAll(".past-freeze-row"));
+  let hit = false;
+  rows.forEach(row => {
+    const rp = row.dataset.freezePerson, rc = row.dataset.freezeCat;
+    if (rp === j.person && (!j.category || rc === j.category)) { row.classList.add("jump-target"); hit = true; }
+  });
+  if (!hit && j.person !== "Family") {
+    const fb = content.querySelector ? content.querySelector('[data-use-freeze="' + j.person + '|' + j.category + '"]') : null;
+    if (fb && fb.classList) fb.classList.add("jump-target");
+  }
+}
+
 function renderDateBar() {
   const bar = document.getElementById("dateBar");
   if (!bar) return;
   const today = todayStr();
   const vd = viewingDate();
   const nav = (act, label, dis) => '<button type="button" class="datebar-btn datebar-nav" data-act="' + act + '"' + (dis ? " disabled" : "") + ' aria-label="' + label + '">' + (act === "prev-day" ? "◀" : "▶") + '</button>';
+  // v50: buttons live in their own group; on narrow phones the group drops below the day label instead of overlapping it.
+  const actions = html => '<div class="datebar-actions">' + html + '</div>';
   const prevDis = vd <= earliestPastDate();
   const nextDis = vd >= forecastEnd();
   let html;
   if (vd === today) {
     html = '<div class="datebar-row"><div class="datebar-label"><span class="datebar-kicker">Today</span><span class="datebar-day">' + esc(longDayLabel(today)) + '</span></div>' +
-      nav("prev-day", "Previous day", prevDis) +
-      '<button type="button" class="datebar-btn" data-act="pick">📅 Change day</button>' + nav("next-day", "Next day", nextDis) + '</div>';
+      actions(nav("prev-day", "Previous day", prevDis) +
+      '<button type="button" class="datebar-btn" data-act="pick">📅 Change day</button>' + nav("next-day", "Next day", nextDis)) + '</div>';
   } else {
     const n = daysBetween(today, vd);
     const rel = n < 0 ? (n === -1 ? "Yesterday" : (-n) + " days ago") : n === 1 ? "Tomorrow" : "In " + n + " days";
     html = '<div class="datebar-row viewing"><div class="datebar-label"><span class="datebar-kicker">Viewing · ' + rel + '</span><span class="datebar-day">' + esc(longDayLabel(vd)) + '</span></div>' +
-      nav("prev-day", "Previous day", prevDis) +
+      actions(nav("prev-day", "Previous day", prevDis) +
       '<button type="button" class="datebar-btn today-btn" data-act="today">↩ Today</button>' +
-      '<button type="button" class="datebar-btn" data-act="pick">📅 Change day</button>' + nav("next-day", "Next day", nextDis) + '</div>';
+      '<button type="button" class="datebar-btn" data-act="pick">📅 Change day</button>' + nav("next-day", "Next day", nextDis)) + '</div>';
   }
   bar.innerHTML = html;
   bar.style.display = "block";
@@ -1386,7 +1429,7 @@ function renderPastDayView(date) {
       const d = viewDayTasks(date, cat.name);
       const list = d.live;
       const done = list.filter(t => t.done).length;
-      return '<div class="card overview-card" data-tab="' + cat.tab + '"><div class="section-title"><span class="icon">' + cat.icon + '</span> ' + cat.name + '</div><div>' + done + ' / ' + list.length + ' done</div></div>';
+      return '<div class="card overview-card jump-area" data-tab="' + cat.tab + '"' + jumpAttrs(viewFilter === "all" ? "Family" : viewFilter, cat.name) + '><div class="section-title"><span class="icon">' + cat.icon + '</span> ' + cat.name + '</div><div>' + done + ' / ' + list.length + ' done</div></div>';
     }).join("");
     document.querySelectorAll(".overview-card").forEach(card => { card.style.cursor = "pointer"; card.onclick = () => switchToTab(card.dataset.tab); });
     bindChecks();
@@ -1399,6 +1442,7 @@ function renderPastDayView(date) {
     pastNoteHtml() + pastFreezeBarHtml(date) +
     '<div class="card">' + (list.length ? list.map(t => renderTask(t)).join("") : "<p class='muted-p'>No " + esc(cat) + " tasks on this day.</p>") + '</div>';
   bindChecks();
+  applyJumpHighlight(); // v50
 }
 
 function bindChecks() {
@@ -1415,7 +1459,7 @@ function renderDayView(date) {
     content.innerHTML = previewNoteHtml() + cats.map(cat => {
       const d = viewDayTasks(date, cat.name);
       const n = d.live.length + d.preview.length;
-      return '<div class="card overview-card" data-tab="' + cat.tab + '"><div class="section-title"><span class="icon">' + cat.icon + '</span> ' + cat.name + '</div><div>' + n + ' task' + (n === 1 ? "" : "s") + ' planned</div></div>';
+      return '<div class="card overview-card jump-area" data-tab="' + cat.tab + '"' + jumpAttrs(viewFilter === "all" ? "Family" : viewFilter, cat.name) + '><div class="section-title"><span class="icon">' + cat.icon + '</span> ' + cat.name + '</div><div>' + n + ' task' + (n === 1 ? "" : "s") + ' planned</div></div>';
     }).join("");
     document.querySelectorAll(".overview-card").forEach(card => {
       card.style.cursor = "pointer";
@@ -2454,7 +2498,7 @@ function render() {
       const done = catTasks.filter(t => t.done).length;
       const pct = catTasks.length ? Math.round((done / catTasks.length) * 100) : 0;
       return `
-        <div class="card overview-card" data-tab="${cat.tab}">
+        <div class="card overview-card jump-area" data-tab="${cat.tab}"${jumpAttrs(viewFilter === "all" ? "Family" : viewFilter, cat.name)}>
           <div class="section-title"><span class="icon">${cat.icon}</span> ${cat.name}</div>
           <div>${done} / ${catTasks.length} done today</div>
           <div class="progress"><div class="progress-bar" style="width:${pct}%"></div></div>
@@ -2532,6 +2576,7 @@ function render() {
       });
     }
   }
+  applyJumpHighlight(); // v50
 }
 
 function renderFamilyBonusCard() {
@@ -2545,7 +2590,7 @@ function renderFamilyBonusCard() {
     const cs = st.categories[c];
     const cls = cs.total === 0 ? "idle" : cs.sweep ? "sweep" : "pending";
     const fc = liveStreak(familyStreaks.categories[c], null, null);
-    return '<span class="sweep-chip ' + cls + '">' + getIcon(c) + " " + (cs.total ? cs.done + "/" + cs.total : "–") + (cs.sweep ? " ✅" : "") + (fc > 0 ? " 🔥" + fc : "") + "</span>";
+    return '<span class="sweep-chip jump-area ' + cls + '"' + jumpAttrs("Family", c) + '>' + getIcon(c) + " " + (cs.total ? cs.done + "/" + cs.total : "–") + (cs.sweep ? " ✅" : "") + (fc > 0 ? " 🔥" + fc : "") + "</span>";
   }).join("");
   let msg;
   if (o.sweep) msg = "🏆 Family Clean Sweep! Everyone finished everything today!";
@@ -2555,7 +2600,7 @@ function renderFamilyBonusCard() {
     '<div class="fb-title"><span class="icon">🌟</span> Whole Family Bonus</div>' +
     '<div class="fb-count"><b>' + o.done + " / " + o.total + "</b> family tasks done today</div>" +
     '<div class="progress"><div class="progress-bar fb-bar" style="width:' + pct + '%"></div></div>' +
-    '<div class="fb-pills"><span class="flame-pill">🔥 Family Streak ' + liveFam + "<small> best " + fs.best + "</small></span></div>" + familyRewardHtml() +
+     '<div class="fb-pills"><span class="flame-pill jump-area"' + jumpAttrs("Family", "") + '>🔥 Family Streak ' + liveFam + "<small> best " + fs.best + "</small></span></div>" + familyRewardHtml() +
     '<div class="fb-msg">' + msg + "</div>" +
     '<div class="sweep-chips">' + chips + "</div>" +
     "</div>";
@@ -2575,7 +2620,7 @@ function renderCatPill(person, cat) {
   if (canUseFreeze(person, cat) && (isParent() || currentUser === person)) {
     extra += '<button class="mini-btn freeze-btn" data-use-freeze="' + person + "|" + cat + '">❄️ Use Freeze</button>';
   }
-  return '<div class="cat-pill ' + cls + '"><div class="cp-top"><span class="cp-icon">' + getIcon(cat) + '</span><span class="cp-name">' + cat + "</span></div>" +
+  return '<div class="cat-pill jump-area ' + cls + '"' + jumpAttrs(person, cat) + '><div class="cp-top"><span class="cp-icon">' + getIcon(cat) + '</span><span class="cp-name">' + cat + "</span></div>" +
     '<div class="cp-n">🔥 ' + n + "<small> best " + s.best + '</small></div><div class="cp-extra">' + extra + "</div></div>";
 }
 
@@ -2610,12 +2655,12 @@ function tierName(t) { return t ? t.tier.charAt(0).toUpperCase() + t.tier.slice(
 function renderTrackerCell(person, col, compact) {
   const info = trackerInfo(person, col.key);
   if (info.never) {
-    return '<div class="trk-cell trk-never" title="' + esc(person) + ' never has ' + esc(col.name) + ' tasks"><div class="trk-dash">—</div><div class="trk-sub">No ' + esc(col.name) + ' tasks</div></div>';
+    return '<div class="trk-cell trk-never jump-area"' + jumpAttrs(person, col.key || "") + '><div class="trk-dash">—</div><div class="trk-sub">No ' + esc(col.name) + ' tasks</div></div>';
   }
   const p = info.prog;
   const tierBadge = p.tier ? '<span class="trk-tier tier-' + p.tier.tier + '">' + p.tier.emoji + " " + tierName(p.tier) + "</span>" : '<span class="trk-tier trk-notier">No tier yet</span>';
-  const cls = "trk-cell" + (info.todayKind === "done" ? " is-done" : info.frozen ? " is-frozen" : info.live > 0 ? " is-active" : "");
-  return '<div class="' + cls + '">' +
+  const cls = "trk-cell jump-area" + (info.todayKind === "done" ? " is-done" : info.frozen ? " is-frozen" : info.live > 0 ? " is-active" : "");
+  return '<div class="' + cls + '"' + jumpAttrs(person, col.key || "") + '>' +
     '<div class="trk-top"><span class="trk-days">🔥 ' + info.live + '<small> day' + (info.live === 1 ? "" : "s") + '</small></span>' + tierBadge + "</div>" +
     '<div class="trk-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + p.pct + '"><div class="trk-fill" style="width:' + p.pct + '%"></div></div>' +
     '<div class="trk-next">' + esc(p.text) + "</div>" +
@@ -2671,7 +2716,7 @@ function renderStreakSummary() {
     const bank = isParent() ? '<button class="mini-btn freeze-btn" data-bank-freeze="' + p + '">+❄️ Bank Freeze</button>' : "";
     return '<div class="card streak-card">' +
       '<div class="streak-head"><span class="avatar-chip" aria-hidden="true">' + avatarHtml(p) + '</span><strong class="' + personClass(p) + '">' + p + "</strong>" +
-      '<span class="flame-pill">🔥 ' + live + "<small> best " + streaks[p].best + "</small></span>" +
+      '<span class="flame-pill jump-area"' + jumpAttrs(p, "") + '>🔥 ' + live + "<small> best " + streaks[p].best + "</small></span>" +
       '<span class="freeze-pill' + (streakFreezes[p] > 0 ? " has" : "") + '" title="Banked Streak Freezes">❄️ ' + streakFreezes[p] + "</span>" + bank + "</div>" +
       '<div class="cat-pills">' + CATEGORY_NAMES.map(c => renderCatPill(p, c)).join("") + "</div></div>";
   }).join("") + renderStreakTracker(people, false);
@@ -2746,6 +2791,21 @@ content.addEventListener("click", e => {
     bankFreeze(bankBtn.dataset.bankFreeze);
   }
 });
+// v50: tap a person's category sub-area to open that section (freeze buttons inside keep their own action)
+function handleJumpEvent(e) {
+  const t = e.target;
+  if (!t || !t.closest) return false;
+  if (t.closest("button, a, input, select, summary")) return false;
+  const j = t.closest("[data-jump-person]");
+  if (!j) return false;
+  if (e.type === "keydown" && e.key !== "Enter" && e.key !== " ") return false;
+  if (e.preventDefault) e.preventDefault();
+  e.stopPropagation();
+  jumpToPersonCategory(j.dataset.jumpPerson, j.dataset.jumpCat || "");
+  return true;
+}
+content.addEventListener("click", handleJumpEvent);
+content.addEventListener("keydown", handleJumpEvent);
 if (floatingAdd) floatingAdd.onclick = () => openAddModal();
 document.getElementById("cancelAdd").onclick = closeAddModal;
 document.getElementById("saveAdd").onclick = saveNewTask;
