@@ -7,8 +7,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Family Hub</title>
-  <link rel="stylesheet" href="css/styles.css?v=48">
-  <link rel="manifest" href="manifest.json?v=48">
+  <link rel="stylesheet" href="css/styles.css?v=49">
+  <link rel="manifest" href="manifest.json?v=49">
   <link rel="apple-touch-icon" href="icons/icon-192.jpg">
   <link rel="icon" href="icons/icon-192.jpg">
 </head>
@@ -129,6 +129,12 @@
       <label for="flespiToken" class="field-label">Flespi Token (live sync)</label>
       <input id="flespiToken" class="field" type="text" placeholder="FlespiToken ..." autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="margin-bottom:0.4rem;">
       <p class="modal-note small" style="margin-bottom:1.2rem;">Stays on this device only. Lets tasks update live without refreshing.</p>
+      <!-- v49: Google Apps Script webhook for near real-time app→Alexa sync (secret stays on this device; never in the repo) -->
+      <label for="gasWebhookUrl" class="field-label">Alexa Apps Script Webhook URL</label>
+      <input id="gasWebhookUrl" class="field" type="text" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <label for="gasWebhookSecret" class="field-label">Alexa Apps Script Secret</label>
+      <input id="gasWebhookSecret" class="field" type="text" placeholder="Apps Script secret" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="margin-bottom:0.4rem;">
+      <p class="modal-note small" style="margin-bottom:1.2rem;">Stays on this device only. Sends check-offs and new kid tasks to Alexa right away. Leave the URL blank to turn it off.</p>
       <div class="btn-row">
         <button id="cancelSettings" class="btn btn-cancel">Cancel</button>
         <button id="saveSettings" class="btn btn-primary">Save</button>
@@ -158,6 +164,6 @@
   <div id="celebrationOverlay" class="celebration" aria-hidden="true"></div>
 
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
-  <script src="js/app.js?v=48"></script>
+  <script src="js/app.js?v=49"></script>
 </body>
 </html>

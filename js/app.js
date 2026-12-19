@@ -20,7 +20,7 @@ const PEOPLE = ["Ben", "Sarah", "Emma", "Josh", "Anne"];
 const CATEGORY_NAMES = categories.map(c => c.name);
 // Hygiene is non-negotiable: it can NEVER use or be bridged by a Streak Freeze.
 const FREEZE_CATEGORIES = ["School Prep", "Homework", "Chores"];
-const APP_VERSION = "v48";
+const APP_VERSION = "v49";
 const TIERS = [
   { days: 1, tier: "bronze", emoji: "🥉", label: "1-Day Bronze" },
   { days: 3, tier: "silver", emoji: "🥈", label: "3-Day Silver" },
@@ -671,6 +671,11 @@ let currentTab = "overview";
 // let webhookUrl = localStorage.getItem("familyHubWebhookUrl") || "";
 // let webhookKey = localStorage.getItem("familyHubWebhookKey") || "";
 let flespiToken = localStorage.getItem("familyHubFlespiToken") || "";
+// v49: Google Apps Script webhook (app→Alexa, near real time). Fresh devices get the default URL; an explicit clear ("") stays cleared.
+const DEFAULT_GAS_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbxUOZjxiGTShm8FK_ZpiMZPdY_lBROH_Xh6c1Z8b1B_7WNy74gwCaZ5BPuFUsKHmPpoqQ/exec";
+const storedGasWebhookUrl = localStorage.getItem("familyHubGasWebhookUrl");
+let gasWebhookUrl = storedGasWebhookUrl === null ? DEFAULT_GAS_WEBHOOK_URL : storedGasWebhookUrl;
+let gasWebhookSecret = localStorage.getItem("familyHubGasWebhookSecret") || ""; // never hardcoded; entered in Settings
 let mqttClient = null;
 const MQTT_URL = "wss://mqtt.flespi.io:443";
 const MQTT_TOPIC = "family/hub/tasks";
@@ -1047,6 +1052,8 @@ function save() {
   // localStorage.setItem("familyHubWebhookUrl", webhookUrl);
   // localStorage.setItem("familyHubWebhookKey", webhookKey);
   localStorage.setItem("familyHubFlespiToken", flespiToken);
+  localStorage.setItem("familyHubGasWebhookUrl", gasWebhookUrl); // v49
+  localStorage.setItem("familyHubGasWebhookSecret", gasWebhookSecret); // v49
 }
 
 function isParent() {
@@ -1655,6 +1662,28 @@ function publishPendingAlexaAction(action, task, completed) {
   } catch (e) {
     console.log("MQTT publish pending failed", e);
     return false;
+  }
+}
+
+// ===== v49: Google Apps Script webhook (app→Alexa) =====
+async function syncChoreToAlexa(action, title, assignee = "") {
+  if (!gasWebhookUrl || !gasWebhookSecret) return;
+  try {
+    const res = await fetch(gasWebhookUrl, {
+      method: "POST",
+      redirect: "follow",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({
+        secret: gasWebhookSecret,
+        action,   // "added" | "completed" | "deleted"
+        title,    // e.g., "Empty dishwasher"
+        assignee  // optional
+      })
+    });
+    const data = await res.json();
+    console.log("Alexa sync result:", data);
+  } catch (err) {
+    console.error("Alexa sync failed:", err);
   }
 }
 
@@ -2301,7 +2330,7 @@ function saveNewTask() {
       rememberFlags(task);
     }
   } else {
-    const viaAlexa = Boolean(KID_NAMES.includes(person) && (mqttIsLive() || flespiToken)); // was: mqttIsLive() || (webhookUrl && webhookKey). DEPRECATED: browser→api2.cursor.sh webhook, main check-off path through v36; kept from v37 to v44 only as a silent fallback when MQTT was offline; replaced by Flespi MQTT sync (v37). Commented out in v45 for reference.
+    const viaAlexa = Boolean(KID_NAMES.includes(person) && (mqttIsLive() || flespiToken || (gasWebhookUrl && gasWebhookSecret))); // v49: Apps Script webhook also counts // was: mqttIsLive() || (webhookUrl && webhookKey). DEPRECATED: browser→api2.cursor.sh webhook, main check-off path through v36; kept from v37 to v44 only as a silent fallback when MQTT was offline; replaced by Flespi MQTT sync (v37). Commented out in v45 for reference.
     const newTask = {
       id: Date.now(),
       title,
@@ -2323,6 +2352,7 @@ function saveNewTask() {
       publishTasksToMqtt();
       publishPendingAlexaAction("add", newTask, false);
     }
+    if (KID_NAMES.includes(person)) syncChoreToAlexa("added", newTask.title, newTask.person || ""); // v49: fire-and-forget Apps Script webhook
     // notifyAlexaNewTask(newTask); // DEPRECATED: browser→api2.cursor.sh webhook, main check-off path through v36; kept from v37 to v44 only as a silent fallback when MQTT was offline; replaced by Flespi MQTT sync (v37). Commented out in v45 for reference.
   }
   save();
@@ -2341,6 +2371,8 @@ function openSettings() {
   // document.getElementById("webhookUrl").value = webhookUrl;
   // document.getElementById("webhookKey").value = webhookKey;
   document.getElementById("flespiToken").value = flespiToken;
+  document.getElementById("gasWebhookUrl").value = gasWebhookUrl; // v49
+  document.getElementById("gasWebhookSecret").value = gasWebhookSecret; // v49
   settingsModal.style.display = "flex";
 }
 
@@ -2354,6 +2386,8 @@ function saveSettings() {
   // webhookUrl = document.getElementById("webhookUrl").value.trim();
   // webhookKey = document.getElementById("webhookKey").value.trim();
   flespiToken = document.getElementById("flespiToken").value.trim();
+  gasWebhookUrl = document.getElementById("gasWebhookUrl").value.trim(); // v49: blank stays blank (disables the webhook)
+  gasWebhookSecret = document.getElementById("gasWebhookSecret").value.trim(); // v49
   save();
   closeSettings();
   connectMqtt();
@@ -2380,6 +2414,7 @@ async function toggleTaskDone(taskId) {
   if (task.source === "alexa") {
     publishTasksToMqtt();
     publishPendingAlexaAction(action, task, task.done);
+    if (task.done === true) syncChoreToAlexa("completed", task.title, task.person || ""); // v49: fire-and-forget; not on uncheck, never for hub-only (returned above)
   }
   // await notifyAlexa(task, task.done); // DEPRECATED: browser→api2.cursor.sh webhook, main check-off path through v36; kept from v37 to v44 only as a silent fallback when MQTT was offline; replaced by Flespi MQTT sync (v37). Commented out in v45 for reference.
   return true;
