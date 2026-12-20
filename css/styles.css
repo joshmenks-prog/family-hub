@@ -806,3 +806,41 @@ body:not([data-theme="daylight"]) .tier-platinum { box-shadow: 0 0 14px rgba(126
 .trk-item.jump-area .trk-cat::after, .streak-head.jump-area strong::after, .trk-mname.jump-area strong::after { content: " ›"; opacity: 0.55; font-weight: 700; }
 .section-title.jump-area { display: inline-flex; align-items: center; gap: 0.3rem; }
 .jump-area .jump-area { box-shadow: none; }
+
+/* ===== v52: DiceBear avatars ===== */
+.avatar-img { display: inline-block; vertical-align: middle; border-radius: 50%; object-fit: cover; flex: none; }
+.avatar-chip { display: inline-flex; align-items: center; }
+.avatar-chip .avatar-img { width: 1.7rem; height: 1.7rem; }
+.login-avatar .avatar-img { width: 4.4rem; height: 4.4rem; }
+.profile-btn .pf-avatar { display: inline-flex; align-items: center; }
+.profile-btn .pf-avatar .avatar-img { width: 1.4rem; height: 1.4rem; }
+.pp-avatar { display: inline-flex; align-items: center; }
+.pp-avatar .avatar-img { width: 3.6rem; height: 3.6rem; }
+.db-mode-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; margin-bottom: 0.8rem; }
+.db-mode {
+  padding: 0.55rem 0.4rem; border-radius: 12px; border: 2px solid var(--border);
+  background: var(--input-bg); color: var(--text); font-weight: 700; font-size: 0.9rem; cursor: pointer;
+}
+.db-mode.selected { border-color: var(--accent); background: var(--accent-soft); }
+.db-unlock-note { font-size: 0.78rem; margin: 0 0 0.4rem; }
+.db-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.7rem; }
+.db-chip {
+  display: inline-flex; align-items: center; gap: 0.2rem;
+  padding: 0.38rem 0.7rem; border-radius: 999px; border: 2px solid var(--border);
+  background: var(--input-bg); color: var(--text); font-size: 0.82rem; font-weight: 700; cursor: pointer;
+}
+.db-chip.selected { border-color: var(--accent); background: var(--accent-soft); }
+.db-random { border-style: dashed; }
+.db-swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.35rem; margin-bottom: 0.7rem; }
+.db-swatch {
+  display: flex; flex-direction: column; align-items: center; gap: 0.15rem; min-width: 0;
+  padding: 0.35rem 0.15rem; border-radius: 10px; border: 2px solid var(--border);
+  background: var(--input-bg); color: var(--text); font-size: 0.68rem; font-weight: 700; cursor: pointer;
+}
+.db-swatch.selected { border-color: var(--accent); background: var(--accent-soft); }
+.db-dot { display: block; width: 24px; height: 24px; border-radius: 50%; border: 1px solid rgba(128,128,128,0.5); }
+.db-sw-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.db-chip.locked, .db-swatch.locked { opacity: 0.5; cursor: not-allowed; }
+.db-lock { font-size: 0.66rem; white-space: nowrap; }
+.db-seed-row { margin-bottom: 0.8rem; }
+.db-seed-row .field { text-align: center; }

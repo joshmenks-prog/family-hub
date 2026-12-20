@@ -7,8 +7,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Family Hub</title>
-  <link rel="stylesheet" href="css/styles.css?v=51">
-  <link rel="manifest" href="manifest.json?v=51">
+  <link rel="stylesheet" href="css/styles.css?v=52">
+  <link rel="manifest" href="manifest.json?v=52">
   <link rel="apple-touch-icon" href="icons/icon-192.jpg">
   <link rel="icon" href="icons/icon-192.jpg">
 </head>
@@ -147,10 +147,20 @@
     <div class="modal-card profile-card">
       <h3>Customize Profile</h3>
       <div class="profile-preview"><span id="profilePreviewAvatar" class="pp-avatar">🙂</span><span id="profilePreviewName" class="pp-name"></span></div>
+      <!-- v52: DiceBear avatar / classic emoji -->
+      <div id="avatarModeToggle" class="db-mode-toggle" role="group" aria-label="Avatar type">
+        <button type="button" class="db-mode" data-avatar-mode="dicebear">🧑 DiceBear Avatar</button>
+        <button type="button" class="db-mode" data-avatar-mode="emoji">🙂 Emoji</button>
+      </div>
+      <div id="dicebearControls" class="db-controls" style="display:none;"></div>
+      <div id="dbSeedRow" class="db-seed-row" style="display:none;"><label class="field-label" for="dbSeedCustom">Or type a character name</label>
+        <input id="dbSeedCustom" class="field" type="text" maxlength="24" autocomplete="off" spellcheck="false"></div>
+      <div id="emojiControls">
       <label class="field-label">Pick your avatar</label>
       <div id="avatarGrid" class="avatar-grid"></div>
       <label class="field-label" for="avatarCustom">Or type any emoji</label>
       <input id="avatarCustom" class="field" type="text" placeholder="😎" maxlength="16" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="text-align:center; font-size:1.3rem;">
+      </div>
       <label class="field-label">Display theme</label>
       <div id="themeGrid" class="theme-grid"></div>
       <div class="btn-row" style="margin-top:1.1rem;">
@@ -164,6 +174,6 @@
   <div id="celebrationOverlay" class="celebration" aria-hidden="true"></div>
 
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
-  <script src="js/app.js?v=51"></script>
+  <script src="js/app.js?v=52"></script>
 </body>
 </html>

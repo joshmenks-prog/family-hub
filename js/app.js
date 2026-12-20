@@ -20,7 +20,7 @@ const PEOPLE = ["Ben", "Sarah", "Emma", "Josh", "Anne"];
 const CATEGORY_NAMES = categories.map(c => c.name);
 // Hygiene is non-negotiable: it can NEVER use or be bridged by a Streak Freeze.
 const FREEZE_CATEGORIES = ["School Prep", "Homework", "Chores"];
-const APP_VERSION = "v51";
+const APP_VERSION = "v52";
 const TIERS = [
   { days: 1, tier: "bronze", emoji: "🥉", label: "1-Day Bronze" },
   { days: 3, tier: "silver", emoji: "🥈", label: "3-Day Silver" },
@@ -104,6 +104,219 @@ let taskFlags = loadJson("familyHubTaskFlags", {});
 let achievements = normalizeAchievements(loadJson("familyHubAchievements", []));
 
 
+// ===== v52: DiceBear 11.x avatars (Joshua's avatar module) =====
+// DiceBear 11 renamed the component options to "<component>Variant" (facialHair -> facialHairVariant,
+// accessories -> accessoriesVariant, micah earrings -> earringsVariant, micah facialHair -> facialHairVariant).
+// The old names are silently ignored by 11.x, so getAvatarUrl sends the Variant names.
+const DICEBEAR_VERSION = "11.x";
+const AVATAR_SEEDS = ['Nova', 'Kai', 'Luna', 'Milo', 'Zoe', 'Rex', 'Sunny', 'Pip', 'Scout'];
+
+const AVATAR_UNLOCKS = {
+  style: [
+    { value: 'avataaars', label: 'Avataaars', minStreak: 0 },
+    { value: 'adventurer', label: 'Adventurer', minStreak: 0 },
+    { value: 'lorelei', label: 'Lorelei', minStreak: 3 },
+    { value: 'micah', label: 'Micah', minStreak: 7 }
+  ],
+  backgroundColor: [
+    { value: 'b1e2ff', label: 'Sky', minStreak: 0 },
+    { value: 'ffdfbf', label: 'Peach', minStreak: 0 },
+    { value: 'd1fae5', label: 'Mint', minStreak: 0 },
+    { value: 'c0aede', label: 'Lavender', minStreak: 0 },
+    { value: '2563eb', label: 'Royal Blue', minStreak: 3 },
+    { value: 'ec4899', label: 'Hot Pink', minStreak: 3 },
+    { value: 'f59e0b', label: 'Amber', minStreak: 7 },
+    { value: '0f172a', label: 'Midnight', minStreak: 14 }
+  ],
+  hairColor: [
+    { value: '2c1b18', label: 'Espresso', minStreak: 0 },
+    { value: '724133', label: 'Brown', minStreak: 0 },
+    { value: 'b58143', label: 'Blonde', minStreak: 0 },
+    { value: 'c93305', label: 'Auburn', minStreak: 3 },
+    { value: '6366f1', label: 'Indigo', minStreak: 7 },
+    { value: 'f43f5e', label: 'Rose', minStreak: 14 }
+  ],
+  extras: {
+    avataaars: {
+      facialHair: [
+        { value: '', label: 'None', minStreak: 0 },
+        { value: 'beardLight', label: 'Light Beard', minStreak: 3 },
+        { value: 'moustacheFancy', label: 'Fancy Stache', minStreak: 7 }
+      ],
+      accessories: [
+        { value: '', label: 'None', minStreak: 0 },
+        { value: 'round', label: 'Round Glasses', minStreak: 3 },
+        { value: 'sunglasses', label: 'Shades', minStreak: 7 }
+      ]
+    },
+    lorelei: {
+      earrings: [
+        { value: '', label: 'None', minStreak: 0 },
+        { value: 'variant01', label: 'Studs', minStreak: 3 },
+        { value: 'variant03', label: 'Hoops', minStreak: 7 }
+      ],
+      hairAccessories: [
+        { value: '', label: 'None', minStreak: 0 },
+        { value: 'flowers', label: 'Flowers', minStreak: 7 }
+      ]
+    },
+    micah: {
+      earrings: [
+        { value: '', label: 'None', minStreak: 0 },
+        { value: 'stud', label: 'Studs', minStreak: 3 },
+        { value: 'hoop', label: 'Hoops', minStreak: 7 }
+      ],
+      facialHair: [
+        { value: '', label: 'None', minStreak: 0 },
+        { value: 'scruff', label: 'Scruff', minStreak: 3 }
+      ]
+    },
+    adventurer: {
+      earrings: [
+        { value: '', label: 'None', minStreak: 0 },
+        { value: 'variant01', label: 'Earrings', minStreak: 7 }
+      ],
+      glasses: [
+        { value: '', label: 'None', minStreak: 0 },
+        { value: 'variant01', label: 'Glasses', minStreak: 3 }
+      ]
+    }
+  }
+};
+const AVATAR_STYLES = AVATAR_UNLOCKS.style.map(s => s.value);
+const AVATAR_EXTRA_LABELS = { facialHair: "Facial hair", accessories: "Accessories", earrings: "Earrings", hairAccessories: "Hair accessories", glasses: "Glasses" };
+// Extras DiceBear draws at random unless told otherwise; always pinned so "None" really means none.
+const AVATAR_STYLE_COMPONENTS = {
+  avataaars: ["facialHair", "accessories"],
+  adventurer: ["earrings", "glasses"],
+  lorelei: ["earrings", "hairAccessories", "glasses", "beard"],
+  micah: ["earrings", "facialHair", "glasses"]
+};
+const AVATAR_SEED_MAX = 24;
+
+function defaultAvatarConfig(name) {
+  return {
+    style: 'avataaars',
+    seed: name || 'Family',
+    backgroundColor: 'b1e2ff',
+    hairColor: '724133',
+    borderRadius: 50,
+    extras: {}
+  };
+}
+
+function cleanSeed(v) {
+  return String(v === null || v === undefined ? "" : v).replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, AVATAR_SEED_MAX);
+}
+
+// Validates shape only (no streak check), so a synced config is never lost before streaks arrive.
+function normAvatarConfig(c, name) {
+  const d = defaultAvatarConfig(name);
+  if (!c || typeof c !== "object" || Array.isArray(c)) return d;
+  const out = {
+    style: AVATAR_STYLES.includes(c.style) ? c.style : d.style,
+    seed: cleanSeed(c.seed) || d.seed,
+    backgroundColor: AVATAR_UNLOCKS.backgroundColor.some(o => o.value === c.backgroundColor) ? c.backgroundColor : d.backgroundColor,
+    hairColor: AVATAR_UNLOCKS.hairColor.some(o => o.value === c.hairColor) ? c.hairColor : d.hairColor,
+    borderRadius: 50,
+    extras: {}
+  };
+  const ex = c.extras && typeof c.extras === "object" ? c.extras : {};
+  const defs = AVATAR_UNLOCKS.extras[out.style] || {};
+  Object.keys(defs).forEach(k => {
+    if (defs[k].some(o => o.value === ex[k] && o.value !== "")) out.extras[k] = ex[k];
+  });
+  return out;
+}
+
+function avatarConfigKey(c) {
+  return c ? JSON.stringify([c.style, c.seed, c.backgroundColor, c.hairColor, c.extras || {}]) : "";
+}
+
+// Unlock metric: the person's best streak (never lowered by a merge) across Overall and every category.
+function avatarUnlockStreak(user) {
+  let best = 0;
+  const take = s => { if (s) best = Math.max(best, Number(s.best) || 0, Number(s.current) || 0); };
+  try {
+    take(streaks && streaks[user]);
+    const cats = categoryStreaks && categoryStreaks[user];
+    if (cats) Object.keys(cats).forEach(c => take(cats[c]));
+  } catch (e) {}
+  return best;
+}
+
+function avatarOptionUnlocked(opt, streak) {
+  return !opt || (Number(opt.minStreak) || 0) <= (Number(streak) || 0);
+}
+
+// Returns a copy of cfg with any option above the person's streak replaced by the default (tamper guard).
+function enforceAvatarUnlocks(cfg, user) {
+  const streak = avatarUnlockStreak(user);
+  const c = normAvatarConfig(cfg, user);
+  const d = defaultAvatarConfig(user);
+  const find = (list, v) => list.find(o => o.value === v);
+  if (!avatarOptionUnlocked(find(AVATAR_UNLOCKS.style, c.style), streak)) c.style = d.style;
+  if (!avatarOptionUnlocked(find(AVATAR_UNLOCKS.backgroundColor, c.backgroundColor), streak)) c.backgroundColor = d.backgroundColor;
+  if (!avatarOptionUnlocked(find(AVATAR_UNLOCKS.hairColor, c.hairColor), streak)) c.hairColor = d.hairColor;
+  const defs = AVATAR_UNLOCKS.extras[c.style] || {};
+  Object.keys(c.extras).forEach(k => {
+    if (!defs[k] || !avatarOptionUnlocked(find(defs[k], c.extras[k]), streak)) delete c.extras[k];
+  });
+  return c;
+}
+
+function getAvatarUrl(cfg) {
+  const c = normAvatarConfig(cfg, (cfg && cfg.seed) || 'Family');
+  const style = c.style;
+  const q = [];
+  const add = (k, v) => q.push(encodeURIComponent(k) + "=" + encodeURIComponent(String(v)));
+  add('seed', c.seed);
+  add('backgroundColor', c.backgroundColor);
+  add('borderRadius', c.borderRadius ?? 50);
+  if (c.hairColor) add('hairColor', c.hairColor);
+  const ex = c.extras || {};
+  (AVATAR_STYLE_COMPONENTS[style] || []).forEach(comp => {
+    add(comp + 'Probability', ex[comp] ? '100' : '0');
+    if (ex[comp]) add(comp + 'Variant', ex[comp]);
+  });
+  return 'https://api.dicebear.com/' + DICEBEAR_VERSION + '/' + style + '/svg?' + q.join('&');
+}
+
+// profile: a person name, a saved pref ({ avatar, avatarMode, dicebear }) or a raw avatar config.
+function getAvatarImgHtml(profile, size = 40) {
+  let name = "", emoji = "🙂", cfg = null, mode = "dicebear";
+  if (typeof profile === "string" && PEOPLE.includes(profile)) {
+    const p = getPref(profile);
+    name = profile; emoji = p.avatar; cfg = p.dicebear; mode = p.avatarMode;
+  } else if (profile && typeof profile === "object" && (profile.dicebear || profile.avatarMode || profile.avatar)) {
+    emoji = cleanAvatar(profile.avatar) || "🙂"; cfg = profile.dicebear; mode = profile.avatarMode === "emoji" ? "emoji" : "dicebear";
+    name = cleanSeed(profile.name || (cfg && cfg.seed));
+  } else {
+    cfg = profile; name = cleanSeed(cfg && cfg.seed);
+  }
+  const px = Math.max(12, Math.min(160, Number(size) || 40));
+  if (mode === "emoji" || !cfg) return '<span class="avatar-emoji" aria-hidden="true">' + esc(emoji) + '</span>';
+  const url = getAvatarUrl(cfg);
+  return '<img class="avatar-img" src="' + esc(url) + '" alt="' + esc((name || "Profile") + " avatar") + '" width="' + px + '" height="' + px +
+    '" loading="lazy" decoding="async" data-fallback="' + esc(emoji) + '" onerror="avatarImgFallback(this)">';
+}
+
+// Offline or DiceBear unreachable: swap the broken image for the person's emoji.
+function avatarImgFallback(img) {
+  if (!img) return;
+  const span = document.createElement("span");
+  span.className = "avatar-emoji avatar-fallback";
+  span.setAttribute("aria-hidden", "true");
+  span.textContent = (img.getAttribute && img.getAttribute("data-fallback")) || "🙂";
+  if (img.replaceWith) img.replaceWith(span);
+  else if (img.parentNode) img.parentNode.replaceChild(span, img);
+}
+
+function usesDicebear(user) {
+  const p = getPref(user);
+  return p.avatarMode === "dicebear" && Boolean(p.dicebear);
+}
+
 // ===== v38: per-user avatars, themes, and Clean Sweep celebrations =====
 const PREFS_KEY = "familyHubUserPrefs";
 const PREFS_TOPIC = "family/hub/prefs";
@@ -152,7 +365,10 @@ function normPref(p, user) {
   return {
     avatar: cleanAvatar(p.avatar) || DEFAULT_AVATARS[user] || "🙂",
     theme: THEME_IDS.includes(p.theme) ? p.theme : DEFAULT_THEME,
-    updatedAt: Number(p.updatedAt) > 0 ? Number(p.updatedAt) : 0
+    updatedAt: Number(p.updatedAt) > 0 ? Number(p.updatedAt) : 0,
+    // v52: "dicebear" only once the person saved a DiceBear avatar; otherwise their classic emoji stays.
+    avatarMode: p.avatarMode === "dicebear" || p.avatarMode === "emoji" ? p.avatarMode : (p.dicebear && typeof p.dicebear === "object" ? "dicebear" : "emoji"),
+    dicebear: p.dicebear && typeof p.dicebear === "object" && !Array.isArray(p.dicebear) ? normAvatarConfig(p.dicebear, user) : null
   };
 }
 
@@ -177,9 +393,9 @@ function getPref(user) {
 }
 
 function avatarHtml(user) {
+  if (usesDicebear(user)) return getAvatarImgHtml(user, 32);
   return esc(getPref(user).avatar);
 }
-
 // Merge prefs received from another device: newest edit per person wins. Returns { changed, outdated }.
 function mergeUserPrefs(incoming) {
   const res = { changed: false, outdated: false };
@@ -264,7 +480,10 @@ function refreshAvatarLabels() {
     });
   }
   const la = document.getElementById("loginAvatar");
-  if (la) la.textContent = getPref(loginSelectedName()).avatar;
+  if (la) {
+    const n = loginSelectedName();
+    if (usesDicebear(n)) la.innerHTML = getAvatarImgHtml(n, 72); else la.textContent = getPref(n).avatar;
+  }
   if (userSelect && userSelect.options) {
     Array.from(userSelect.options).forEach(o => {
       if (PEOPLE.includes(o.value)) o.textContent = getPref(o.value).avatar + " " + o.value;
@@ -272,7 +491,108 @@ function refreshAvatarLabels() {
     });
   }
   const pa = document.getElementById("profileAvatar");
-  if (pa) pa.textContent = currentUser ? getPref(currentUser).avatar : "🙂";
+  if (pa) {
+    if (currentUser && usesDicebear(currentUser)) pa.innerHTML = getAvatarImgHtml(currentUser, 24);
+    else pa.textContent = currentUser ? getPref(currentUser).avatar : "🙂";
+  }
+}
+
+// ----- v52: DiceBear controls in Customize Profile (always edits currentUser's own profile) -----
+function dbChip(attr, value, label, selected, opt, streak, extraClass) {
+  const locked = !avatarOptionUnlocked(opt, streak);
+  return '<button type="button" class="db-chip' + (extraClass ? " " + extraClass : "") + (selected ? " selected" : "") + (locked ? " locked" : "") +
+    '" data-' + attr + '="' + esc(value) + '"' + (locked ? ' disabled aria-disabled="true"' : "") + ' aria-pressed="' + (selected ? "true" : "false") + '">' +
+    label + (locked ? ' <span class="db-lock">🔒 ' + opt.minStreak + 'd</span>' : "") + "</button>";
+}
+
+function dbSwatch(kind, opt, selected, streak) {
+  const locked = !avatarOptionUnlocked(opt, streak);
+  return '<button type="button" class="db-swatch' + (selected ? " selected" : "") + (locked ? " locked" : "") + '" data-db-' + kind + '="' + opt.value + '"' +
+    (locked ? ' disabled aria-disabled="true"' : "") + ' aria-label="' + esc(opt.label + (locked ? ", locked until " + opt.minStreak + " day streak" : "")) + '">' +
+    '<span class="db-dot" style="background:#' + opt.value + '"></span><span class="db-sw-label">' + esc(opt.label) + "</span>" +
+    (locked ? '<span class="db-lock">🔒 ' + opt.minStreak + "d</span>" : "") + "</button>";
+}
+
+function renderDicebearControls() {
+  if (!profileDraft || !currentUser) return;
+  const box = document.getElementById("dicebearControls");
+  const emojiBox = document.getElementById("emojiControls");
+  const mode = profileDraft.avatarMode === "dicebear" ? "dicebear" : "emoji";
+  if (box) box.style.display = mode === "dicebear" ? "" : "none";
+  if (emojiBox) emojiBox.style.display = mode === "emoji" ? "" : "none";
+  const seedRow = document.getElementById("dbSeedRow");
+  if (seedRow) seedRow.style.display = mode === "dicebear" ? "" : "none";
+  document.querySelectorAll("#avatarModeToggle .db-mode").forEach(b => b.classList.toggle("selected", b.dataset.avatarMode === mode));
+  if (!box || mode !== "dicebear") return;
+  const cfg = profileDraft.dicebear || defaultAvatarConfig(currentUser);
+  const streak = avatarUnlockStreak(currentUser);
+  let h = '<p class="db-unlock-note muted-p">Best streak: <b>' + streak + '</b> day' + (streak === 1 ? "" : "s") + '. Options marked 🔒 unlock at that streak.</p>';
+  h += '<label class="field-label">Style</label><div class="db-chips">' +
+    AVATAR_UNLOCKS.style.map(o => dbChip("db-style", o.value, esc(o.label), cfg.style === o.value, o, streak)).join("") + "</div>";
+  const seeds = [currentUser].concat(AVATAR_SEEDS.filter(x => x !== currentUser));
+  h += '<label class="field-label">Character</label><div class="db-chips db-seeds">' +
+    seeds.map(sd => dbChip("db-seed", sd, esc(sd === currentUser ? sd + " (me)" : sd), cfg.seed === sd, null, streak)).join("") +
+    '<button type="button" class="db-chip db-random" data-db-random="1">🎲 Random</button></div>';
+  h += '<label class="field-label">Background</label><div class="db-swatches">' +
+    AVATAR_UNLOCKS.backgroundColor.map(o => dbSwatch("bg", o, cfg.backgroundColor === o.value, streak)).join("") + "</div>";
+  h += '<label class="field-label">Hair color</label><div class="db-swatches">' +
+    AVATAR_UNLOCKS.hairColor.map(o => dbSwatch("hair", o, cfg.hairColor === o.value, streak)).join("") + "</div>";
+  const defs = AVATAR_UNLOCKS.extras[cfg.style] || {};
+  Object.keys(defs).forEach(k => {
+    const cur = cfg.extras[k] || "";
+    h += '<label class="field-label">' + esc(AVATAR_EXTRA_LABELS[k] || k) + '</label><div class="db-chips">' +
+      defs[k].map(o => dbChip("db-extra", k + ":" + o.value, esc(o.label), cur === o.value, o, streak)).join("") + "</div>";
+  });
+  box.innerHTML = h;
+  const seedInput = document.getElementById("dbSeedCustom");
+  if (seedInput && seedInput.value !== cfg.seed && document.activeElement !== seedInput) seedInput.value = cfg.seed;
+}
+
+function setAvatarMode(mode) {
+  if (!profileDraft || (mode !== "dicebear" && mode !== "emoji")) return false;
+  profileDraft.avatarMode = mode;
+  if (mode === "dicebear" && !profileDraft.dicebear) profileDraft.dicebear = defaultAvatarConfig(currentUser);
+  renderDicebearControls();
+  updateProfileSelection();
+  return true;
+}
+
+// Applies one DiceBear change to the draft. Locked or unknown options are rejected. Returns true if applied.
+function chooseDicebear(kind, value) {
+  if (!profileDraft || !currentUser) return false;
+  const cfg = normAvatarConfig(profileDraft.dicebear || defaultAvatarConfig(currentUser), currentUser);
+  const streak = avatarUnlockStreak(currentUser);
+  const allowed = (list, v) => { const o = list.find(x => x.value === v); return Boolean(o) && avatarOptionUnlocked(o, streak); };
+  if (kind === "style") {
+    if (!allowed(AVATAR_UNLOCKS.style, value)) return false;
+    if (cfg.style !== value) { cfg.style = value; cfg.extras = {}; }
+  } else if (kind === "seed") {
+    const sd = cleanSeed(value);
+    if (!sd) return false;
+    cfg.seed = sd;
+  } else if (kind === "random") {
+    cfg.seed = AVATAR_SEEDS[Math.floor(Math.random() * AVATAR_SEEDS.length)];
+  } else if (kind === "bg") {
+    if (!allowed(AVATAR_UNLOCKS.backgroundColor, value)) return false;
+    cfg.backgroundColor = value;
+  } else if (kind === "hair") {
+    if (!allowed(AVATAR_UNLOCKS.hairColor, value)) return false;
+    cfg.hairColor = value;
+  } else if (kind === "extra") {
+    const i = String(value).indexOf(":");
+    if (i < 0) return false;
+    const k = String(value).slice(0, i), v = String(value).slice(i + 1);
+    const defs = AVATAR_UNLOCKS.extras[cfg.style] || {};
+    if (!defs[k] || !allowed(defs[k], v)) return false;
+    if (v) cfg.extras[k] = v; else delete cfg.extras[k];
+  } else {
+    return false;
+  }
+  profileDraft.dicebear = cfg;
+  profileDraft.avatarMode = "dicebear";
+  renderDicebearControls();
+  updateProfileSelection();
+  return true;
 }
 
 function updateProfileSelection() {
@@ -281,13 +601,18 @@ function updateProfileSelection() {
   document.querySelectorAll("#avatarGrid .avatar-opt").forEach(el => el.classList.toggle("selected", el.dataset.avatar === avatar));
   document.querySelectorAll("#themeGrid .theme-card").forEach(el => el.classList.toggle("selected", el.dataset.theme === profileDraft.theme));
   const pa = document.getElementById("profilePreviewAvatar");
-  if (pa) pa.textContent = avatar;
+  if (pa) {
+    if (profileDraft.avatarMode === "dicebear" && profileDraft.dicebear) {
+      pa.innerHTML = getAvatarImgHtml({ avatar, avatarMode: "dicebear", dicebear: profileDraft.dicebear, name: currentUser }, 64);
+    } else pa.textContent = avatar;
+  }
 }
 
 function chooseAvatar(v) {
   const a = cleanAvatar(v);
   if (!profileDraft || !a) return false;
   profileDraft.avatar = a;
+  profileDraft.avatarMode = "emoji"; // v52: picking an emoji switches back to the classic avatar
   updateProfileSelection();
   return true;
 }
@@ -303,7 +628,8 @@ function chooseTheme(id) {
 function openProfile() {
   if (!currentUser || !users[currentUser]) return;
   const p = getPref(currentUser);
-  profileDraft = { avatar: p.avatar, theme: p.theme };
+  profileDraft = { avatar: p.avatar, theme: p.theme, avatarMode: p.avatarMode, dicebear: p.dicebear ? normAvatarConfig(p.dicebear, currentUser) : null };
+  if (profileDraft.avatarMode === "dicebear" && !profileDraft.dicebear) profileDraft.dicebear = defaultAvatarConfig(currentUser);
   document.getElementById("profilePreviewName").textContent = currentUser;
   document.getElementById("avatarGrid").innerHTML = AVATAR_CHOICES.map(a => '<button type="button" class="avatar-opt" data-avatar="' + esc(a) + '" aria-label="Avatar ' + esc(a) + '">' + esc(a) + "</button>").join("");
   document.getElementById("themeGrid").innerHTML = THEMES.map(t => {
@@ -315,6 +641,7 @@ function openProfile() {
   }).join("");
   const custom = document.getElementById("avatarCustom");
   if (custom) custom.value = AVATAR_CHOICES.includes(p.avatar) ? "" : p.avatar;
+  renderDicebearControls(); // v52
   updateProfileSelection();
   document.getElementById("profileModal").style.display = "flex";
 }
@@ -328,8 +655,12 @@ function closeProfile() {
 function saveProfile() {
   if (!profileDraft || !currentUser || !PEOPLE.includes(currentUser)) { closeProfile(); return false; }
   const cur = getPref(currentUser);
-  const next = normPref({ avatar: profileDraft.avatar, theme: profileDraft.theme }, currentUser);
-  if (next.avatar !== cur.avatar || next.theme !== cur.theme) {
+  const mode = profileDraft.avatarMode === "dicebear" ? "dicebear" : "emoji";
+  // v52: locked DiceBear options are dropped on save even if the draft was tampered with.
+  const db = mode === "dicebear" ? enforceAvatarUnlocks(profileDraft.dicebear || defaultAvatarConfig(currentUser), currentUser) : cur.dicebear;
+  const next = normPref({ avatar: profileDraft.avatar, theme: profileDraft.theme, avatarMode: mode, dicebear: db }, currentUser);
+  if (next.avatar !== cur.avatar || next.theme !== cur.theme || next.avatarMode !== cur.avatarMode ||
+      avatarConfigKey(next.dicebear) !== avatarConfigKey(cur.dicebear)) {
     next.updatedAt = Math.max(Date.now(), cur.updatedAt + 1);
     userPrefs[currentUser] = next;
     saveUserPrefs();
@@ -2832,7 +3163,26 @@ document.getElementById("profileModal").addEventListener("click", e => {
     return;
   }
   const th = e.target.closest && e.target.closest(".theme-card");
-  if (th) chooseTheme(th.dataset.theme);
+  if (th) { chooseTheme(th.dataset.theme); return; }
+  // v52: DiceBear controls
+  const t = e.target.closest && e.target.closest("button");
+  if (!t || t.disabled) return;
+  const d = t.dataset;
+  if (d.avatarMode) setAvatarMode(d.avatarMode);
+  else if (d.dbStyle) chooseDicebear("style", d.dbStyle);
+  else if (d.dbSeed) chooseDicebear("seed", d.dbSeed);
+  else if (d.dbRandom) chooseDicebear("random");
+  else if (d.dbBg) chooseDicebear("bg", d.dbBg);
+  else if (d.dbHair) chooseDicebear("hair", d.dbHair);
+  else if (d.dbExtra !== undefined) chooseDicebear("extra", d.dbExtra);
+});
+const dbSeedCustomEl = document.getElementById("dbSeedCustom");
+if (dbSeedCustomEl) dbSeedCustomEl.addEventListener("input", e => {
+  if (profileDraft && cleanSeed(e.target.value)) {
+    chooseDicebear("seed", e.target.value);
+    const box = document.getElementById("dicebearControls");
+    if (box && box.querySelectorAll) box.querySelectorAll("[data-db-seed]").forEach(b => b.classList.toggle("selected", b.dataset.dbSeed === profileDraft.dicebear.seed));
+  }
 });
 document.getElementById("avatarCustom").addEventListener("input", e => {
   if (cleanAvatar(e.target.value)) chooseAvatar(e.target.value);
