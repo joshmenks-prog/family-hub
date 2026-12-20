@@ -1,4 +1,4 @@
-const CACHE_NAME = 'family-hub-v52';
+const CACHE_NAME = 'family-hub-v53';
 const ASSETS = [
   './',
   './index.html',
