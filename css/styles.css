@@ -875,3 +875,12 @@ body:not([data-theme="daylight"]) .tier-platinum { box-shadow: 0 0 14px rgba(126
 .db-frame-opt .avatar-img { width: 34px; height: 34px; }
 .db-frame-opt.selected { border-color: var(--accent); background: var(--accent-soft); }
 .db-frame-opt.locked { opacity: 0.5; cursor: not-allowed; }
+
+/* ===== v54: DiceBear avatar beside the header person picker ===== */
+.user-pick { position: relative; display: inline-flex; align-items: center; }
+.user-pick .select-avatar { position: absolute; left: 0.45rem; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; pointer-events: none; z-index: 1; }
+.user-pick .select-avatar[hidden] { display: none; }
+.user-pick .select-avatar .avatar-img { width: 1.35rem; height: 1.35rem; }
+.user-pick .select-avatar .avatar-frame { padding: 1.5px; }
+.user-pick .select-avatar .avatar-emoji { font-size: 1.1rem; line-height: 1; }
+#userSelect.has-avatar { padding-left: 2.05rem; }

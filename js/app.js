@@ -20,7 +20,7 @@ const PEOPLE = ["Ben", "Sarah", "Emma", "Josh", "Anne"];
 const CATEGORY_NAMES = categories.map(c => c.name);
 // Hygiene is non-negotiable: it can NEVER use or be bridged by a Streak Freeze.
 const FREEZE_CATEGORIES = ["School Prep", "Homework", "Chores"];
-const APP_VERSION = "v53";
+const APP_VERSION = "v54";
 const TIERS = [
   { days: 1, tier: "bronze", emoji: "🥉", label: "1-Day Bronze" },
   { days: 3, tier: "silver", emoji: "🥈", label: "3-Day Silver" },
@@ -783,7 +783,8 @@ function refreshAvatarLabels() {
   const ln = document.getElementById("loginName");
   if (ln && ln.options) {
     Array.from(ln.options).forEach(o => {
-      if (PEOPLE.includes(o.value)) o.textContent = getPref(o.value).avatar + " " + o.value + (users[o.value].role === "parent" ? " (Parent)" : "");
+      // v54: DiceBear users show their picture in the login avatar above, so drop the stale emoji prefix.
+      if (PEOPLE.includes(o.value)) o.textContent = (usesDicebear(o.value) ? "" : getPref(o.value).avatar + " ") + o.value + (users[o.value].role === "parent" ? " (Parent)" : "");
     });
   }
   const la = document.getElementById("loginAvatar");
@@ -793,9 +794,18 @@ function refreshAvatarLabels() {
   }
   if (userSelect && userSelect.options) {
     Array.from(userSelect.options).forEach(o => {
-      if (PEOPLE.includes(o.value)) o.textContent = getPref(o.value).avatar + " " + o.value;
+      // v54: <option> text can't hold an image; DiceBear users get their picture in #userSelectAvatar beside the picker.
+      if (PEOPLE.includes(o.value)) o.textContent = (usesDicebear(o.value) ? "" : getPref(o.value).avatar + " ") + o.value;
       else if (o.value === "all") o.textContent = "👨‍👩‍👧‍👦 All Family";
     });
+  }
+  const sa = document.getElementById("userSelectAvatar");
+  if (sa) {
+    const sel = userSelect ? userSelect.value : "all";
+    const show = PEOPLE.includes(sel) && usesDicebear(sel);
+    sa.hidden = !show;
+    sa.innerHTML = show ? getAvatarImgHtml(sel, 22) : "";
+    if (userSelect && userSelect.classList) userSelect.classList.toggle("has-avatar", show);
   }
   const pa = document.getElementById("profileAvatar");
   if (pa) {
@@ -3553,6 +3563,7 @@ document.querySelectorAll(".tabs button").forEach(btn => {
 
 userSelect.onchange = () => {
   viewFilter = userSelect.value;
+  refreshAvatarLabels(); // v54: update the DiceBear picture beside the picker
   save();
   render();
 };
