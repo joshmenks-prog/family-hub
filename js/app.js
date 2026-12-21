@@ -8,9 +8,9 @@ const categories = [
 const users = {
   Josh: { role: "parent", pin: "2345" },
   Anne: { role: "parent", pin: "2345" },
-  Ben: { role: "kid", pin: "1111" },
-  Sarah: { role: "kid", pin: "2222" },
-  Emma: { role: "kid", pin: "3333" }
+  Ben: { role: "kid", pin: "1919" },
+  Sarah: { role: "kid", pin: "0606" },
+  Emma: { role: "kid", pin: "6767" }
 };
 
 const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -51,7 +51,7 @@ const PEOPLE = ["Ben", "Sarah", "Emma", "Josh", "Anne"];
 const CATEGORY_NAMES = categories.map(c => c.name);
 // Hygiene is non-negotiable: it can NEVER use or be bridged by a Streak Freeze.
 const FREEZE_CATEGORIES = ["School Prep", "Homework", "Chores"];
-const APP_VERSION = "v57";
+const APP_VERSION = "v58";
 const TIERS = [
   { days: 1, tier: "bronze", emoji: "🥉", label: "1-Day Bronze" },
   { days: 3, tier: "silver", emoji: "🥈", label: "3-Day Silver" },
