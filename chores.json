@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-12-20T20:21:47-10:00",
-  "date": "2026-12-20",
+  "updatedAt": "2026-12-21T13:36:37-10:00",
+  "date": "2026-12-21",
   "tasks": [
     {
       "id": 1797810070985,
@@ -44,7 +44,7 @@
       "title": "Fold clothes",
       "category": "Chores",
       "person": "Josh",
-      "done": false,
+      "done": true,
       "source": "app",
       "dueTime": "15:30",
       "days": [
@@ -53,8 +53,138 @@
       "repeating": true,
       "dueDate": "2026-12-20",
       "earnsFreeze": true,
-      "freezeAwarded": false,
-      "completed": false
+      "freezeAwarded": true,
+      "completed": true,
+      "updatedAt": "2026-12-21T06:27:13.402Z"
+    },
+    {
+      "id": 1,
+      "title": "Brush teeth",
+      "category": "Hygiene",
+      "person": "Ben",
+      "done": true,
+      "source": "app",
+      "completed": true
+    },
+    {
+      "id": 2,
+      "title": "Shower",
+      "category": "Hygiene",
+      "person": "Sarah",
+      "done": true,
+      "source": "app",
+      "completed": true
+    },
+    {
+      "id": 3,
+      "title": "Brush teeth",
+      "category": "Hygiene",
+      "person": "Emma",
+      "done": false,
+      "source": "app",
+      "completed": false,
+      "updatedAt": "2026-12-21T23:34:04.349Z"
+    },
+    {
+      "id": 4,
+      "title": "Backpack ready",
+      "category": "School Prep",
+      "person": "Ben",
+      "done": true,
+      "source": "app",
+      "earnsFreeze": false,
+      "dueTime": "15:30",
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "repeating": true,
+      "completed": true
+    },
+    {
+      "id": 5,
+      "title": "Lunch packed",
+      "category": "School Prep",
+      "person": "Sarah",
+      "done": true,
+      "source": "app",
+      "completed": true
+    },
+    {
+      "id": 6,
+      "title": "Leave on time",
+      "category": "School Prep",
+      "person": "Emma",
+      "done": true,
+      "source": "app",
+      "completed": true
+    },
+    {
+      "id": 7,
+      "title": "Math homework",
+      "category": "Homework",
+      "person": "Ben",
+      "done": true,
+      "source": "app",
+      "completed": true
+    },
+    {
+      "id": 8,
+      "title": "English reading",
+      "category": "Homework",
+      "person": "Sarah",
+      "done": true,
+      "source": "app",
+      "completed": true
+    },
+    {
+      "id": 9,
+      "title": "Science worksheet",
+      "category": "Homework",
+      "person": "Emma",
+      "done": true,
+      "source": "app",
+      "completed": true
+    },
+    {
+      "id": 1797107965208,
+      "title": "Shave",
+      "category": "Hygiene",
+      "person": "Josh",
+      "done": true,
+      "source": "app",
+      "dueTime": "07:03",
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "repeating": true,
+      "earnsFreeze": false,
+      "completed": true
+    },
+    {
+      "id": 1797108044233,
+      "title": "Brush teeth",
+      "category": "Hygiene",
+      "person": "Josh",
+      "done": true,
+      "source": "app",
+      "dueTime": "07:00",
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "repeating": true,
+      "completed": true
     },
     {
       "id": "2026-12-12-ben-brush-teeth",
@@ -2072,23 +2202,6 @@
       "source": "alexa"
     },
     {
-      "id": "2026-12-20-ben-do-homework",
-      "title": "Do homework",
-      "person": "Ben",
-      "assignee": "Ben",
-      "category": "Homework",
-      "dueDate": "2026-12-20",
-      "dueTime": "16:00",
-      "alexaTime": "4:00 PM",
-      "done": false,
-      "completed": false,
-      "source": "alexa",
-      "earnsFreeze": false,
-      "days": [],
-      "repeating": true,
-      "updatedAt": "2026-12-21T06:15:22.900Z"
-    },
-    {
       "id": "2026-12-20-sarah-load-dish-washer",
       "title": "Load dish washer",
       "person": "Sarah",
@@ -2128,19 +2241,6 @@
       "source": "alexa"
     },
     {
-      "id": "2026-12-20-sarah-do-homework",
-      "title": "Do homework",
-      "person": "Sarah",
-      "assignee": "Sarah",
-      "category": "Homework",
-      "dueDate": "2026-12-20",
-      "dueTime": "16:00",
-      "alexaTime": "4:00 PM",
-      "done": false,
-      "completed": false,
-      "source": "alexa"
-    },
-    {
       "id": "2026-12-20-emma-empty-dish-washer",
       "title": "Empty dish washer",
       "person": "Emma",
@@ -2175,20 +2275,7 @@
       "dueDate": "2026-12-20",
       "dueTime": "15:30",
       "alexaTime": "3:30 PM",
-      "done": false,
-      "completed": false,
-      "source": "alexa"
-    },
-    {
-      "id": "2026-12-20-emma-do-homework",
-      "title": "Do homework",
-      "person": "Emma",
-      "assignee": "Emma",
-      "category": "Homework",
-      "dueDate": "2026-12-20",
-      "dueTime": "16:00",
-      "alexaTime": "4:00 PM",
-      "done": false,
+      "done": true,
       "completed": false,
       "source": "alexa"
     },
@@ -2738,8 +2825,8 @@
       "category": "Hygiene",
       "dueDate": "2026-12-20",
       "dueTime": "06:40",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -2751,7 +2838,8 @@
         4,
         5,
         6
-      ]
+      ],
+      "updatedAt": "2026-12-21T23:18:47.449Z"
     },
     {
       "id": "2026-12-20-sarah-deodorant-on-0645",
@@ -2761,8 +2849,8 @@
       "category": "Hygiene",
       "dueDate": "2026-12-20",
       "dueTime": "06:45",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -2774,7 +2862,8 @@
         4,
         5,
         6
-      ]
+      ],
+      "updatedAt": "2026-12-21T23:19:13.561Z"
     },
     {
       "id": "2026-12-20-sarah-brush-teeth-2030",
@@ -2784,8 +2873,8 @@
       "category": "Hygiene",
       "dueDate": "2026-12-20",
       "dueTime": "20:30",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -2797,7 +2886,8 @@
         4,
         5,
         6
-      ]
+      ],
+      "updatedAt": "2026-12-21T23:19:33.269Z"
     },
     {
       "id": "2026-12-20-sarah-shower-2045",
@@ -3006,8 +3096,8 @@
       "category": "Hygiene",
       "dueDate": "2026-12-21",
       "dueTime": "06:40",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -3019,7 +3109,8 @@
         4,
         5,
         6
-      ]
+      ],
+      "updatedAt": "2026-12-21T23:34:05.928Z"
     },
     {
       "id": "2026-12-21-emma-deodorant-on-0645",
@@ -3029,8 +3120,8 @@
       "category": "Hygiene",
       "dueDate": "2026-12-21",
       "dueTime": "06:45",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -3042,7 +3133,8 @@
         4,
         5,
         6
-      ]
+      ],
+      "updatedAt": "2026-12-21T23:34:07.691Z"
     },
     {
       "id": "2026-12-21-emma-brush-teeth-2030",
@@ -3052,8 +3144,8 @@
       "category": "Hygiene",
       "dueDate": "2026-12-21",
       "dueTime": "20:30",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -3065,7 +3157,8 @@
         4,
         5,
         6
-      ]
+      ],
+      "updatedAt": "2026-12-21T23:34:00.520Z"
     },
     {
       "id": "2026-12-21-emma-shower-2045",
@@ -3098,8 +3191,8 @@
       "category": "Hygiene",
       "dueDate": "2026-12-21",
       "dueTime": null,
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -3111,7 +3204,8 @@
         4,
         5,
         6
-      ]
+      ],
+      "updatedAt": "2026-12-21T23:33:57.963Z"
     },
     {
       "id": "2026-12-21-josh-shower-0615",
@@ -3205,8 +3299,8 @@
       "category": "Hygiene",
       "dueDate": "2026-12-21",
       "dueTime": "06:40",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -3218,7 +3312,8 @@
         4,
         5,
         6
-      ]
+      ],
+      "updatedAt": "2026-12-21T22:44:43.449Z"
     },
     {
       "id": "2026-12-21-sarah-deodorant-on-0645",
@@ -3228,8 +3323,8 @@
       "category": "Hygiene",
       "dueDate": "2026-12-21",
       "dueTime": "06:45",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -3241,7 +3336,8 @@
         4,
         5,
         6
-      ]
+      ],
+      "updatedAt": "2026-12-21T23:18:49.610Z"
     },
     {
       "id": "2026-12-21-sarah-brush-teeth-2030",
@@ -3264,7 +3360,8 @@
         4,
         5,
         6
-      ]
+      ],
+      "updatedAt": "2026-12-21T23:19:28.666Z"
     },
     {
       "id": "2026-12-21-sarah-shower-2045",
@@ -7048,6 +7145,591 @@
         6
       ],
       "updatedAt": "2026-12-19T09:05:09.678-10:00"
+    },
+    {
+      "id": "2026-12-20-ben-do-homework",
+      "deleted": true,
+      "updatedAt": "2026-12-21T06:28:00.625Z",
+      "source": "alexa",
+      "title": "Do homework",
+      "person": "Ben",
+      "dueDate": "2026-12-20"
+    },
+    {
+      "id": "2026-12-20-sarah-do-homework",
+      "deleted": true,
+      "updatedAt": "2026-12-21T06:28:10.517Z",
+      "source": "alexa",
+      "title": "Do homework",
+      "person": "Sarah",
+      "dueDate": "2026-12-20"
+    },
+    {
+      "id": "2026-12-20-emma-do-homework",
+      "deleted": true,
+      "updatedAt": "2026-12-21T06:28:24.482Z",
+      "source": "alexa",
+      "title": "Do homework",
+      "person": "Emma",
+      "dueDate": "2026-12-20"
+    },
+    {
+      "id": "2026-12-21-ben-load-dish-washer",
+      "title": "Load dish washer",
+      "person": "Ben",
+      "assignee": "Ben",
+      "category": "Chores",
+      "dueDate": "2026-12-21",
+      "dueTime": "18:00",
+      "alexaTime": "6:00 PM",
+      "done": false,
+      "completed": false,
+      "source": "alexa"
+    },
+    {
+      "id": "2026-12-21-ben-trash-bins",
+      "title": "Trash bins",
+      "person": "Ben",
+      "assignee": "Ben",
+      "category": "Chores",
+      "dueDate": "2026-12-21",
+      "dueTime": "15:30",
+      "alexaTime": "3:30 PM",
+      "done": false,
+      "completed": false,
+      "source": "alexa"
+    },
+    {
+      "id": "2026-12-21-ben-set-table",
+      "title": "Set table",
+      "person": "Ben",
+      "assignee": "Ben",
+      "category": "Chores",
+      "dueDate": "2026-12-21",
+      "dueTime": "18:00",
+      "alexaTime": "6:00 PM",
+      "done": false,
+      "completed": false,
+      "source": "alexa"
+    },
+    {
+      "id": "2026-12-21-sarah-empty-dish-washer",
+      "title": "Empty dish washer",
+      "person": "Sarah",
+      "assignee": "Sarah",
+      "category": "Chores",
+      "dueDate": "2026-12-21",
+      "dueTime": "15:30",
+      "alexaTime": "3:30 PM",
+      "done": false,
+      "completed": false,
+      "source": "alexa"
+    },
+    {
+      "id": "2026-12-21-sarah-wipe-counters",
+      "title": "Wipe counters",
+      "person": "Sarah",
+      "assignee": "Sarah",
+      "category": "Chores",
+      "dueDate": "2026-12-21",
+      "dueTime": "15:30",
+      "alexaTime": "3:30 PM",
+      "done": false,
+      "completed": false,
+      "source": "alexa"
+    },
+    {
+      "id": "2026-12-21-emma-hand-washing",
+      "title": "Hand washing",
+      "person": "Emma",
+      "assignee": "Emma",
+      "category": "Chores",
+      "dueDate": "2026-12-21",
+      "dueTime": "18:00",
+      "alexaTime": "6:00 PM",
+      "done": false,
+      "completed": false,
+      "source": "alexa"
+    },
+    {
+      "id": "2026-12-21-emma-recycling",
+      "title": "Recycling",
+      "person": "Emma",
+      "assignee": "Emma",
+      "category": "Chores",
+      "dueDate": "2026-12-21",
+      "dueTime": "15:30",
+      "alexaTime": "3:30 PM",
+      "done": false,
+      "completed": false,
+      "source": "alexa"
+    },
+    {
+      "id": "2026-12-22-josh-shower-0615",
+      "title": "Shower",
+      "person": "Josh",
+      "assignee": "Josh",
+      "category": "Hygiene",
+      "dueDate": "2026-12-22",
+      "dueTime": "06:15",
+      "done": false,
+      "completed": false,
+      "source": "hub",
+      "hubOnly": true,
+      "repeating": true,
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "id": "2026-12-22-josh-pack-a-lunch-0630",
+      "title": "Pack a lunch",
+      "person": "Josh",
+      "assignee": "Josh",
+      "category": "School Prep",
+      "dueDate": "2026-12-22",
+      "dueTime": "06:30",
+      "done": false,
+      "completed": false,
+      "source": "hub",
+      "hubOnly": true,
+      "repeating": true,
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "id": "2026-12-22-josh-take-vitamins-0640",
+      "title": "Take vitamins",
+      "person": "Josh",
+      "assignee": "Josh",
+      "category": "Hygiene",
+      "dueDate": "2026-12-22",
+      "dueTime": "06:40",
+      "done": false,
+      "completed": false,
+      "source": "hub",
+      "hubOnly": true,
+      "repeating": true,
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "id": "2026-12-22-josh-grab-coffee-0650",
+      "title": "Grab coffee",
+      "person": "Josh",
+      "assignee": "Josh",
+      "category": "School Prep",
+      "dueDate": "2026-12-22",
+      "dueTime": "06:50",
+      "done": false,
+      "completed": false,
+      "source": "hub",
+      "hubOnly": true,
+      "repeating": true,
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "id": "2026-12-22-anne-shower-0615",
+      "title": "Shower",
+      "person": "Anne",
+      "assignee": "Anne",
+      "category": "Hygiene",
+      "dueDate": "2026-12-22",
+      "dueTime": "06:15",
+      "done": false,
+      "completed": false,
+      "source": "hub",
+      "hubOnly": true,
+      "repeating": true,
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "id": "2026-12-22-anne-pack-a-lunch-0630",
+      "title": "Pack a lunch",
+      "person": "Anne",
+      "assignee": "Anne",
+      "category": "School Prep",
+      "dueDate": "2026-12-22",
+      "dueTime": "06:30",
+      "done": false,
+      "completed": false,
+      "source": "hub",
+      "hubOnly": true,
+      "repeating": true,
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "id": "2026-12-22-anne-take-vitamins-0640",
+      "title": "Take vitamins",
+      "person": "Anne",
+      "assignee": "Anne",
+      "category": "Hygiene",
+      "dueDate": "2026-12-22",
+      "dueTime": "06:40",
+      "done": false,
+      "completed": false,
+      "source": "hub",
+      "hubOnly": true,
+      "repeating": true,
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "id": "2026-12-22-anne-grab-coffee-0650",
+      "title": "Grab coffee",
+      "person": "Anne",
+      "assignee": "Anne",
+      "category": "School Prep",
+      "dueDate": "2026-12-22",
+      "dueTime": "06:50",
+      "done": false,
+      "completed": false,
+      "source": "hub",
+      "hubOnly": true,
+      "repeating": true,
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "id": "2026-12-22-ben-brush-teeth-0640",
+      "title": "Brush teeth",
+      "person": "Ben",
+      "assignee": "Ben",
+      "category": "Hygiene",
+      "dueDate": "2026-12-22",
+      "dueTime": "06:40",
+      "done": false,
+      "completed": false,
+      "source": "hub",
+      "hubOnly": true,
+      "repeating": true,
+      "days": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "id": "2026-12-22-ben-deodorant-on-0645",
+      "title": "Deodorant on",
+      "person": "Ben",
+      "assignee": "Ben",
+      "category": "Hygiene",
+      "dueDate": "2026-12-22",
+      "dueTime": "06:45",
+      "done": false,
+      "completed": false,
+      "source": "hub",
+      "hubOnly": true,
+      "repeating": true,
+      "days": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "id": "2026-12-22-ben-brush-teeth-2030",
+      "title": "Brush teeth",
+      "person": "Ben",
+      "assignee": "Ben",
+      "category": "Hygiene",
+      "dueDate": "2026-12-22",
+      "dueTime": "20:30",
+      "done": false,
+      "completed": false,
+      "source": "hub",
+      "hubOnly": true,
+      "repeating": true,
+      "days": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "id": "2026-12-22-ben-shower-2045",
+      "title": "Shower",
+      "person": "Ben",
+      "assignee": "Ben",
+      "category": "Hygiene",
+      "dueDate": "2026-12-22",
+      "dueTime": "20:45",
+      "done": false,
+      "completed": false,
+      "source": "hub",
+      "hubOnly": true,
+      "repeating": true,
+      "days": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "id": "2026-12-22-sarah-brush-teeth-0640",
+      "title": "Brush teeth",
+      "person": "Sarah",
+      "assignee": "Sarah",
+      "category": "Hygiene",
+      "dueDate": "2026-12-22",
+      "dueTime": "06:40",
+      "done": false,
+      "completed": false,
+      "source": "hub",
+      "hubOnly": true,
+      "repeating": true,
+      "days": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "id": "2026-12-22-sarah-deodorant-on-0645",
+      "title": "Deodorant on",
+      "person": "Sarah",
+      "assignee": "Sarah",
+      "category": "Hygiene",
+      "dueDate": "2026-12-22",
+      "dueTime": "06:45",
+      "done": false,
+      "completed": false,
+      "source": "hub",
+      "hubOnly": true,
+      "repeating": true,
+      "days": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "id": "2026-12-22-sarah-brush-teeth-2030",
+      "title": "Brush teeth",
+      "person": "Sarah",
+      "assignee": "Sarah",
+      "category": "Hygiene",
+      "dueDate": "2026-12-22",
+      "dueTime": "20:30",
+      "done": false,
+      "completed": false,
+      "source": "hub",
+      "hubOnly": true,
+      "repeating": true,
+      "days": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "id": "2026-12-22-sarah-shower-2045",
+      "title": "Shower",
+      "person": "Sarah",
+      "assignee": "Sarah",
+      "category": "Hygiene",
+      "dueDate": "2026-12-22",
+      "dueTime": "20:45",
+      "done": false,
+      "completed": false,
+      "source": "hub",
+      "hubOnly": true,
+      "repeating": true,
+      "days": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "id": "2026-12-22-emma-brush-teeth-0640",
+      "title": "Brush teeth",
+      "person": "Emma",
+      "assignee": "Emma",
+      "category": "Hygiene",
+      "dueDate": "2026-12-22",
+      "dueTime": "06:40",
+      "done": false,
+      "completed": false,
+      "source": "hub",
+      "hubOnly": true,
+      "repeating": true,
+      "days": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "id": "2026-12-22-emma-deodorant-on-0645",
+      "title": "Deodorant on",
+      "person": "Emma",
+      "assignee": "Emma",
+      "category": "Hygiene",
+      "dueDate": "2026-12-22",
+      "dueTime": "06:45",
+      "done": false,
+      "completed": false,
+      "source": "hub",
+      "hubOnly": true,
+      "repeating": true,
+      "days": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "id": "2026-12-22-emma-brush-teeth-2030",
+      "title": "Brush teeth",
+      "person": "Emma",
+      "assignee": "Emma",
+      "category": "Hygiene",
+      "dueDate": "2026-12-22",
+      "dueTime": "20:30",
+      "done": false,
+      "completed": false,
+      "source": "hub",
+      "hubOnly": true,
+      "repeating": true,
+      "days": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "id": "2026-12-22-emma-shower-2045",
+      "title": "Shower",
+      "person": "Emma",
+      "assignee": "Emma",
+      "category": "Hygiene",
+      "dueDate": "2026-12-22",
+      "dueTime": "20:45",
+      "done": false,
+      "completed": false,
+      "source": "hub",
+      "hubOnly": true,
+      "repeating": true,
+      "days": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "id": "2026-12-22-emma-take-pills-anytime",
+      "title": "Take pills",
+      "person": "Emma",
+      "assignee": "Emma",
+      "category": "Hygiene",
+      "dueDate": "2026-12-22",
+      "dueTime": null,
+      "done": false,
+      "completed": false,
+      "source": "hub",
+      "hubOnly": true,
+      "repeating": true,
+      "days": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
     }
   ],
   "recentCheckOffs": [
