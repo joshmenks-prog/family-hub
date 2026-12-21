@@ -10,7 +10,7 @@ const users = {
   Anne: { role: "parent", pin: "2345" },
   Ben: { role: "kid", pin: "1919" },
   Sarah: { role: "kid", pin: "0606" },
-  Emma: { role: "kid", pin: "6767" }
+  Emma: { role: "kid", pin: "6170" }
 };
 
 const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -51,7 +51,7 @@ const PEOPLE = ["Ben", "Sarah", "Emma", "Josh", "Anne"];
 const CATEGORY_NAMES = categories.map(c => c.name);
 // Hygiene is non-negotiable: it can NEVER use or be bridged by a Streak Freeze.
 const FREEZE_CATEGORIES = ["School Prep", "Homework", "Chores"];
-const APP_VERSION = "v58";
+const APP_VERSION = "v59";
 const TIERS = [
   { days: 1, tier: "bronze", emoji: "🥉", label: "1-Day Bronze" },
   { days: 3, tier: "silver", emoji: "🥈", label: "3-Day Silver" },
@@ -677,8 +677,17 @@ const THEMES = [
   { id: "forest", name: "Forest Mint", preview: { bg: "#081410", surface: "#133129", text: "#eafff3", accent: "#34e39a", accent2: "#a8ffd8" } },
   { id: "lavender", name: "Lavender Dream", preview: { bg: "#110f25", surface: "#25214e", text: "#f3eeff", accent: "#a78bfa", accent2: "#ff8fc7" } },
   { id: "gold", name: "Golden Ember", preview: { bg: "#0e0e0e", surface: "#252321", text: "#fff6e6", accent: "#f5b942", accent2: "#d9774a" } },
-  { id: "daylight", name: "Daylight", preview: { bg: "#f4f6fa", surface: "#ffffff", text: "#12203a", accent: "#0a5fd6", accent2: "#0a9d8f" } }
+  { id: "daylight", name: "Daylight", preview: { bg: "#f4f6fa", surface: "#ffffff", text: "#12203a", accent: "#0a5fd6", accent2: "#0a9d8f" } },
+  // v59: Cotton Candy (pastel pink / sky blue, light) unlocks at a 3-day streak.
+  { id: "cottoncandy", name: "Cotton Candy", minStreak: 3, preview: { bg: "#fdf0f8", surface: "#ffffff", text: "#3a2140", accent: "#c2186b", accent2: "#1d7fc4" } }
 ];
+// v59: a theme with minStreak unlocks once the person's best streak (same measure as DiceBear unlocks) reaches it.
+function themeUnlocked(id, user) {
+  const t = THEMES.find(x => x.id === id);
+  if (!t) return false;
+  if (!t.minStreak) return true;
+  return avatarUnlockStreak(user || currentUser) >= t.minStreak;
+}
 const THEME_IDS = THEMES.map(t => t.id);
 
 function esc(s) {
@@ -981,6 +990,7 @@ function chooseAvatar(v) {
 
 function chooseTheme(id) {
   if (!profileDraft || !THEME_IDS.includes(id)) return false;
+  if (!themeUnlocked(id, currentUser)) return false; // v59: locked streak themes can't be picked
   profileDraft.theme = id;
   applyTheme(id); // live preview; reverted on Cancel
   updateProfileSelection();
@@ -996,10 +1006,11 @@ function openProfile() {
   document.getElementById("avatarGrid").innerHTML = AVATAR_CHOICES.map(a => '<button type="button" class="avatar-opt" data-avatar="' + esc(a) + '" aria-label="Avatar ' + esc(a) + '">' + esc(a) + "</button>").join("");
   document.getElementById("themeGrid").innerHTML = THEMES.map(t => {
     const c = t.preview;
-    return '<button type="button" class="theme-card" data-theme="' + t.id + '"><span class="tc-swatch" style="background:' + c.bg + ';color:' + c.text + '">' +
+    const locked = !themeUnlocked(t.id, currentUser); // v59
+    return '<button type="button" class="theme-card' + (locked ? " locked" : "") + '" data-theme="' + t.id + '"' + (locked ? ' disabled aria-disabled="true"' : "") + '><span class="tc-swatch" style="background:' + c.bg + ';color:' + c.text + '">' +
       '<span class="tc-bar" style="background:linear-gradient(90deg,' + c.accent + "," + c.accent2 + ')"></span>' +
       '<span class="tc-chip" style="background:' + c.accent + '"></span><span class="tc-chip" style="background:' + c.accent2 + '"></span><span class="tc-chip" style="background:' + c.surface + ';border:1px solid ' + c.text + '55"></span>' +
-      '<span class="tc-text">Aa</span></span><span class="tc-name">' + esc(t.name) + "</span></button>";
+      '<span class="tc-text">Aa</span></span><span class="tc-name">' + esc(t.name) + (locked ? ' <span class="theme-lock">🔒 ' + t.minStreak + 'd</span>' : "") + "</span></button>";
   }).join("");
   const custom = document.getElementById("avatarCustom");
   if (custom) custom.value = AVATAR_CHOICES.includes(p.avatar) ? "" : p.avatar;
@@ -1020,6 +1031,7 @@ function saveProfile() {
   const mode = profileDraft.avatarMode === "dicebear" ? "dicebear" : "emoji";
   // v52: locked DiceBear options are dropped on save even if the draft was tampered with.
   const db = mode === "dicebear" ? enforceAvatarUnlocks(profileDraft.dicebear || defaultAvatarConfig(currentUser), currentUser) : cur.dicebear;
+  if (!themeUnlocked(profileDraft.theme, currentUser)) profileDraft.theme = cur.theme; // v59: tamper guard for locked themes
   const next = normPref({ avatar: profileDraft.avatar, theme: profileDraft.theme, avatarMode: mode, dicebear: db }, currentUser);
   if (next.avatar !== cur.avatar || next.theme !== cur.theme || next.avatarMode !== cur.avatarMode ||
       avatarConfigKey(next.dicebear) !== avatarConfigKey(cur.dicebear)) {
@@ -1759,6 +1771,32 @@ function canEditTask(task) {
   return Boolean(currentUser && task && task.person === currentUser);
 }
 
+// ===== v59: kids can add their OWN tasks, and edit/delete only tasks they created themselves =====
+function isKid() {
+  return Boolean(currentUser) && KID_NAMES.includes(currentUser);
+}
+function canModifyTask(task) {
+  if (isParent()) return true;
+  return Boolean(isKid() && task && task.source === "app" && !isHubTask(task) && task.createdBy === currentUser
+    && (task.assignee || task.person) === currentUser);
+}
+function canOpenAddTask() {
+  return isParent() || isKid();
+}
+// Kids' Assignee selector is locked to themselves; parents get the full list back.
+function lockAssigneeForKid() {
+  const sel = document.getElementById("taskPerson");
+  if (!sel) return;
+  if (isKid()) {
+    sel.value = currentUser;
+    sel.disabled = true;
+    Array.from(sel.options || []).forEach(o => { o.hidden = o.disabled = o.value !== currentUser; });
+  } else {
+    sel.disabled = false;
+    Array.from(sel.options || []).forEach(o => { o.hidden = o.disabled = false; });
+  }
+}
+
 // Local (device timezone) dates - NOT UTC - so Hawaii stays on "today" after 2 PM HST.
 function formatLocalDate(d) {
   return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
@@ -2063,7 +2101,7 @@ function renderDateBar() {
   }
   bar.innerHTML = html;
   bar.style.display = "block";
-  if (floatingAdd) floatingAdd.style.display = (isParent() && !isFutureView() && !isPastView()) ? "block" : "none";
+  if (floatingAdd) floatingAdd.style.display = (canOpenAddTask() && !isFutureView() && !isPastView()) ? "block" : "none";
 }
 
 function openDateModal() {
@@ -2189,14 +2227,12 @@ function renderDayView(date) {
     if (el.style.pointerEvents === "none" || el.getAttribute("aria-disabled") === "true") return;
     el.onclick = (e) => { e.stopPropagation(); return toggleTaskDone(el.dataset.id); };
   });
-  if (isParent()) {
-    document.querySelectorAll("[data-edit-id]").forEach(el => {
+  document.querySelectorAll("[data-edit-id]").forEach(el => {
       el.onclick = () => {
         const task = tasks.find(t => String(t.id) === String(el.dataset.editId));
-        if (task && isParent()) openAddModal(task);
+        if (task && canModifyTask(task)) openAddModal(task);
       };
     });
-  }
 }
 
 function formatDayLabel(dateStr) {
@@ -2249,6 +2285,11 @@ function mergeHubTasks(incoming) {
 // They sync device-to-device over family/hub/tasks, but are NEVER queued to pending_alexa or sent to the Apps Script webhook.
 function isAppTask(t) { return Boolean(t && !isHubTask(t) && t.source !== "alexa" && t.source !== "preview" && !t.preview); }
 const APP_SYNC_FIELDS = ["done", "title", "category", "person", "dueTime", "days", "repeating", "earnsFreeze", "dueDate"];
+// v59: createdBy (who added a manual task) is kept whichever copy wins; a known creator is never overwritten.
+function keepCreatedBy(t, other) {
+  if (t && !t.createdBy && other && other.createdBy) t.createdBy = other.createdBy;
+  return t;
+}
 
 // Merge incoming manual tasks with local copies by id: newest updatedAt wins (a stamped copy beats an unstamped one;
 // with no stamps on either side the local copy is kept). Local manual tasks missing from the payload are kept
@@ -2279,6 +2320,7 @@ function mergeAppTasks(incomingApp) {
     } else {
       t = inc;
     }
+    if (mine) keepCreatedBy(keepCreatedBy(t, mine), inc);
     t.source = "app";
     t.completed = Boolean(t.done);
     out.push(t);
@@ -3087,18 +3129,21 @@ function showApp() {
   refreshAvatarLabels();
   userSelect.value = viewFilter;
   if (floatingAdd) {
-    floatingAdd.style.display = isParent() ? "block" : "none";
+    floatingAdd.style.display = canOpenAddTask() ? "block" : "none"; // v59: kids can add their own tasks
   }
   const sb = document.getElementById("settingsBtn");
   if (sb) sb.style.display = isParent() ? "" : "none";
 }
 
 function openAddModal(task = null) {
-  if (!isParent()) return; // kids can never add or edit tasks
+  if (task) {
+    if (!canModifyTask(task)) return; // v59: kids can edit only tasks they created themselves
+  } else if (!canOpenAddTask()) return;
   editingTaskId = task ? task.id : null;
   document.getElementById("taskTitle").value = task ? task.title : "";
   document.getElementById("taskCategory").value = task ? task.category : "Hygiene";
-  document.getElementById("taskPerson").value = task ? task.person : (viewFilter !== "all" ? viewFilter : (currentUser || "Ben"));
+  document.getElementById("taskPerson").value = isKid() ? currentUser : (task ? task.person : (viewFilter !== "all" ? viewFilter : (currentUser || "Ben")));
+  lockAssigneeForKid(); // v59
   document.getElementById("taskDue").value = task && task.dueTime ? task.dueTime : "15:30";
   document.getElementById("taskEarnsFreeze").checked = Boolean(task && task.earnsFreeze);
   document.querySelectorAll("#dayCheckboxes input").forEach(cb => {
@@ -3108,8 +3153,8 @@ function openAddModal(task = null) {
   document.querySelector(`input[name="repeat"][value="${repeatVal}"]`).checked = true;
   document.querySelector("#addModal h3").textContent = task ? "Edit Task" : "Add Task";
   document.getElementById("saveAdd").textContent = task ? "Save" : "Add";
-  const delBtn = document.getElementById("deleteTaskBtn"); // v56: parents-only, edit mode only
-  if (delBtn) delBtn.style.display = (task && isParent()) ? "block" : "none";
+  const delBtn = document.getElementById("deleteTaskBtn"); // v56: edit mode only; v59: parents, or a kid's own self-created task
+  if (delBtn) delBtn.style.display = (task && canModifyTask(task)) ? "block" : "none";
   addModal.style.display = "flex";
 }
 
@@ -3122,11 +3167,11 @@ function closeAddModal() {
 
 // ===== v56: parents-only task deletion, synced with tombstones =====
 function deleteTask(taskId) {
-  if (!isParent()) return false; // kids can never delete tasks
   if (taskId == null || taskId === "") return false;
   const idx = tasks.findIndex(t => String(t.id) === String(taskId));
   if (idx < 0) return false;
   const task = tasks[idx];
+  if (!canModifyTask(task)) return false; // v59: kids can delete only tasks they created themselves
   if (typeof confirm === "function" && !confirm('Delete "' + task.title + '"?')) return false;
   const wasAlexa = task.source === "alexa" && !isHubTask(task);
   const src = isHubTask(task) ? "hub" : (wasAlexa ? "alexa" : "app");
@@ -3142,18 +3187,18 @@ function deleteTask(taskId) {
 }
 
 function deleteEditingTask() {
-  if (!isParent()) return false;
-  if (editingTaskId == null) return false;
+  if (editingTaskId == null) return false; // deleteTask() enforces canModifyTask
   const ok = deleteTask(editingTaskId);
   if (ok) { closeAddModal(); render(); }
   return ok;
 }
 
 function saveNewTask() {
-  if (!isParent()) return; // kids can never add or edit tasks
+  if (!canOpenAddTask()) return;
   const title = document.getElementById("taskTitle").value.trim();
   const category = document.getElementById("taskCategory").value;
-  const person = document.getElementById("taskPerson").value;
+  let person = document.getElementById("taskPerson").value;
+  if (isKid()) person = currentUser; // v59: kids can only assign tasks to themselves
   const dueTime = document.getElementById("taskDue").value;
   const days = Array.from(document.querySelectorAll("#dayCheckboxes input:checked")).map(cb => +cb.value);
   const repeating = document.querySelector('input[name="repeat"]:checked').value === "repeating";
@@ -3165,7 +3210,9 @@ function saveNewTask() {
 
   if (editingTaskId) {
     const task = tasks.find(t => String(t.id) === String(editingTaskId));
+    if (task && !canModifyTask(task)) return; // v59: kids can edit only tasks they created themselves
     if (task) {
+      if (isKid()) { task.assignee = currentUser; person = currentUser; }
       delete taskFlags[taskKey(task)];
       task.earnsFreeze = earnsFreeze;
       task.title = title;
@@ -3180,7 +3227,7 @@ function saveNewTask() {
       publishTasksToMqtt();
     }
   } else {
-    const viaAlexa = Boolean(KID_NAMES.includes(person) && (mqttIsLive() || flespiToken || (gasWebhookUrl && gasWebhookSecret))); // v49: Apps Script webhook also counts // was: mqttIsLive() || (webhookUrl && webhookKey). DEPRECATED: browser→api2.cursor.sh webhook, main check-off path through v36; kept from v37 to v44 only as a silent fallback when MQTT was offline; replaced by Flespi MQTT sync (v37). Commented out in v45 for reference.
+    const viaAlexa = Boolean(!isKid() && KID_NAMES.includes(person) && (mqttIsLive() || flespiToken || (gasWebhookUrl && gasWebhookSecret))); // v49: Apps Script webhook also counts // was: mqttIsLive() || (webhookUrl && webhookKey). DEPRECATED: browser→api2.cursor.sh webhook, main check-off path through v36; kept from v37 to v44 only as a silent fallback when MQTT was offline; replaced by Flespi MQTT sync (v37). Commented out in v45 for reference.
     const newTask = {
       id: Date.now(),
       title,
@@ -3195,6 +3242,8 @@ function saveNewTask() {
       earnsFreeze,
       freezeAwarded: false
     };
+    if (isKid()) { newTask.source = "app"; newTask.assignee = currentUser; } // v59: kid-added tasks stay manual (never Alexa)
+    if (newTask.source === "app") newTask.createdBy = currentUser; // v59: who created it
     rememberFlags(newTask);
     tasks.push(newTask);
     lastLocalEditAt = Date.now();
@@ -3284,7 +3333,7 @@ async function toggleTaskDone(taskId) {
 
 function renderTask(t) {
   const dayLabel = t.repeating ? formatDays(t.days) : "One-time";
-  const editable = isParent() ? `style="cursor:pointer" data-edit-id="${t.id}"` : "";
+  const editable = canModifyTask(t) ? `style="cursor:pointer" data-edit-id="${t.id}"` : ""; // v59: parents, or a kid on a task they created themselves
   const future = isFutureTask(t);
   const mine = canEditTask(t) && !future;
   const lockAttrs = future
@@ -3385,14 +3434,12 @@ function render() {
       };
     });
 
-    if (isParent()) {
-      document.querySelectorAll("[data-edit-id]").forEach(el => {
+    document.querySelectorAll("[data-edit-id]").forEach(el => {
         el.onclick = () => {
           const task = tasks.find(t => String(t.id) === String(el.dataset.editId));
-          if (task && isParent()) openAddModal(task);
+        if (task && canModifyTask(task)) openAddModal(task);
         };
       });
-    }
   }
   applyJumpHighlight(); // v50
 }

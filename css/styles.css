@@ -1,4 +1,4 @@
-/* Family Hub v40 - theme-driven styles. Active theme: body[data-theme] (neon | ocean | sunset | forest | lavender | gold | daylight) */
+/* Family Hub v40 - theme-driven styles. Active theme: body[data-theme] (neon | ocean | sunset | forest | lavender | gold | daylight | cottoncandy) */
 :root, body[data-theme="neon"] {
   --bg:#08090e; --bg-g1:rgba(0,168,255,.045); --bg-g2:rgba(176,0,204,.035); --bg-g3:rgba(0,204,122,.015);
   --header-bg:rgba(8,9,14,.95); --surface:rgba(15,18,28,.8); --surface-2:#14161e; --input-bg:#1a1d27; --soft:rgba(255,255,255,.02);
@@ -88,6 +88,21 @@ body[data-theme="daylight"] {
   --ice:#2a9bd0; --ice-text:#0b5f85; --ice-strong:#064766; --ice-soft:rgba(42,155,208,.06);
   --silver:#7d8aa0; --bronze:#b8661f; --platinum:#2aa5c8; --bronze-text:#8a4510; --silver-text:#3d4a5e; --gold-tier-text:#7a5200; --platinum-text:#04627c;
   --p-Emma:#c2186b; --p-Sarah:#b8366f; --p-Ben:#b45309; --p-Josh:#0a52b8; --p-Anne:#c62828; --toast-bg:rgba(255,255,255,.98); --shadow:rgba(20,40,80,.25);
+  color-scheme: light;
+}
+
+/* v59: Cotton Candy - pastel pink / sky blue light theme, unlocked at a 3-day streak */
+body[data-theme="cottoncandy"] {
+  --bg:#fdf0f8; --bg-g1:rgba(236,110,180,.09); --bg-g2:rgba(110,190,245,.11); --bg-g3:rgba(255,170,215,.06);
+  --header-bg:rgba(255,246,252,.96); --surface:rgba(255,255,255,.94); --surface-2:#ffffff; --input-bg:#fdf3fa; --soft:rgba(150,60,120,.03);
+  --border:rgba(170,70,140,.12); --border-strong:rgba(170,70,140,.26); --text:#3a2140; --muted:#6a4a70; --faint:#87688c;
+  --accent:#c2186b; --accent-soft:rgba(194,24,107,.07); --accent-2:#1d7fc4; --success:#0f7a52; --success-text:#0b6b47; --success-soft:rgba(15,122,82,.05);
+  --on-accent:#ffffff; --on-success:#ffffff; --warn:#a84d08; --warn-soft:rgba(168,77,8,.07); --danger:#c0264a;
+  --overlay:rgba(70,30,60,.45); --track:rgba(150,60,120,.15); --row-line:rgba(150,60,120,.1); --btn-muted:#f3dcea;
+  --gold:#c98a00; --gold-text:#7d5600; --gold-soft:rgba(201,138,0,.07); --flame-text:#a8480a; --flame-sub:#8a5a2a;
+  --ice:#2a8fc4; --ice-text:#0d5f8c; --ice-strong:#08466a; --ice-soft:rgba(42,143,196,.07);
+  --silver:#7d7f96; --bronze:#b0601f; --platinum:#2a95bd; --bronze-text:#874512; --silver-text:#4a4660; --gold-tier-text:#735000; --platinum-text:#075f7c;
+  --p-Emma:#c2186b; --p-Sarah:#b0306a; --p-Ben:#a84d08; --p-Josh:#1466b8; --p-Anne:#c0264a; --toast-bg:rgba(255,250,253,.98); --shadow:rgba(120,50,100,.25);
   color-scheme: light;
 }
 
@@ -249,7 +264,7 @@ header h1 {
   color: var(--accent);
   background: var(--accent-soft);
 }
-body:not([data-theme="daylight"]) .tabs button.active { text-shadow: 0 0 8px var(--accent); }
+body:not([data-theme="daylight"]):not([data-theme="cottoncandy"]) .tabs button.active { text-shadow: 0 0 8px var(--accent); }
 .tabs button.active::after {
   content: '';
   position: absolute;
@@ -272,7 +287,7 @@ body:not([data-theme="daylight"]) .tabs button.active { text-shadow: 0 0 8px var
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
 }
-body[data-theme="daylight"] .card { box-shadow: 0 1px 4px rgba(20, 50, 100, 0.08); }
+body[data-theme="daylight"] .card, body[data-theme="cottoncandy"] .card { box-shadow: 0 1px 4px rgba(20, 50, 100, 0.08); }
 
 .section-title {
   font-size: 1.25rem;
@@ -313,7 +328,7 @@ body[data-theme="daylight"] .card { box-shadow: 0 1px 4px rgba(20, 50, 100, 0.08
   border-color: var(--success);
   color: var(--on-success);
 }
-body:not([data-theme="daylight"]) .task .check.done { box-shadow: 0 0 10px var(--success); }
+body:not([data-theme="daylight"]):not([data-theme="cottoncandy"]) .task .check.done { box-shadow: 0 0 10px var(--success); }
 
 .alexa {
   margin-left: auto;
@@ -490,7 +505,7 @@ input[type="time"] {
 .flame-pill small { font-weight: 600; color: var(--flame-sub); font-size: 0.68rem; }
 .freeze-pill { background: var(--ice-soft); border: 1px solid var(--border); color: var(--ice-text); }
 .freeze-pill.has { background: var(--ice-soft); border-color: var(--ice); color: var(--ice-strong); }
-body:not([data-theme="daylight"]) .freeze-pill.has { box-shadow: 0 0 10px rgba(111, 214, 255, 0.35); }
+body:not([data-theme="daylight"]):not([data-theme="cottoncandy"]) .freeze-pill.has { box-shadow: 0 0 10px rgba(111, 214, 255, 0.35); }
 .freeze-tag { color: var(--ice-text); background: var(--ice-soft); border-radius: 6px; padding: 0.05rem 0.35rem; font-weight: 700; }
 
 .cat-pills { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
@@ -519,7 +534,7 @@ body:not([data-theme="daylight"]) .freeze-pill.has { box-shadow: 0 0 10px rgba(1
   box-shadow: 0 0 22px rgba(255, 215, 0, 0.45), inset 0 0 18px rgba(255, 215, 0, 0.12);
   animation: familyGlow 2.4s ease-in-out infinite;
 }
-body[data-theme="daylight"] .family-bonus.sweep { box-shadow: 0 0 16px rgba(217, 154, 0, 0.45), inset 0 0 14px rgba(217, 154, 0, 0.1); }
+body[data-theme="daylight"] .family-bonus.sweep, body[data-theme="cottoncandy"] .family-bonus.sweep { box-shadow: 0 0 16px rgba(217, 154, 0, 0.45), inset 0 0 14px rgba(217, 154, 0, 0.1); }
 @keyframes familyGlow {
   0%, 100% { box-shadow: 0 0 14px rgba(255, 215, 0, 0.35), inset 0 0 12px rgba(255, 215, 0, 0.08); }
   50% { box-shadow: 0 0 28px rgba(255, 215, 0, 0.65), inset 0 0 20px rgba(255, 215, 0, 0.16); }
@@ -549,10 +564,10 @@ body[data-theme="daylight"] .family-bonus.sweep { box-shadow: 0 0 16px rgba(217,
 .tier-gold b { color: var(--gold-tier-text); }
 .tier-platinum { border-color: var(--platinum); background: linear-gradient(135deg, rgba(126, 231, 255, 0.25), rgba(176, 0, 204, 0.14)); }
 .tier-platinum b { color: var(--platinum-text); }
-body:not([data-theme="daylight"]) .tier-bronze { box-shadow: 0 0 8px rgba(205, 127, 50, 0.3); }
-body:not([data-theme="daylight"]) .tier-silver { box-shadow: 0 0 8px rgba(201, 209, 220, 0.3); }
-body:not([data-theme="daylight"]) .tier-gold { box-shadow: 0 0 12px rgba(255, 215, 0, 0.45); }
-body:not([data-theme="daylight"]) .tier-platinum { box-shadow: 0 0 14px rgba(126, 231, 255, 0.5); }
+body:not([data-theme="daylight"]):not([data-theme="cottoncandy"]) .tier-bronze { box-shadow: 0 0 8px rgba(205, 127, 50, 0.3); }
+body:not([data-theme="daylight"]):not([data-theme="cottoncandy"]) .tier-silver { box-shadow: 0 0 8px rgba(201, 209, 220, 0.3); }
+body:not([data-theme="daylight"]):not([data-theme="cottoncandy"]) .tier-gold { box-shadow: 0 0 12px rgba(255, 215, 0, 0.45); }
+body:not([data-theme="daylight"]):not([data-theme="cottoncandy"]) .tier-platinum { box-shadow: 0 0 14px rgba(126, 231, 255, 0.5); }
 .tier-badge.family-badge { box-shadow: 0 0 14px rgba(255, 215, 0, 0.5); }
 .tier-badge.family-badge::after { content: "🌟"; margin-left: auto; font-size: 0.9rem; flex-shrink: 0; }
 
@@ -888,3 +903,7 @@ body:not([data-theme="daylight"]) .tier-platinum { box-shadow: 0 0 14px rgba(126
 /* v56: parents-only Delete Task button in the Edit Task modal */
 .btn-danger { background: var(--danger); color: #fff; font-weight: 700; border: none; }
 .delete-task-btn { display: block; width: 100%; margin-top: 0.7rem; padding: 0.8rem; border-radius: 10px; font-size: 1rem; cursor: pointer; }
+
+/* v59: locked streak themes */
+.theme-card.locked { opacity: 0.55; cursor: not-allowed; }
+.theme-card .theme-lock { font-size: 0.72rem; font-weight: 700; color: var(--muted); }
