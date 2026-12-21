@@ -884,3 +884,7 @@ body:not([data-theme="daylight"]) .tier-platinum { box-shadow: 0 0 14px rgba(126
 .user-pick .select-avatar .avatar-frame { padding: 1.5px; }
 .user-pick .select-avatar .avatar-emoji { font-size: 1.1rem; line-height: 1; }
 #userSelect.has-avatar { padding-left: 2.05rem; }
+
+/* v56: parents-only Delete Task button in the Edit Task modal */
+.btn-danger { background: var(--danger); color: #fff; font-weight: 700; border: none; }
+.delete-task-btn { display: block; width: 100%; margin-top: 0.7rem; padding: 0.8rem; border-radius: 10px; font-size: 1rem; cursor: pointer; }

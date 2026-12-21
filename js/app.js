@@ -16,11 +16,42 @@ const users = {
 const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 let tasks = JSON.parse(localStorage.getItem("familyHubTasks")) || [];
+// v56: tombstones for tasks a parent deleted ({ [id]: { id, deleted: true, updatedAt, source, title, person, dueDate } }).
+// Kept in localStorage and carried in every family/hub/tasks payload so deleted tasks are never resurrected.
+const DELETED_TASKS_KEY = "familyHubDeletedTasks";
+let deletedTasks = (() => { try { const v = JSON.parse(localStorage.getItem(DELETED_TASKS_KEY)); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; } catch (e) { return {}; } })();
+function isTombstone(t) { return Boolean(t && t.deleted === true && t.id != null && t.id !== ""); }
+function isDeletedId(id) { return id != null && Object.prototype.hasOwnProperty.call(deletedTasks, String(id)); }
+function absorbTombstones(list) {
+  let changed = false;
+  (Array.isArray(list) ? list : []).forEach(t => {
+    if (!isTombstone(t)) return;
+    const id = String(t.id);
+    const prev = deletedTasks[id];
+    const at = typeof t.updatedAt === "string" ? t.updatedAt : "";
+    if (!prev || (at && (!prev.updatedAt || at > prev.updatedAt))) {
+      deletedTasks[id] = { id: t.id, deleted: true, updatedAt: at || (prev && prev.updatedAt) || "", source: t.source, title: t.title, person: t.person || t.assignee, dueDate: t.dueDate };
+      changed = true;
+    }
+  });
+  if (changed) { try { localStorage.setItem(DELETED_TASKS_KEY, JSON.stringify(deletedTasks)); } catch (e) {} }
+  return changed;
+}
+function dropDeletedTasks() {
+  const before = tasks.length;
+  tasks = tasks.filter(t => t && !isTombstone(t) && !isDeletedId(t.id));
+  return tasks.length !== before;
+}
+function tombstoneEntries() {
+  return Object.keys(deletedTasks).map(id => Object.assign({}, deletedTasks[id], { id: deletedTasks[id].id != null ? deletedTasks[id].id : id, deleted: true }));
+}
+absorbTombstones(tasks);
+dropDeletedTasks();
 const PEOPLE = ["Ben", "Sarah", "Emma", "Josh", "Anne"];
 const CATEGORY_NAMES = categories.map(c => c.name);
 // Hygiene is non-negotiable: it can NEVER use or be bridged by a Streak Freeze.
 const FREEZE_CATEGORIES = ["School Prep", "Homework", "Chores"];
-const APP_VERSION = "v55";
+const APP_VERSION = "v56";
 const TIERS = [
   { days: 1, tier: "bronze", emoji: "🥉", label: "1-Day Bronze" },
   { days: 3, tier: "silver", emoji: "🥈", label: "3-Day Silver" },
@@ -1698,6 +1729,7 @@ function resetStreakEntry(person, category) {
 
 function save() {
   localStorage.setItem("familyHubTasks", JSON.stringify(tasks));
+  localStorage.setItem(DELETED_TASKS_KEY, JSON.stringify(deletedTasks)); // v56
   localStorage.setItem("familyHubStreaks", JSON.stringify(streaks));
   localStorage.setItem("familyHubAchievements", JSON.stringify(achievements));
   localStorage.setItem("familyHubCategoryStreaks", JSON.stringify(categoryStreaks));
@@ -2192,7 +2224,9 @@ function mergeHubTasks(incoming) {
   const out = [];
   const seen = new Set();
   incoming.forEach(raw => {
+    if (!raw || isTombstone(raw)) return; // v56
     const id = String(raw.id || slugId(raw));
+    if (isDeletedId(id)) return; // v56: deleted by a parent
     const mine = byId.get(id);
     const t = { ...raw, id, person: raw.person || raw.assignee, source: "hub", hubOnly: true, done: Boolean(raw.done || raw.completed) };
     if (mine && mine.updatedAt && (!raw.updatedAt || mine.updatedAt > raw.updatedAt)) {
@@ -2207,7 +2241,7 @@ function mergeHubTasks(incoming) {
     out.push(t);
   });
   const keepFrom = daysAgoStr(2);
-  localHub.forEach(t => { if (!seen.has(String(t.id)) && getTaskDate(t) >= keepFrom) out.push(t); });
+  localHub.forEach(t => { if (!seen.has(String(t.id)) && !isDeletedId(t.id) && getTaskDate(t) >= keepFrom) out.push(t); });
   return out;
 }
 
@@ -2225,7 +2259,9 @@ function mergeAppTasks(incomingApp) {
   const out = [];
   const seen = new Set();
   incomingApp.forEach(raw => {
+    if (!raw || isTombstone(raw)) return; // v56
     const id = String(raw.id != null && raw.id !== "" ? raw.id : slugId(raw));
+    if (isDeletedId(id)) return; // v56: deleted by a parent; never resurrect
     if (seen.has(id)) return;
     seen.add(id);
     const mine = byId.get(id);
@@ -2247,24 +2283,34 @@ function mergeAppTasks(incomingApp) {
     t.completed = Boolean(t.done);
     out.push(t);
   });
-  localApp.forEach(t => { if (!seen.has(String(t.id))) out.push(t); });
+  localApp.forEach(t => { if (!seen.has(String(t.id)) && !isDeletedId(t.id)) out.push(t); });
   return out;
 }
 
 // After a retained family/hub/tasks message: if this device has manual tasks the shared list doesn't have yet
 // (e.g. added before v55, like a parent task saved only on one phone), or a newer copy of one, re-publish so the others get them.
 function appTasksNeedPublish(incoming) {
-  const inc = new Map((incoming || []).filter(isAppTask).map(t => [String(t.id), t]));
-  return tasks.filter(isAppTask).some(t => {
+  const inc = new Map((incoming || []).filter(t => isAppTask(t) && !isTombstone(t)).map(t => [String(t.id), t]));
+  if (tombstonesNeedPublish(incoming)) return true; // v56: shared list is missing a deletion this device knows
+  return tasks.filter(t => isAppTask(t) && !isDeletedId(t.id)).some(t => {
     const other = inc.get(String(t.id));
     if (!other) return true;
     return Boolean(t.updatedAt && (!other.updatedAt || t.updatedAt > other.updatedAt));
   });
 }
 
+// v56: true if this device knows a deletion the incoming family/hub/tasks payload does not carry yet.
+function tombstonesNeedPublish(incoming) {
+  const inc = new Set((incoming || []).filter(isTombstone).map(t => String(t.id)));
+  return Object.keys(deletedTasks).some(id => !inc.has(id));
+}
+
 // Keep local (non-Alexa, non-hub) tasks, replace all Alexa tasks with the fresh list, merge hub-only and manual (app) tasks.
 function mergeAlexaTasks(list) {
   if (!Array.isArray(list) || !list.length) return false;
+  absorbTombstones(list); // v56: learn deletions from other devices
+  list = list.filter(t => t && !isTombstone(t));
+  if (!list.length) { dropDeletedTasks(); save(); return true; }
   const hubIncoming = list.filter(isHubTask);
   const appIncoming = list.filter(isAppTask);
   list = list.filter(t => !isHubTask(t) && !isAppTask(t));
@@ -2283,6 +2329,7 @@ function mergeAlexaTasks(list) {
     }
   });
   tasks = [...mergeAppTasks(appIncoming), ...alexa, ...mergeHubTasks(hubIncoming)];
+  dropDeletedTasks(); // v56
   clearEarlyCheckOffs();
   save();
   updateStreaks(); // tasks checked off on Alexa also update streaks/badges
@@ -2401,7 +2448,8 @@ function mqttIsLive() {
 function publishTasksToMqtt() {
   if (!mqttIsLive()) return false;
   try {
-    mqttClient.publish(MQTT_TOPIC, JSON.stringify(tasks.filter(t => t.source === "alexa" || isHubTask(t) || isAppTask(t))), { qos: 1, retain: true });
+    // v56: deletion tombstones ride along so every device (and hub_merge.py) keeps deleted tasks gone.
+    mqttClient.publish(MQTT_TOPIC, JSON.stringify(tasks.filter(t => (t.source === "alexa" || isHubTask(t) || isAppTask(t)) && !isTombstone(t) && !isDeletedId(t.id)).concat(tombstoneEntries())), { qos: 1, retain: true });
     return true;
   } catch (e) {
     console.log("MQTT publish tasks failed", e);
@@ -3060,12 +3108,45 @@ function openAddModal(task = null) {
   document.querySelector(`input[name="repeat"][value="${repeatVal}"]`).checked = true;
   document.querySelector("#addModal h3").textContent = task ? "Edit Task" : "Add Task";
   document.getElementById("saveAdd").textContent = task ? "Save" : "Add";
+  const delBtn = document.getElementById("deleteTaskBtn"); // v56: parents-only, edit mode only
+  if (delBtn) delBtn.style.display = (task && isParent()) ? "block" : "none";
   addModal.style.display = "flex";
 }
 
 function closeAddModal() {
   addModal.style.display = "none";
   editingTaskId = null;
+  const delBtn = document.getElementById("deleteTaskBtn");
+  if (delBtn) delBtn.style.display = "none";
+}
+
+// ===== v56: parents-only task deletion, synced with tombstones =====
+function deleteTask(taskId) {
+  if (!isParent()) return false; // kids can never delete tasks
+  if (taskId == null || taskId === "") return false;
+  const idx = tasks.findIndex(t => String(t.id) === String(taskId));
+  if (idx < 0) return false;
+  const task = tasks[idx];
+  if (typeof confirm === "function" && !confirm('Delete "' + task.title + '"?')) return false;
+  const wasAlexa = task.source === "alexa" && !isHubTask(task);
+  const src = isHubTask(task) ? "hub" : (wasAlexa ? "alexa" : "app");
+  deletedTasks[String(task.id)] = { id: task.id, deleted: true, updatedAt: new Date().toISOString(), source: src, title: task.title, person: task.person || task.assignee || "", dueDate: getTaskDate(task) };
+  tasks.splice(idx, 1);
+  try { delete taskFlags[taskKey(task)]; } catch (e) {}
+  lastLocalEditAt = Date.now();
+  updateStreaks();
+  save();
+  publishTasksToMqtt();
+  if (wasAlexa) syncChoreToAlexa("deleted", task.title, task.person || ""); // v49 webhook; never for manual "app" or hub-only tasks
+  return true;
+}
+
+function deleteEditingTask() {
+  if (!isParent()) return false;
+  if (editingTaskId == null) return false;
+  const ok = deleteTask(editingTaskId);
+  if (ok) { closeAddModal(); render(); }
+  return ok;
 }
 
 function saveNewTask() {
@@ -3548,6 +3629,7 @@ content.addEventListener("keydown", handleJumpEvent);
 if (floatingAdd) floatingAdd.onclick = () => openAddModal();
 document.getElementById("cancelAdd").onclick = closeAddModal;
 document.getElementById("saveAdd").onclick = saveNewTask;
+{ const delBtn = document.getElementById("deleteTaskBtn"); if (delBtn) delBtn.onclick = deleteEditingTask; } // v56
 document.getElementById("settingsBtn").onclick = openSettings;
 document.getElementById("cancelSettings").onclick = closeSettings;
 document.getElementById("saveSettings").onclick = saveSettings;
