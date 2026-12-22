@@ -51,7 +51,7 @@ const PEOPLE = ["Ben", "Sarah", "Emma", "Josh", "Anne"];
 const CATEGORY_NAMES = categories.map(c => c.name);
 // Hygiene is non-negotiable: it can NEVER use or be bridged by a Streak Freeze.
 const FREEZE_CATEGORIES = ["School Prep", "Homework", "Chores"];
-const APP_VERSION = "v59";
+const APP_VERSION = "v60";
 const TIERS = [
   { days: 1, tier: "bronze", emoji: "🥉", label: "1-Day Bronze" },
   { days: 3, tier: "silver", emoji: "🥈", label: "3-Day Silver" },
@@ -847,11 +847,215 @@ function refreshAvatarLabels() {
     sa.innerHTML = show ? getAvatarImgHtml(sel, 22) : "";
     if (userSelect && userSelect.classList) userSelect.classList.toggle("has-avatar", show);
   }
+  refreshPersonDropdowns(); // v60: custom pickers show each person's current avatar
   const pa = document.getElementById("profileAvatar");
   if (pa) {
     if (currentUser && usesDicebear(currentUser)) pa.innerHTML = getAvatarImgHtml(currentUser, 24);
     else pa.textContent = currentUser ? getPref(currentUser).avatar : "🙂";
   }
+}
+
+// ===== v60: custom person pickers with everyone's real avatar (login screen + header filter) =====
+// The native <select id="loginName"> / <select id="userSelect"> stay in the DOM (visually hidden) as the
+// source of truth, so existing code and saved state that read/write .value keep working unchanged.
+const PERSON_DROPDOWNS = [
+  { key: "login", selectId: "loginName", wrapId: "loginPersonDd", btnId: "loginPersonBtn", avatarId: "loginPersonBtnAvatar", labelId: "loginPersonBtnLabel", menuId: "loginPersonMenu" },
+  { key: "header", selectId: "userSelect", wrapId: "userPersonDd", btnId: "userPersonBtn", avatarId: "userPersonBtnAvatar", labelId: "userPersonBtnLabel", menuId: "userPersonMenu" }
+];
+const personDdOpen = { login: false, header: false };
+const personDdActive = { login: -1, header: -1 };
+let personDdDocBound = false;
+
+function personDdByKey(key) { return PERSON_DROPDOWNS.find(d => d.key === key) || null; }
+function personDdEl(id) { return typeof document !== "undefined" && document.getElementById ? document.getElementById(id) : null; }
+
+function personDdAvatarHtml(value, size) {
+  if (value === "all") return '<span class="avatar-emoji person-dd-family" aria-hidden="true">👨‍👩‍👧‍👦</span>';
+  if (!PEOPLE.includes(value)) return "";
+  return getAvatarImgHtml(value, size); // DiceBear picture (with saved frame) or the person's emoji
+}
+
+function personDdLabel(d, value) {
+  if (value === "all") return "All Family";
+  if (!PEOPLE.includes(value)) return String(value || "");
+  return value + (d.key === "login" && users[value] && users[value].role === "parent" ? " (Parent)" : "");
+}
+
+function personDdValues(d) {
+  const sel = personDdEl(d.selectId);
+  if (sel && sel.options && sel.options.length) return Array.from(sel.options).map(o => o.value);
+  return d.key === "login" ? ["Josh", "Anne", "Ben", "Sarah", "Emma"] : ["all"].concat(PEOPLE);
+}
+
+function personDdCurrent(d) {
+  const sel = personDdEl(d.selectId);
+  const v = sel ? sel.value : "";
+  const vals = personDdValues(d);
+  return vals.includes(v) ? v : vals[0];
+}
+
+function personDdMenuHtml(d) {
+  const cur = personDdCurrent(d);
+  const active = personDdActive[d.key];
+  return personDdValues(d).map((v, i) =>
+    '<button type="button" class="person-dd-option' + (i === active ? " active" : "") + '" role="option" id="' + d.menuId + '-' + esc(v) + '"' +
+    ' data-person-value="' + esc(v) + '" aria-selected="' + (v === cur ? "true" : "false") + '" tabindex="-1">' +
+    '<span class="person-dd-avatar" aria-hidden="true">' + personDdAvatarHtml(v, 30) + '</span>' +
+    '<span class="person-dd-name">' + esc(personDdLabel(d, v)) + '</span></button>'
+  ).join("");
+}
+
+function refreshPersonDropdown(d) {
+  const cur = personDdCurrent(d);
+  const av = personDdEl(d.avatarId);
+  if (av) av.innerHTML = personDdAvatarHtml(cur, d.key === "login" ? 34 : 26);
+  const lb = personDdEl(d.labelId);
+  if (lb) lb.textContent = personDdLabel(d, cur);
+  const btn = personDdEl(d.btnId);
+  if (btn && btn.setAttribute) {
+    btn.setAttribute("aria-expanded", personDdOpen[d.key] ? "true" : "false");
+    if (personDdOpen[d.key] && personDdActive[d.key] >= 0) btn.setAttribute("aria-activedescendant", d.menuId + "-" + personDdValues(d)[personDdActive[d.key]]);
+    else if (btn.removeAttribute) btn.removeAttribute("aria-activedescendant");
+  }
+  const menu = personDdEl(d.menuId);
+  if (menu) {
+    menu.innerHTML = personDdMenuHtml(d);
+    menu.hidden = !personDdOpen[d.key];
+  }
+}
+
+function refreshPersonDropdowns() { PERSON_DROPDOWNS.forEach(refreshPersonDropdown); }
+
+function openPersonDropdown(key, focusLast) {
+  const d = personDdByKey(key);
+  if (!d) return false;
+  PERSON_DROPDOWNS.forEach(o => { if (o.key !== key) closePersonDropdown(o.key, false); });
+  const vals = personDdValues(d);
+  const idx = vals.indexOf(personDdCurrent(d));
+  personDdActive[key] = focusLast ? vals.length - 1 : Math.max(0, idx);
+  personDdOpen[key] = true;
+  refreshPersonDropdown(d);
+  personDdScrollActive(d);
+  return true;
+}
+
+function closePersonDropdown(key, refocus) {
+  const d = personDdByKey(key);
+  if (!d || !personDdOpen[key]) return false;
+  personDdOpen[key] = false;
+  personDdActive[key] = -1;
+  refreshPersonDropdown(d);
+  if (refocus) { const btn = personDdEl(d.btnId); if (btn && btn.focus) btn.focus(); }
+  return true;
+}
+
+function closeAllPersonDropdowns() { let any = false; PERSON_DROPDOWNS.forEach(d => { if (closePersonDropdown(d.key, false)) any = true; }); return any; }
+
+function togglePersonDropdown(key) {
+  return personDdOpen[key] ? closePersonDropdown(key, false) : openPersonDropdown(key);
+}
+
+function personDdScrollActive(d) {
+  const menu = personDdEl(d.menuId);
+  if (!menu || !menu.querySelector) return;
+  const el = menu.querySelector(".person-dd-option.active");
+  if (el && el.scrollIntoView) { try { el.scrollIntoView({ block: "nearest" }); } catch (e) {} }
+}
+
+function movePersonDropdownActive(key, delta, absolute) {
+  const d = personDdByKey(key);
+  if (!d) return;
+  if (!personDdOpen[key]) openPersonDropdown(key);
+  const n = personDdValues(d).length;
+  let i = absolute !== undefined ? absolute : personDdActive[key] + delta;
+  i = ((i % n) + n) % n;
+  personDdActive[key] = i;
+  refreshPersonDropdown(d);
+  personDdScrollActive(d);
+}
+
+// Pick a person from the custom menu: update the hidden native select and run the same logic as a native change.
+function choosePersonDropdown(key, value) {
+  const d = personDdByKey(key);
+  if (!d || !personDdValues(d).includes(value)) return false;
+  const sel = personDdEl(d.selectId);
+  if (sel) sel.value = value;
+  personDdOpen[key] = false;
+  personDdActive[key] = -1;
+  if (d.key === "login") {
+    applyActiveTheme();
+    refreshAvatarLabels();
+  } else {
+    viewFilter = value;
+    refreshAvatarLabels();
+    save();
+    render();
+  }
+  refreshPersonDropdown(d);
+  const btn = personDdEl(d.btnId);
+  if (btn && btn.focus) btn.focus();
+  return true;
+}
+
+function personDdKeydown(key, e) {
+  const k = e.key;
+  const open = personDdOpen[key];
+  if (k === "ArrowDown" || k === "Down") { e.preventDefault(); if (open) movePersonDropdownActive(key, 1); else openPersonDropdown(key); }
+  else if (k === "ArrowUp" || k === "Up") { e.preventDefault(); if (open) movePersonDropdownActive(key, -1); else openPersonDropdown(key, true); }
+  else if (k === "Home" && open) { e.preventDefault(); movePersonDropdownActive(key, 0, 0); }
+  else if (k === "End" && open) { e.preventDefault(); movePersonDropdownActive(key, 0, personDdValues(personDdByKey(key)).length - 1); }
+  else if (k === "Enter" || k === " " || k === "Spacebar") {
+    e.preventDefault();
+    if (!open) openPersonDropdown(key);
+    else { const d = personDdByKey(key); choosePersonDropdown(key, personDdValues(d)[personDdActive[key]]); }
+  } else if (k === "Escape" || k === "Esc") {
+    if (open) { e.preventDefault(); if (e.stopPropagation) e.stopPropagation(); closePersonDropdown(key, true); }
+  } else if (k === "Tab") {
+    if (open) closePersonDropdown(key, false);
+  }
+}
+
+function personDdContains(d, node) {
+  const wrap = personDdEl(d.wrapId);
+  if (!node) return false;
+  if (wrap && wrap.contains && wrap.contains(node)) return true;
+  // Fallback for environments without Node.contains: walk data attributes.
+  const opt = node.closest ? node.closest("[data-person-value]") : null;
+  return Boolean(opt && opt.closest && opt.closest("#" + d.menuId));
+}
+
+function initPersonDropdowns() {
+  PERSON_DROPDOWNS.forEach(d => {
+    const btn = personDdEl(d.btnId);
+    const menu = personDdEl(d.menuId);
+    if (btn && btn.addEventListener) {
+      btn.addEventListener("click", e => { if (e && e.preventDefault) e.preventDefault(); togglePersonDropdown(d.key); });
+      btn.addEventListener("keydown", e => personDdKeydown(d.key, e));
+    }
+    if (menu && menu.addEventListener) {
+      menu.addEventListener("click", e => {
+        const opt = e.target && e.target.closest ? e.target.closest("[data-person-value]") : null;
+        if (opt) choosePersonDropdown(d.key, opt.getAttribute("data-person-value"));
+      });
+      menu.addEventListener("keydown", e => personDdKeydown(d.key, e));
+      // Keep focus on the trigger while tapping options (so keyboard state stays consistent).
+      menu.addEventListener("mousedown", e => { if (e && e.preventDefault) e.preventDefault(); });
+    }
+  });
+  if (!personDdDocBound && typeof document !== "undefined" && document.addEventListener) {
+    personDdDocBound = true;
+    const outside = e => {
+      PERSON_DROPDOWNS.forEach(d => {
+        if (personDdOpen[d.key] && !personDdContains(d, e.target)) closePersonDropdown(d.key, false);
+      });
+    };
+    document.addEventListener("click", outside);
+    document.addEventListener("touchstart", outside, { passive: true });
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape" || e.key === "Esc") closeAllPersonDropdowns();
+    });
+  }
+  refreshPersonDropdowns();
 }
 
 // ----- v52: DiceBear controls in Customize Profile (always edits currentUser's own profile) -----
@@ -3839,3 +4043,6 @@ if ('serviceWorker' in navigator) {
       .catch(err => console.log('SW registration failed', err));
   });
 }
+
+// v60: wire up the custom person pickers (login + header).
+initPersonDropdowns();

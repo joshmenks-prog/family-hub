@@ -7,8 +7,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Family Hub</title>
-  <link rel="stylesheet" href="css/styles.css?v=59">
-  <link rel="manifest" href="manifest.json?v=59">
+  <link rel="stylesheet" href="css/styles.css?v=60">
+  <link rel="manifest" href="manifest.json?v=60">
   <link rel="apple-touch-icon" href="icons/icon-192.jpg">
   <link rel="icon" href="icons/icon-192.jpg">
 </head>
@@ -16,7 +16,16 @@
   <div id="loginScreen" class="login-screen" style="display:none;">
     <h1 class="login-title">Family Hub</h1>
     <div id="loginAvatar" class="login-avatar" aria-hidden="true"></div>
-    <select id="loginName" class="login-field">
+    <!-- v60: custom person picker that can show each person's real avatar (DiceBear picture / emoji + frame) -->
+    <div class="person-dd person-dd-login" id="loginPersonDd">
+      <button type="button" id="loginPersonBtn" class="person-dd-btn login-field" aria-haspopup="listbox" aria-expanded="false" aria-controls="loginPersonMenu" aria-label="Who is logging in?">
+        <span class="person-dd-avatar" id="loginPersonBtnAvatar" aria-hidden="true"></span>
+        <span class="person-dd-label" id="loginPersonBtnLabel"></span>
+        <span class="person-dd-chevron" aria-hidden="true">&#9662;</span>
+      </button>
+      <div class="person-dd-menu" id="loginPersonMenu" role="listbox" aria-label="Who is logging in?" hidden></div>
+    </div>
+    <select id="loginName" class="login-field native-person-select" tabindex="-1" aria-hidden="true">
       <option value="Josh">Josh (Parent)</option>
       <option value="Anne">Anne (Parent)</option>
       <option value="Ben">Ben</option>
@@ -32,7 +41,11 @@
       <h1>Family Hub</h1>
       <div class="header-controls">
         <button id="profileBtn" class="hdr-btn profile-btn" title="Customize your avatar and theme"><span class="pf-avatar" id="profileAvatar">🙂</span><span class="pf-label">🎨 Profile / Look</span></button>
-        <span class="user-pick"><span id="userSelectAvatar" class="select-avatar" aria-hidden="true" hidden></span><select id="userSelect">
+        <span class="user-pick person-dd person-dd-header" id="userPersonDd"><span id="userSelectAvatar" class="select-avatar" aria-hidden="true" hidden></span><!-- v60: custom person picker with avatars --><button type="button" id="userPersonBtn" class="person-dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-controls="userPersonMenu" aria-label="Show tasks for">
+          <span class="person-dd-avatar" id="userPersonBtnAvatar" aria-hidden="true"></span>
+          <span class="person-dd-label" id="userPersonBtnLabel"></span>
+          <span class="person-dd-chevron" aria-hidden="true">&#9662;</span>
+        </button><div class="person-dd-menu" id="userPersonMenu" role="listbox" aria-label="Show tasks for" hidden></div><select id="userSelect" class="native-person-select" tabindex="-1" aria-hidden="true">
           <option value="all">All Family</option>
           <option value="Ben">Ben</option>
           <option value="Sarah">Sarah</option>
@@ -175,6 +188,6 @@
   <div id="celebrationOverlay" class="celebration" aria-hidden="true"></div>
 
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
-  <script src="js/app.js?v=59"></script>
+  <script src="js/app.js?v=60"></script>
 </body>
 </html>

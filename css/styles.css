@@ -907,3 +907,53 @@ body:not([data-theme="daylight"]):not([data-theme="cottoncandy"]) .tier-platinum
 /* v59: locked streak themes */
 .theme-card.locked { opacity: 0.55; cursor: not-allowed; }
 .theme-card .theme-lock { font-size: 0.72rem; font-weight: 700; color: var(--muted); }
+
+/* ===== v60: custom person pickers (login screen + header) that show everyone's real avatar ===== */
+.native-person-select {
+  position: absolute !important; width: 1px !important; height: 1px !important; min-width: 0 !important; max-width: 1px !important;
+  margin: 0 !important; padding: 0 !important; border: 0 !important; opacity: 0; overflow: hidden; clip: rect(0 0 0 0);
+  pointer-events: none; left: 0; top: 0;
+}
+#userSelectAvatar { display: none !important; } /* v54 side picture is replaced by the avatar inside the v60 trigger */
+.person-dd { position: relative; display: inline-block; text-align: left; }
+.person-dd-login { display: block; width: 100%; max-width: 280px; margin: 0.5rem auto; }
+.person-dd-btn {
+  display: flex; align-items: center; gap: 0.5rem; width: 100%; cursor: pointer; font-family: inherit;
+  background: var(--input-bg); color: var(--text); border: 1px solid var(--border-strong); border-radius: 12px;
+  padding: 0.4rem 0.65rem; font-size: 0.9rem; min-height: 2.4rem; line-height: 1.2; -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.person-dd-login .person-dd-btn { margin: 0; max-width: none; padding: 0.6rem 0.8rem; min-height: 3.1rem; font-size: 1.05rem; border-color: var(--accent); }
+.person-dd-btn:focus-visible, .person-dd-btn[aria-expanded="true"] { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft), 0 0 0 1px var(--accent); }
+.person-dd-btn .person-dd-label { flex: 1 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+.person-dd-chevron { flex: none; color: var(--muted); font-size: 0.85em; transition: transform 0.15s ease; }
+.person-dd-btn[aria-expanded="true"] .person-dd-chevron { transform: rotate(180deg); }
+.person-dd-avatar { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 1.7rem; height: 1.7rem; }
+.person-dd-avatar .avatar-img { width: 1.55rem; height: 1.55rem; }
+.person-dd-avatar .avatar-emoji { font-size: 1.2rem; line-height: 1; }
+.person-dd-avatar .avatar-frame { padding: 1.5px; }
+.person-dd-login .person-dd-avatar { width: 2.2rem; height: 2.2rem; }
+.person-dd-login .person-dd-avatar .avatar-img { width: 2rem; height: 2rem; }
+.person-dd-login .person-dd-avatar .avatar-emoji { font-size: 1.6rem; }
+.person-dd-menu {
+  position: absolute; top: calc(100% + 4px); left: 0; z-index: 120; min-width: 100%; width: max-content; max-width: min(92vw, 320px);
+  max-height: min(60vh, 380px); overflow-y: auto; -webkit-overflow-scrolling: touch;
+  background: var(--surface-2); color: var(--text); border: 1px solid var(--border-strong); border-radius: 12px;
+  box-shadow: 0 10px 28px var(--shadow); padding: 0.3rem;
+}
+.person-dd-menu[hidden] { display: none; }
+.person-dd-header .person-dd-menu { left: auto; right: 0; }
+.person-dd-option {
+  display: flex; align-items: center; gap: 0.6rem; width: 100%; padding: 0.5rem 0.6rem; border: 1px solid transparent; border-radius: 9px;
+  background: transparent; color: var(--text); font: inherit; font-size: 0.95rem; text-align: left; cursor: pointer; min-height: 2.6rem;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+.person-dd-login .person-dd-option { font-size: 1.05rem; }
+.person-dd-option .person-dd-avatar { width: 2rem; height: 2rem; }
+.person-dd-option .person-dd-avatar .avatar-img { width: 1.85rem; height: 1.85rem; }
+.person-dd-option .person-dd-avatar .avatar-emoji { font-size: 1.45rem; }
+.person-dd-option .person-dd-name { flex: 1 1 auto; white-space: nowrap; color: var(--text); }
+.person-dd-option.active, .person-dd-option:hover { background: var(--soft); background-color: var(--accent-soft); }
+.person-dd-option:focus-visible, .person-dd-option.active { outline: none; border-color: var(--accent); }
+.person-dd-option[aria-selected="true"] { background-color: var(--accent-soft); font-weight: 700; }
+.person-dd-option[aria-selected="true"] .person-dd-name::after { content: " \2713"; color: var(--accent); }
