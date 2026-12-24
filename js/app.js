@@ -51,7 +51,7 @@ const PEOPLE = ["Ben", "Sarah", "Emma", "Josh", "Anne"];
 const CATEGORY_NAMES = categories.map(c => c.name);
 // Hygiene is non-negotiable: it can NEVER use or be bridged by a Streak Freeze.
 const FREEZE_CATEGORIES = ["School Prep", "Homework", "Chores"];
-const APP_VERSION = "v60";
+const APP_VERSION = "v61";
 const TIERS = [
   { days: 1, tier: "bronze", emoji: "🥉", label: "1-Day Bronze" },
   { days: 3, tier: "silver", emoji: "🥈", label: "3-Day Silver" },
@@ -2921,12 +2921,125 @@ function everHasCategory(person, category) {
 function displayStreak(s, category, person) {
   if (person && PEOPLE.includes(person) && !(category && !everHasCategory(person, category)) && !s.frozenDate) {
     const c = computeStreak(person, category);
+    // v61: paused (no-task) days are not credited, so the newest credited day can be older than a stored lastDate
+    // that an earlier version set on a no-task day. The history is authoritative when every day after c.end is
+    // paused / frozen / pending, or when the stored value was itself built from no-task-day credit.
+    if (c.end && c.n > 0 && s.lastDate && s.lastDate > c.end && s.lastDate <= todayStr() && pausedHistoryAuthoritative(person, category, c.end, s)) return c.n;
     if (c.end && (!s.lastDate || c.end >= s.lastDate) && c.n >= (s.lastDate && c.end === s.lastDate ? 0 : 0)) {
       if (!s.lastDate || c.end > s.lastDate || c.n >= s.current) return c.n;
     }
     if (!c.end && c.n === 0 && !s.lastDate) return 0;
   }
-  return liveStreakFor(s, category, person);
+  const live = liveStreakFor(s, category, person);
+  // v61: a stored value last credited on a no-task day was built with the old "no-task day = +1" rule.
+  // Remove those credited no-task days (never below the days actually completed).
+  if (live > 0 && person && PEOPLE.includes(person) && s.lastDate && !s.frozenDate && dayOutcome(person, category, s.lastDate) === "empty") {
+    const c = computeStreak(person, category);
+    return Math.max(c.n, live - emptyCreditsInRun(person, category, s.lastDate, live));
+  }
+  return live;
+}
+
+// v61: how many of the `n` credited days ending at lastDate were no-task days under the old rule.
+function emptyCreditsInRun(person, category, lastDate, n) {
+  let k = 0, credited = 0, d = lastDate, guard = 0;
+  while (credited < n && guard++ < 120 && d >= STREAK_EPOCH) {
+    const o = dayOutcome(person, category, d);
+    if (o === "done") credited++;
+    else if (o === "empty") { credited++; k++; }
+    else if (o === "frozen" || o === "pending") { /* not credited */ }
+    else break;
+    d = addDaysStr(d, -1);
+  }
+  return k;
+}
+
+// v61: true when the computed (paused-aware) streak may replace a stored streak whose lastDate is newer than
+// the newest completed day: either nothing after c.end was missed/unknown, or the stored lastDate itself was a
+// no-task day (credited +1 by v44-v60).
+function pausedHistoryAuthoritative(person, category, end, s) {
+  if (dayOutcome(person, category, s.lastDate) === "empty") return true;
+  let d = addDaysStr(end, 1), guard = 0;
+  const today = todayStr();
+  while (d <= today && guard++ < 120) {
+    const o = dayOutcome(person, category, d);
+    if (!(o === "empty" || o === "frozen" || o === "pending")) return false;
+    d = addDaysStr(d, 1);
+  }
+  return true;
+}
+
+// ===== v61: family streaks and no-task days =====
+// Family Overall keeps counting as long as everyone who had tasks that day finished them (days nobody had
+// tasks pause it). A Family category streak pauses on days with no tasks in that category (cs.total === 0)
+// and breaks only on a past day that had tasks in that category that were not all finished.
+// Outcome of a family day: "done" | "empty" | "missed" | "pending" | "unknown" | "before". category null = overall.
+function familyDayOutcome(category, date) {
+  const today = todayStr();
+  if (date > today) return "before";
+  if (date < STREAK_EPOCH) return "before";
+  const fam = getFamilyStatus(date);
+  const total = category ? fam.categories[category].total : fam.overall.total;
+  const ok = category ? fam.categories[category].sweep : fam.overall.sweep;
+  if (total > 0) {
+    if (ok) return "done";
+    return date === today ? "pending" : "missed";
+  }
+  const sched = forecast && forecast.schedule;
+  if (dateHasTaskData(date)) {
+    // Loaded day without tasks here: only "no tasks" if the generated schedule agrees.
+    if (sched && sched[date]) {
+      const has = category ? sched[date].some(p => p.endsWith("|" + category)) : sched[date].length > 0;
+      if (has) return "unknown";
+    }
+    return "empty";
+  }
+  if (sched && sched[date]) {
+    const has = category ? sched[date].some(p => p.endsWith("|" + category)) : sched[date].length > 0;
+    return has ? "unknown" : "empty";
+  }
+  return "unknown";
+}
+
+// Family streak from shared task history. Returns { n, end, broken }.
+function computeFamilyStreak(category) {
+  const today = todayStr();
+  let n = 0, end = null, broken = false;
+  let d = today;
+  for (let i = 0; i < 90; i++) {
+    const o = familyDayOutcome(category, d);
+    if (o === "done") { n++; if (!end) end = d; }
+    else if (o === "empty" || o === "pending") { /* paused / still open */ }
+    else if (o === "missed") { broken = n === 0; break; }
+    else if (o === "unknown") { /* v61: unverifiable day (e.g. deleted tasks): neither +1 nor break */ }
+    else break; // before start
+    d = addDaysStr(d, -1);
+  }
+  return { n, end, broken };
+}
+
+// Days strictly between two dates on which the family missed (had tasks and did not finish).
+function familyMissedBetween(category, fromDate, toDate) {
+  let n = 0, d = addDaysStr(fromDate, 1), guard = 0;
+  while (d < toDate && guard++ < 120) {
+    if (familyDayOutcome(category, d) === "missed") n++;
+    d = addDaysStr(d, 1);
+  }
+  return n;
+}
+
+// Family streak to display. category null = Family Overall.
+// v61: the shared task history is authoritative (it pauses no-task days and stops at a real miss). The stored
+// value is only a fallback when the history shows no completed family day at all.
+function liveFamilyStreak(s, category) {
+  category = category || null;
+  const c = computeFamilyStreak(category);
+  if (c.broken) return 0;
+  if (c.n > 0) return c.n;
+  if (!s || !s.lastDate || s.current <= 0) return 0;
+  if (s.lastDate >= yesterdayStr()) return s.current;
+  // Paused across no-task days: alive while no day after lastDate (before today) was missed.
+  return familyMissedBetween(category, s.lastDate, todayStr()) === 0 ? s.current : 0;
 }
 
 // Streak value to display, skipping no-task days. Falls back to the original rules for family streaks (no person).
@@ -2967,12 +3080,15 @@ function advanceStreak(s, today, opts) {
     return false;
   }
   const personAware = Boolean(opts.person && PEOPLE.includes(opts.person));
+  // v61: family streaks continue across days that had no tasks (paused), and restart only after a missed day.
+  const familyAware = !personAware && Boolean(opts.family);
+  const familyPausedOnly = familyAware && s.lastDate && s.current > 0 && s.lastDate < today && familyMissedBetween(opts.category || null, s.lastDate, today) === 0;
   const skippedOnly = personAware && s.lastDate && s.current > 0 && s.lastDate < today && scheduledBetween(opts.person, opts.category || null, s.lastDate, today) === 0;
   const missedOne = personAware && s.lastDate && s.lastDate < today && scheduledBetween(opts.person, opts.category || null, s.lastDate, today) === 1;
   const bridgeOk = personAware ? missedOne : s.lastDate === addDaysStr(today, -2);
   if (!s.lastDate) {
     s.current = 1;
-  } else if (s.lastDate === addDaysStr(today, -1) || skippedOnly) {
+  } else if (s.lastDate === addDaysStr(today, -1) || skippedOnly || familyPausedOnly) {
     s.current += 1;
   } else if (opts.freezable && FREEZE_CATEGORIES.includes(opts.category) && bridgeOk && s.current > 0 && (streakFreezes[opts.person] || 0) >= 1) {
     // Auto-bridge one missed day (never Hygiene).
@@ -3071,17 +3187,21 @@ function dayOutcome(person, category, date) {
 }
 
 // Returns { n, end, broken } ; end = newest credited date
+// v61: a day with no tasks ("empty") PAUSES the streak: no +1 and no break (like "frozen"). A streak only grows
+// on days with assigned tasks that were all completed, and only breaks on a missed assigned task.
 function computeStreak(person, category) {
   const today = todayStr();
   let n = 0, end = null, broken = false;
   let d = today;
   for (let i = 0; i < 90; i++) {
     const o = dayOutcome(person, category, d);
-    if (o === "done" || o === "empty") { n++; if (!end) end = d; }
+    if (o === "done") { n++; if (!end) end = d; }
+    else if (o === "empty") { /* v61: no tasks that day: paused (no +1, no break) */ }
     else if (o === "frozen") { /* kept by a past-day freeze: no break, no +1 */ }
     else if (o === "pending") { /* today still open */ }
     else if (o === "missed") { broken = n === 0; break; }
-    else break; // unknown / before start
+    else if (o === "unknown" && d >= STREAK_EPOCH) { /* v61: can't verify this day (e.g. its tasks were deleted): neither +1 nor break */ }
+    else break; // before start
     d = addDaysStr(d, -1);
   }
   return { n, end, broken };
@@ -3173,12 +3293,12 @@ function reconcilePastStreaks() {
     CATEGORY_NAMES.forEach(cat => {
       if (fam.categories[cat].sweep) {
         const s = familyStreaks.categories[cat];
-        if (creditPastDay(s, date, { freezable: false })) awardTiers("family-category", { category: cat }, s.current);
+        if (creditPastDay(s, date, { freezable: false, family: true, category: cat })) awardTiers("family-category", { category: cat }, s.current);
       }
     });
     if (fam.overall.sweep) {
       const s = familyStreaks.overall;
-      if (creditPastDay(s, date, { freezable: false })) awardTiers("family-overall", {}, s.current);
+      if (creditPastDay(s, date, { freezable: false, family: true })) awardTiers("family-overall", {}, s.current);
     }
   });
 }
@@ -3222,7 +3342,7 @@ function updateStreaks() {
   CATEGORY_NAMES.forEach(cat => {
     if (fam.categories[cat].sweep) {
       const s = familyStreaks.categories[cat];
-      if (advanceStreak(s, today, { freezable: false })) {
+      if (advanceStreak(s, today, { freezable: false, family: true, category: cat })) {
         awardTiers("family-category", { category: cat }, s.current);
         newSweeps.push(makeSweep("category", cat, today));
       }
@@ -3233,7 +3353,7 @@ function updateStreaks() {
     const bonus = recordFamilyBonusSweep(today); // counts this date once (set), syncs to all devices
     const unlocked = bonus.added && bonus.stats.unlocked;
     const reward = unlocked ? bonus.stats.totalSweeps : 0;
-    if (advanceStreak(s, today, { freezable: false })) {
+    if (advanceStreak(s, today, { freezable: false, family: true })) {
       if (!awardTiers("family-overall", {}, s.current)) {
         showToast("🏆 Whole Family Clean Sweep! " + s.current + "-day family streak 🔥", "family");
       }
@@ -3589,7 +3709,10 @@ function render() {
     const cat = currentTab === "school" ? "School Prep" : currentTab.charAt(0).toUpperCase() + currentTab.slice(1);
     const catTasks = filtered.filter(t => t.category === cat);
     const icon = getIcon(cat);
-    const groups = groupByDay(catTasks);
+    // v61: the default (Today) view lists only Yesterday and Today. Older days (and any other day) are opened
+    // with the date picker / day arrows, where that day's tasks still render and can be checked off.
+    const yStr = yesterdayStr(), tStr = todayStr();
+    const groups = groupByDay(catTasks).filter(g => g.date === tStr || g.date === yStr);
     const freezeTarget = viewFilter !== "all" ? viewFilter : currentUser;
     const freezeBtn = (freezeTarget && canUseFreeze(freezeTarget, cat) && (isParent() || currentUser === freezeTarget))
       ? '<button class="mini-btn freeze-btn" data-use-freeze="' + freezeTarget + '|' + cat + '">❄️ Use Freeze</button>' : "";
@@ -3654,11 +3777,11 @@ function renderFamilyBonusCard() {
   const o = st.overall;
   const pct = o.total ? Math.round((o.done / o.total) * 100) : 0;
   const fs = familyStreaks.overall;
-  const liveFam = liveStreak(fs, null, null);
+  const liveFam = liveFamilyStreak(fs, null); // v61
   const chips = CATEGORY_NAMES.map(c => {
     const cs = st.categories[c];
     const cls = cs.total === 0 ? "idle" : cs.sweep ? "sweep" : "pending";
-    const fc = liveStreak(familyStreaks.categories[c], null, null);
+    const fc = liveFamilyStreak(familyStreaks.categories[c], c); // v61: pauses on days with no tasks in the category
     return '<span class="sweep-chip jump-area ' + cls + '"' + jumpAttrs("Family", c) + '>' + getIcon(c) + " " + (cs.total ? cs.done + "/" + cs.total : "–") + (cs.sweep ? " ✅" : "") + (fc > 0 ? " 🔥" + fc : "") + "</span>";
   }).join("");
   let msg;
@@ -3713,7 +3836,7 @@ function trackerInfo(person, category) {
   if (frozen) { todayText = "❄️ Frozen today"; todayKind = "frozen"; }
   else if (todays.length > 0 ? left === 0 : doneToday) { todayText = "✅ Done today"; todayKind = "done"; }
   else if (todays.length > 0) { todayText = "Today: " + left + " left"; todayKind = "left"; }
-  else if (dayOutcome(person, category, today) === "empty") { todayText = "No tasks today · counts ✅"; todayKind = "done"; }
+  else if (dayOutcome(person, category, today) === "empty") { todayText = "No tasks today · streak paused ⏸️"; todayKind = "paused"; }
   else { todayText = "No tasks today"; todayKind = "idle"; } // can't confirm this was a no-task day (tasks not synced)
   const broken = s.current > 0 && live === 0;
   return { s, live, best: s.best || 0, left, total: todays.length, frozen, doneToday, never, todayText, todayKind, broken, prog: tierProgress(live) };
@@ -3774,7 +3897,7 @@ function renderStreakTracker(people, withMatrix) {
     html += people.filter(p => PEOPLE.includes(p)).map(renderTrackerPerson).join("");
   }
   return html +
-    '<p class="trk-legend muted-p">Tiers: ' + TIERS.map(t => t.emoji + " " + tierName(t) + " " + t.days + "d").join(" · ") + '. A day with no tasks in a category (weekends, school holidays) counts as a streak day. "—" = never has tasks in that category.</p>';
+    '<p class="trk-legend muted-p">Tiers: ' + TIERS.map(t => t.emoji + " " + tierName(t) + " " + t.days + "d").join(" · ") + '. A day with no tasks in a category (weekends, school holidays) pauses that streak: the count stays the same until the next day with tasks. "—" = never has tasks in that category.</p>';
 }
 
 function renderStreakSummary() {
@@ -3838,7 +3961,7 @@ function renderAchievements() {
     '<div class="section-title"><span class="icon">🏅</span> Badges</div>' + personHtml +
     '<div class="section-title">How streaks &amp; achievements work</div>' +
     '<div class="card how-card">' +
-    "<p><strong>🔥 Streaks:</strong> Finish <strong>all</strong> of a person's tasks in a category (🪥 Hygiene, 🎒 School Prep, 📝 Homework, 🧹 Chores) to grow that category's streak. Finishing everything across all categories grows the overall streak. Missing a day resets it. A day with <strong>no tasks</strong> in a category counts as a streak day (+1), including today; a category a person never has shows —.</p>" +
+    "<p><strong>🔥 Streaks:</strong> Finish <strong>all</strong> of a person's tasks in a category (🪥 Hygiene, 🎒 School Prep, 📝 Homework, 🧹 Chores) to grow that category's streak. Finishing everything across all categories grows the overall streak. Missing a day resets it. A day with <strong>no tasks</strong> in a category <strong>pauses</strong> that streak (it holds its count, with no +1 and no reset), including today; it only ends when an assigned task goes unfinished. A category a person never has shows —.</p>" +
     "<p><strong>Metal tiers</strong> (for each category and overall): 🥉 Bronze 1 day · 🥈 Silver 3 days · 🥇 Gold 7 days · 💎 Platinum 14 days · 💠 Diamond 30 days · 👑 Legend 60 days.</p>" +
     "<p><strong>🌟 Whole Family Bonus:</strong> When <em>everyone</em> who has tasks finishes all of them (at least 2 people), the family earns a 🏆 Clean Sweep and grows the Family Streak. Each category can be swept too, and the same 🥉🥈🥇💎 tiers apply.</p>" +
     "<p><strong>🎁 Family Reward:</strong> Every Whole Family Clean Sweep day counts toward the Total Sweeps counter. Every 10 sweeps (10 / 10) unlocks a Family Reward - movie night, dinner out, or ice cream!</p>" +
