@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-23T10:03:29-10:00",
+  "updatedAt": "2026-12-23T21:37:40-10:00",
   "date": "2026-12-23",
   "tasks": [
     {
@@ -2530,8 +2530,8 @@
       "dueDate": "2026-12-23",
       "dueTime": "15:30",
       "alexaTime": "3:30 PM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -2569,8 +2569,8 @@
       "dueDate": "2026-12-23",
       "dueTime": "15:30",
       "alexaTime": "3:30 PM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -2770,8 +2770,8 @@
       "category": "Hygiene",
       "dueDate": "2026-12-22",
       "dueTime": "06:40",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -2783,7 +2783,8 @@
         4,
         5,
         6
-      ]
+      ],
+      "updatedAt": "2026-12-24T03:00:13.518Z"
     },
     {
       "id": "2026-12-22-emma-deodorant-on-0645",
@@ -2793,8 +2794,8 @@
       "category": "Hygiene",
       "dueDate": "2026-12-22",
       "dueTime": "06:45",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -2806,7 +2807,8 @@
         4,
         5,
         6
-      ]
+      ],
+      "updatedAt": "2026-12-24T03:00:13.090Z"
     },
     {
       "id": "2026-12-22-emma-brush-teeth-2030",
@@ -3244,8 +3246,8 @@
       "category": "Hygiene",
       "dueDate": "2026-12-23",
       "dueTime": "06:40",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -3257,7 +3259,8 @@
         4,
         5,
         6
-      ]
+      ],
+      "updatedAt": "2026-12-24T03:00:05.913Z"
     },
     {
       "id": "2026-12-23-emma-deodorant-on-0645",
@@ -3267,8 +3270,8 @@
       "category": "Hygiene",
       "dueDate": "2026-12-23",
       "dueTime": "06:45",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -3280,7 +3283,8 @@
         4,
         5,
         6
-      ]
+      ],
+      "updatedAt": "2026-12-24T02:59:54.899Z"
     },
     {
       "id": "2026-12-23-emma-brush-teeth-2030",
@@ -3336,8 +3340,8 @@
       "category": "Hygiene",
       "dueDate": "2026-12-23",
       "dueTime": null,
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -3349,7 +3353,8 @@
         4,
         5,
         6
-      ]
+      ],
+      "updatedAt": "2026-12-24T02:59:58.985Z"
     },
     {
       "id": "2026-12-23-josh-shower-0615",
@@ -3359,8 +3364,8 @@
       "category": "Hygiene",
       "dueDate": "2026-12-23",
       "dueTime": "06:15",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -3370,7 +3375,8 @@
         3,
         4,
         5
-      ]
+      ],
+      "updatedAt": "2026-12-24T01:57:11.794Z"
     },
     {
       "id": "2026-12-23-josh-pack-a-lunch-0630",
