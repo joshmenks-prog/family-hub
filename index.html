@@ -7,8 +7,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Family Hub</title>
-  <link rel="stylesheet" href="css/styles.css?v=61">
-  <link rel="manifest" href="manifest.json?v=61">
+  <link rel="stylesheet" href="css/styles.css?v=62">
+  <link rel="manifest" href="manifest.json?v=62">
   <link rel="apple-touch-icon" href="icons/icon-192.jpg">
   <link rel="icon" href="icons/icon-192.jpg">
 </head>
@@ -123,6 +123,19 @@
       </div>
       <!-- v56: parents-only Delete Task (shown only when editing an existing task; asks for confirmation) -->
       <button id="deleteTaskBtn" type="button" class="btn btn-danger delete-task-btn" style="display:none;">🗑️ Delete Task</button>
+      <!-- v62: parents-only Task Snooze (edit mode only): the task doesn't apply on dates from start to end (inclusive) -->
+      <div id="snoozeSection" class="snooze-section" style="display:none;">
+        <div class="snooze-title">😴 Snooze Task</div>
+        <p class="modal-note small" style="margin-bottom:0.6rem;">Hide this task on every day from the start date through the end date. Snoozed days pause streaks instead of breaking them.</p>
+        <div class="snooze-dates-row">
+          <div><label class="field-label" for="snoozeStart">Start date</label><input id="snoozeStart" class="field" type="date"></div>
+          <div><label class="field-label" for="snoozeEnd">End date</label><input id="snoozeEnd" class="field" type="date"></div>
+        </div>
+        <label class="snooze-everyone"><input type="checkbox" id="snoozeEveryone"> <span>Apply to everyone with this task</span></label>
+        <p id="snoozeError" class="snooze-error" style="display:none;"></p>
+        <button id="snoozeBtn" type="button" class="btn snooze-btn">😴 Snooze</button>
+        <span id="snoozeWho" hidden></span>
+      </div>
     </div>
   </div>
 
@@ -149,6 +162,11 @@
       <label for="gasWebhookSecret" class="field-label">Alexa Apps Script Secret</label>
       <input id="gasWebhookSecret" class="field" type="text" placeholder="Apps Script secret" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="margin-bottom:0.4rem;">
       <p class="modal-note small" style="margin-bottom:1.2rem;">Stays on this device only. Sends check-offs and new kid tasks to Alexa right away. Leave the URL blank to turn it off.</p>
+      <!-- v62: parents-only list of snoozed tasks -->
+      <div id="snoozedSection" class="snoozed-section" style="display:none;">
+        <div class="snooze-title">😴 Snoozed Tasks</div>
+        <div id="snoozedList"></div>
+      </div>
       <div class="btn-row">
         <button id="cancelSettings" class="btn btn-cancel">Cancel</button>
         <button id="saveSettings" class="btn btn-primary">Save</button>
@@ -188,6 +206,6 @@
   <div id="celebrationOverlay" class="celebration" aria-hidden="true"></div>
 
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
-  <script src="js/app.js?v=61"></script>
+  <script src="js/app.js?v=62"></script>
 </body>
 </html>

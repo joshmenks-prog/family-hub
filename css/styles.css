@@ -957,3 +957,19 @@ body:not([data-theme="daylight"]):not([data-theme="cottoncandy"]) .tier-platinum
 .person-dd-option:focus-visible, .person-dd-option.active { outline: none; border-color: var(--accent); }
 .person-dd-option[aria-selected="true"] { background-color: var(--accent-soft); font-weight: 700; }
 .person-dd-option[aria-selected="true"] .person-dd-name::after { content: " \2713"; color: var(--accent); }
+
+/* v62: Task Snooze (parents only) */
+.snooze-section { margin-top: 0.9rem; padding: 0.8rem; border: 1px dashed var(--border); border-radius: 12px; background: var(--input-bg); text-align: left; }
+.snooze-title { font-weight: 700; margin-bottom: 0.35rem; color: var(--text); }
+.snooze-dates-row { display: flex; gap: 0.6rem; }
+.snooze-dates-row > div { flex: 1 1 0; min-width: 0; }
+.snooze-dates-row .field { width: 100%; margin-bottom: 0.6rem; }
+.snooze-everyone { display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--text); margin-bottom: 0.6rem; }
+.snooze-error { color: var(--danger); font-size: 0.8rem; margin: 0 0 0.5rem; }
+.snooze-btn { display: block; width: 100%; padding: 0.7rem; border-radius: 10px; font-size: 0.95rem; font-weight: 700; cursor: pointer; background: var(--accent-soft); color: var(--text); border: 1px solid var(--accent); }
+.snoozed-section { margin: 0.4rem 0 1.1rem; padding-top: 0.8rem; border-top: 1px solid var(--border); text-align: left; }
+.snooze-row { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.5rem 0; border-bottom: 1px solid var(--border); }
+.snooze-info { min-width: 0; font-size: 0.9rem; color: var(--text); }
+.snooze-info small { color: var(--muted); }
+.snooze-dates { font-size: 0.8rem; color: var(--muted); }
+.snooze-remove { flex-shrink: 0; white-space: nowrap; }

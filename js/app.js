@@ -51,7 +51,7 @@ const PEOPLE = ["Ben", "Sarah", "Emma", "Josh", "Anne"];
 const CATEGORY_NAMES = categories.map(c => c.name);
 // Hygiene is non-negotiable: it can NEVER use or be bridged by a Streak Freeze.
 const FREEZE_CATEGORIES = ["School Prep", "Homework", "Chores"];
-const APP_VERSION = "v61";
+const APP_VERSION = "v62";
 const TIERS = [
   { days: 1, tier: "bronze", emoji: "🥉", label: "1-Day Bronze" },
   { days: 3, tier: "silver", emoji: "🥈", label: "3-Day Silver" },
@@ -2214,7 +2214,7 @@ function previewTasksFor(date) {
     if (keys.has(base + "|" + (r[3] || "")) || (r[4] === "a" && keys.has(base))) return;
     out.push({ id: "preview-" + date + "-" + i, title: r[1], person: r[0], assignee: r[0], category: r[2], dueTime: r[3] || "", dueDate: date, done: false, source: "preview", preview: true });
   });
-  return out;
+  return out.filter(t => !isTaskSnoozed(t, date)); // v62: snoozed forecast rows are hidden too
 }
 
 function viewDayTasks(date, cat) {
@@ -2647,6 +2647,8 @@ function connectMqtt() {
     client.subscribe(FAMILY_BONUS_TOPIC, { qos: 1 }, () => {});
     streaksSynced = false;
     client.subscribe(STREAKS_TOPIC, { qos: 1 }, () => {});
+    snoozesSynced = false;
+    client.subscribe(SNOOZES_TOPIC, { qos: 1 }, () => {}); // v62: task snooze rules
     // If the broker has nothing retained yet, share what this device already knows.
     setTimeout(() => {
       if (mqttClient !== client || !client.connected) return;
@@ -2656,6 +2658,7 @@ function connectMqtt() {
       // v45: nothing retained on family/hub/streaks yet -> seed it with this device's streaks
       // v47: only seed if the broker confirmed there is no retained message (checked with a non-retained probe).
       if (!streaksSynced) probeStreaksRetained(client);
+      if (!snoozesSynced && snoozes.length) publishSnoozes(); // v62: broker has no snooze rules yet -> share ours
     }, 2500);
   });
   client.on("message", (topic, payload, packet) => {
@@ -2663,6 +2666,7 @@ function connectMqtt() {
     if (topic === SWEEPS_TOPIC) { handleSweepsPayload(payload.toString()); return; }
     if (topic === FAMILY_BONUS_TOPIC) { if (handleFamilyBonusPayload(payload.toString()) && currentUser) render(); return; }
     if (topic === STREAKS_TOPIC) { handleStreaksPayload(payload.toString(), packet); return; }
+    if (topic === SNOOZES_TOPIC) { handleSnoozesPayload(payload.toString()); return; } // v62
     if (topic !== MQTT_TOPIC) return;
     lastMqttMessageAt = Date.now();
     try {
@@ -2822,9 +2826,250 @@ function showToast(message, kind) {
   }, 4500);
 }
 
-// Extra chores (earnsFreeze) never block a streak - only regular tasks count.
+// ===== v62: parents-only Task Snooze (a task doesn't apply on dates inside [startDate, endDate]) =====
+// Rules: { id, person, title, category, startDate, endDate, updatedAt, createdBy, deleted? }.
+// person is a name, or "*" = everyone with a task of this title. Synced retained on family/hub/snoozes;
+// per-rule newest updatedAt wins, and deleted: true tombstones keep removals synced.
+const SNOOZES_KEY = "family_hub_snoozes_v1";
+const SNOOZES_TOPIC = "family/hub/snoozes";
+let snoozesSynced = false;
+
+function isDateStr(d) { return typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d); }
+function normSnoozeTitle(t) { return String(t === null || t === undefined ? "" : t).trim().toLowerCase(); }
+
+function normSnoozeRule(r) {
+  if (!r || typeof r !== "object" || r.id == null || r.id === "") return null;
+  const title = String(r.title === null || r.title === undefined ? "" : r.title).trim();
+  const person = r.person === "*" ? "*" : String(r.person || "").trim();
+  if (!title || !person || !isDateStr(r.startDate) || !isDateStr(r.endDate)) return null;
+  const out = {
+    id: String(r.id),
+    person,
+    title,
+    category: r.category ? String(r.category) : "",
+    startDate: r.startDate,
+    endDate: r.endDate < r.startDate ? r.startDate : r.endDate,
+    updatedAt: typeof r.updatedAt === "string" ? r.updatedAt : (Number(r.updatedAt) > 0 ? new Date(Number(r.updatedAt)).toISOString() : ""),
+    createdBy: r.createdBy ? String(r.createdBy) : ""
+  };
+  if (r.deleted === true) out.deleted = true;
+  return out;
+}
+
+function normSnoozeList(raw) {
+  const list = Array.isArray(raw) ? raw : (raw && Array.isArray(raw.snoozes) ? raw.snoozes : []);
+  const byId = {};
+  list.forEach(r => {
+    const n = normSnoozeRule(r);
+    if (!n) return;
+    const prev = byId[n.id];
+    if (!prev || snoozeNewer(n, prev)) byId[n.id] = n;
+  });
+  return Object.keys(byId).sort().map(id => byId[id]);
+}
+
+// Newest updatedAt wins; on an exact tie a tombstone wins (a removal is never undone by an equal-time copy).
+function snoozeNewer(a, b) {
+  const x = a.updatedAt || "", y = b.updatedAt || "";
+  if (x !== y) return x > y;
+  return Boolean(a.deleted) && !b.deleted;
+}
+
+let snoozes = (() => { try { return normSnoozeList(JSON.parse(localStorage.getItem(SNOOZES_KEY))); } catch (e) { return []; } })();
+
+function saveSnoozes() {
+  try { localStorage.setItem(SNOOZES_KEY, JSON.stringify(snoozes)); } catch (e) {}
+}
+
+function activeSnoozes() { return snoozes.filter(r => !r.deleted); }
+
+// True when a non-deleted rule covers this task (same title, same person or "*") on the given date (inclusive).
+function isTaskSnoozed(task, date) {
+  if (!task || !snoozes.length) return false;
+  const d = date || getTaskDate(task);
+  if (!d) return false;
+  const title = normSnoozeTitle(task.title);
+  if (!title) return false;
+  const who = task.person || task.assignee;
+  return snoozes.some(r => !r.deleted && normSnoozeTitle(r.title) === title
+    && (r.person === "*" || r.person === who)
+    && r.startDate <= d && d <= r.endDate);
+}
+
+// v62: a day whose tasks were all snoozed counts as a no-task day, so the v61 paused-streak logic pauses it
+// (instead of "unknown" when the generated schedule still lists the snoozed task).
+function snoozedAwayOn(person, category, date) {
+  if (!snoozes.length) return false;
+  return tasks.some(t => t.person === person && getTaskDate(t) === date && !t.earnsFreeze && (!category || t.category === category) && isTaskSnoozed(t, date));
+}
+function familySnoozedAwayOn(category, date) {
+  if (!snoozes.length) return false;
+  return tasks.some(t => getTaskDate(t) === date && !t.earnsFreeze && (!category || t.category === category) && isTaskSnoozed(t, date));
+}
+
+function publishSnoozes() {
+  if (!(mqttClient && mqttClient.connected)) return false;
+  try {
+    mqttClient.publish(SNOOZES_TOPIC, JSON.stringify({ v: 1, updatedAt: new Date().toISOString(), snoozes: normSnoozeList(snoozes) }), { qos: 1, retain: true });
+    return true;
+  } catch (e) {
+    console.log("MQTT publish snoozes failed", e);
+    return false;
+  }
+}
+
+// Merge another device's rules: per id, newest updatedAt wins. Returns { changed, outdated }.
+function mergeSnoozes(incoming) {
+  const res = { changed: false, outdated: false };
+  const inc = normSnoozeList(incoming);
+  const local = {};
+  snoozes.forEach(r => { local[r.id] = r; });
+  const seen = {};
+  inc.forEach(r => {
+    seen[r.id] = true;
+    const mine = local[r.id];
+    if (!mine) { local[r.id] = r; res.changed = true; }
+    else if (snoozeNewer(r, mine)) { local[r.id] = r; res.changed = true; }
+    else if (snoozeNewer(mine, r)) { res.outdated = true; }
+  });
+  snoozes.forEach(r => { if (!seen[r.id]) res.outdated = true; });
+  if (res.changed) {
+    snoozes = Object.keys(local).sort().map(id => local[id]);
+    saveSnoozes();
+  }
+  return res;
+}
+
+function handleSnoozesPayload(text) {
+  snoozesSynced = true;
+  let data;
+  try { data = JSON.parse(text); } catch (e) { return false; }
+  const res = mergeSnoozes(data);
+  if (res.changed) {
+    updateStreaks();
+    if (currentUser) render();
+    renderSnoozeSettings();
+  }
+  if (res.outdated) publishSnoozes();
+  return res.changed;
+}
+
+function snoozeStamp() {
+  let newest = "";
+  snoozes.forEach(r => { if ((r.updatedAt || "") > newest) newest = r.updatedAt; });
+  const now = new Date().toISOString();
+  if (newest && newest >= now) return new Date(new Date(newest).getTime() + 1).toISOString();
+  return now;
+}
+
+// Parents only. Returns the saved rule, or null.
+function addSnooze(person, title, category, startDate, endDate, everyone) {
+  if (!isParent()) return null;
+  title = String(title || "").trim();
+  if (!title || !isDateStr(startDate) || !isDateStr(endDate) || endDate < startDate) return null;
+  const who = everyone ? "*" : String(person || "").trim();
+  if (!who) return null;
+  const rule = {
+    id: "snz-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8),
+    person: who, title, category: category ? String(category) : "",
+    startDate, endDate, updatedAt: snoozeStamp(), createdBy: currentUser
+  };
+  snoozes.push(rule);
+  snoozes = normSnoozeList(snoozes);
+  saveSnoozes();
+  publishSnoozes();
+  updateStreaks();
+  return rule;
+}
+
+// Parents only. Marks the rule deleted (tombstone) and syncs. Returns true if removed.
+function removeSnooze(id) {
+  if (!isParent()) return false;
+  const r = snoozes.find(x => x.id === String(id));
+  if (!r || r.deleted) return false;
+  r.deleted = true;
+  r.updatedAt = snoozeStamp();
+  saveSnoozes();
+  publishSnoozes();
+  updateStreaks();
+  return true;
+}
+
+function snoozeRangeLabel(r) {
+  const f = d => parseYmd(d).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return r.startDate === r.endDate ? f(r.startDate) : f(r.startDate) + " → " + f(r.endDate);
+}
+
+// Edit Task modal: show the Snooze section only to parents editing an existing task.
+function setupSnoozeSection(task) {
+  const box = document.getElementById("snoozeSection");
+  if (!box) return;
+  const show = Boolean(task && isParent());
+  box.style.display = show ? "block" : "none";
+  if (!show) return;
+  const start = getTaskDate(task) || todayStr();
+  const sEl = document.getElementById("snoozeStart"), eEl = document.getElementById("snoozeEnd");
+  if (sEl) sEl.value = start;
+  if (eEl) eEl.value = addDaysStr(start, 7);
+  const all = document.getElementById("snoozeEveryone");
+  if (all) all.checked = false;
+  const err = document.getElementById("snoozeError");
+  if (err) { err.textContent = ""; err.style.display = "none"; }
+  const who = document.getElementById("snoozeWho");
+  if (who) who.textContent = task.person || task.assignee || "";
+}
+
+function snoozeEditingTask() {
+  if (!isParent()) return false; // parents only
+  if (editingTaskId == null) return false;
+  const task = tasks.find(t => String(t.id) === String(editingTaskId));
+  if (!task) return false;
+  const sEl = document.getElementById("snoozeStart"), eEl = document.getElementById("snoozeEnd");
+  const start = sEl ? String(sEl.value || "") : "", end = eEl ? String(eEl.value || "") : "";
+  const err = document.getElementById("snoozeError");
+  const fail = msg => { if (err) { err.textContent = msg; err.style.display = "block"; } return false; };
+  if (!isDateStr(start) || !isDateStr(end)) return fail("Pick a start date and an end date.");
+  if (end < start) return fail("The end date must be on or after the start date.");
+  const allEl = document.getElementById("snoozeEveryone");
+  const everyone = Boolean(allEl && allEl.checked);
+  const rule = addSnooze(task.person || task.assignee, task.title, task.category, start, end, everyone);
+  if (!rule) return false;
+  closeAddModal();
+  showToast("😴 Snoozed \"" + task.title + "\" for " + (everyone ? "everyone" : rule.person) + " (" + snoozeRangeLabel(rule) + ")", "info");
+  render();
+  renderSnoozeSettings();
+  return true;
+}
+
+// Settings modal (parents only): list active snooze rules with Remove / Un-snooze.
+function renderSnoozeSettings() {
+  const box = document.getElementById("snoozedList");
+  const sec = document.getElementById("snoozedSection");
+  if (sec) sec.style.display = isParent() ? "block" : "none";
+  if (!box) return;
+  if (!isParent()) { box.innerHTML = ""; return; }
+  const list = activeSnoozes().slice().sort((a, b) => (a.startDate < b.startDate ? -1 : a.startDate > b.startDate ? 1 : String(a.title).localeCompare(String(b.title))));
+  if (!list.length) { box.innerHTML = '<p class="modal-note small" style="margin:0;">No snoozed tasks.</p>'; return; }
+  const today = todayStr();
+  box.innerHTML = list.map(r =>
+    '<div class="snooze-row" data-snooze-id="' + esc(r.id) + '">' +
+      '<div class="snooze-info"><strong>' + esc(r.title) + '</strong> <small>· ' + esc(r.person === "*" ? "Everyone" : r.person) + '</small>' +
+      '<div class="snooze-dates">' + esc(snoozeRangeLabel(r)) + (r.endDate < today ? ' <small class="dim">(ended)</small>' : (r.startDate > today ? ' <small class="dim">(upcoming)</small>' : "")) + '</div></div>' +
+      '<button type="button" class="mini-btn snooze-remove" data-unsnooze="' + esc(r.id) + '">Remove / Un-snooze</button>' +
+    '</div>').join("");
+}
+
+function unsnoozeFromSettings(id) {
+  if (!isParent()) return false;
+  const ok = removeSnooze(id);
+  renderSnoozeSettings();
+  if (ok) { showToast("Task un-snoozed", "info"); render(); }
+  return ok;
+}
+
+// Extra chores (earnsFreeze) never block a streak - only regular tasks count. v62: snoozed tasks don't count either.
 function getRequiredTasks(person, category, date) {
-  return tasks.filter(t => t.person === person && getTaskDate(t) === date && !t.earnsFreeze && (!category || t.category === category));
+  return tasks.filter(t => t.person === person && getTaskDate(t) === date && !t.earnsFreeze && (!category || t.category === category) && !isTaskSnoozed(t, date));
 }
 
 function getFamilyStatus(today) {
@@ -2990,7 +3235,7 @@ function familyDayOutcome(category, date) {
     // Loaded day without tasks here: only "no tasks" if the generated schedule agrees.
     if (sched && sched[date]) {
       const has = category ? sched[date].some(p => p.endsWith("|" + category)) : sched[date].length > 0;
-      if (has) return "unknown";
+      if (has) return familySnoozedAwayOn(category, date) ? "empty" : "unknown"; // v62
     }
     return "empty";
   }
@@ -3156,7 +3401,7 @@ function dayOutcome(person, category, date) {
     const sched0 = forecast && forecast.schedule;
     if (sched0 && sched0[date]) {
       const has0 = category ? sched0[date].includes(person + "|" + category) : sched0[date].some(p => p.indexOf(person + "|") === 0);
-      if (has0) return "unknown";
+      if (has0) return snoozedAwayOn(person, category, date) ? "empty" : "unknown"; // v62
     }
     if (!dateHasTaskData(date) && !(sched0 && sched0[date])) return "unknown";
     return "empty";
@@ -3169,7 +3414,7 @@ function dayOutcome(person, category, date) {
       const sched = forecast && forecast.schedule;
       if (sched && sched[date]) {
         const has = category ? sched[date].includes(person + "|" + category) : sched[date].some(p => p.indexOf(person + "|") === 0);
-        if (has) return "unknown";
+        if (has) return snoozedAwayOn(person, category, date) ? "empty" : "unknown"; // v62
       }
       return "empty";
     }
@@ -3401,8 +3646,10 @@ function bankFreeze(person) {
 }
 
 function getFilteredTasks() {
-  if (viewFilter === "all") return tasks;
-  return tasks.filter(t => t.person === viewFilter);
+  // v62: snoozed tasks are hidden on the dates inside their snooze range.
+  const visible = snoozes.length ? tasks.filter(t => !isTaskSnoozed(t, getTaskDate(t))) : tasks;
+  if (viewFilter === "all") return visible;
+  return visible.filter(t => t.person === viewFilter);
 }
 
 function getIcon(cat) {
@@ -3479,6 +3726,7 @@ function openAddModal(task = null) {
   document.getElementById("saveAdd").textContent = task ? "Save" : "Add";
   const delBtn = document.getElementById("deleteTaskBtn"); // v56: edit mode only; v59: parents, or a kid's own self-created task
   if (delBtn) delBtn.style.display = (task && canModifyTask(task)) ? "block" : "none";
+  setupSnoozeSection(task); // v62: parents-only Snooze section (edit mode only)
   addModal.style.display = "flex";
 }
 
@@ -3487,6 +3735,8 @@ function closeAddModal() {
   editingTaskId = null;
   const delBtn = document.getElementById("deleteTaskBtn");
   if (delBtn) delBtn.style.display = "none";
+  const snz = document.getElementById("snoozeSection"); // v62
+  if (snz) snz.style.display = "none";
 }
 
 // ===== v56: parents-only task deletion, synced with tombstones =====
@@ -3600,6 +3850,7 @@ function openSettings() {
   document.getElementById("flespiToken").value = flespiToken;
   document.getElementById("gasWebhookUrl").value = gasWebhookUrl; // v49
   document.getElementById("gasWebhookSecret").value = gasWebhookSecret; // v49
+  renderSnoozeSettings(); // v62
   settingsModal.style.display = "flex";
 }
 
@@ -4004,6 +4255,8 @@ if (floatingAdd) floatingAdd.onclick = () => openAddModal();
 document.getElementById("cancelAdd").onclick = closeAddModal;
 document.getElementById("saveAdd").onclick = saveNewTask;
 { const delBtn = document.getElementById("deleteTaskBtn"); if (delBtn) delBtn.onclick = deleteEditingTask; } // v56
+{ const snzBtn = document.getElementById("snoozeBtn"); if (snzBtn) snzBtn.onclick = snoozeEditingTask; } // v62
+{ const snzList = document.getElementById("snoozedList"); if (snzList) snzList.addEventListener("click", e => { const b = e.target && e.target.closest && e.target.closest("[data-unsnooze]"); if (b) unsnoozeFromSettings(b.dataset.unsnooze); }); } // v62
 document.getElementById("settingsBtn").onclick = openSettings;
 document.getElementById("cancelSettings").onclick = closeSettings;
 document.getElementById("saveSettings").onclick = saveSettings;
