@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-25T05:34:46-10:00",
+  "updatedAt": "2026-12-25T21:32:41-10:00",
   "date": "2026-12-25",
   "tasks": [
     {
@@ -2622,8 +2622,8 @@
       "dueDate": "2026-12-24",
       "dueTime": "15:30",
       "alexaTime": "3:30 PM",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "alexa"
     },
     {
@@ -3178,8 +3178,8 @@
       "category": "Hygiene",
       "dueDate": "2026-12-24",
       "dueTime": "06:40",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -3191,7 +3191,8 @@
         4,
         5,
         6
-      ]
+      ],
+      "updatedAt": "2026-12-25T20:10:33.684Z"
     },
     {
       "id": "2026-12-24-sarah-deodorant-on-0645",
@@ -3201,8 +3202,8 @@
       "category": "Hygiene",
       "dueDate": "2026-12-24",
       "dueTime": "06:45",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -3214,7 +3215,8 @@
         4,
         5,
         6
-      ]
+      ],
+      "updatedAt": "2026-12-25T20:10:34.051Z"
     },
     {
       "id": "2026-12-24-sarah-brush-teeth-2030",
@@ -3224,8 +3226,8 @@
       "category": "Hygiene",
       "dueDate": "2026-12-24",
       "dueTime": "20:30",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -3237,7 +3239,8 @@
         4,
         5,
         6
-      ]
+      ],
+      "updatedAt": "2026-12-25T20:10:34.571Z"
     },
     {
       "id": "2026-12-24-sarah-shower-2045",
@@ -3247,8 +3250,8 @@
       "category": "Hygiene",
       "dueDate": "2026-12-24",
       "dueTime": "20:45",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -3260,7 +3263,8 @@
         4,
         5,
         6
-      ]
+      ],
+      "updatedAt": "2026-12-25T20:10:34.996Z"
     },
     {
       "id": "2026-12-25-anne-shower-0615",
