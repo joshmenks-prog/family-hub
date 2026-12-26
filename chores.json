@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-25T21:32:41-10:00",
+  "updatedAt": "2026-12-25T21:34:50-10:00",
   "date": "2026-12-25",
   "tasks": [
     {
@@ -2569,9 +2569,10 @@
       "dueDate": "2026-12-24",
       "dueTime": "15:30",
       "alexaTime": "3:30 PM",
-      "done": false,
-      "completed": false,
-      "source": "alexa"
+      "done": true,
+      "completed": true,
+      "source": "alexa",
+      "updatedAt": "2026-12-25T21:34:50-10:00"
     },
     {
       "id": "2026-12-24-ben-load-dish-washer",
@@ -2582,9 +2583,10 @@
       "dueDate": "2026-12-24",
       "dueTime": "18:00",
       "alexaTime": "6:00 PM",
-      "done": false,
-      "completed": false,
-      "source": "alexa"
+      "done": true,
+      "completed": true,
+      "source": "alexa",
+      "updatedAt": "2026-12-25T21:34:50-10:00"
     },
     {
       "id": "2026-12-24-ben-set-table",
@@ -2595,9 +2597,10 @@
       "dueDate": "2026-12-24",
       "dueTime": "18:00",
       "alexaTime": "6:00 PM",
-      "done": false,
-      "completed": false,
-      "source": "alexa"
+      "done": true,
+      "completed": true,
+      "source": "alexa",
+      "updatedAt": "2026-12-25T21:34:50-10:00"
     },
     {
       "id": "2026-12-24-sarah-empty-dish-washer",
@@ -2635,9 +2638,10 @@
       "dueDate": "2026-12-24",
       "dueTime": "18:00",
       "alexaTime": "6:00 PM",
-      "done": false,
-      "completed": false,
-      "source": "alexa"
+      "done": true,
+      "completed": true,
+      "source": "alexa",
+      "updatedAt": "2026-12-25T21:34:50-10:00"
     },
     {
       "id": "2026-12-24-emma-recycling",
@@ -2648,9 +2652,10 @@
       "dueDate": "2026-12-24",
       "dueTime": "15:30",
       "alexaTime": "3:30 PM",
-      "done": false,
-      "completed": false,
-      "source": "alexa"
+      "done": true,
+      "completed": true,
+      "source": "alexa",
+      "updatedAt": "2026-12-25T21:34:50-10:00"
     },
     {
       "id": "2026-12-25-ben-sun-room-floor",
@@ -2732,9 +2737,10 @@
       "category": "Chores",
       "dueDate": "2026-12-25",
       "dueTime": "18:00",
-      "done": false,
-      "completed": false,
-      "source": "alexa"
+      "done": true,
+      "completed": true,
+      "source": "alexa",
+      "updatedAt": "2026-12-25T21:34:50-10:00"
     },
     {
       "id": "2026-12-25-sarah-hand-washing",
@@ -4089,54 +4095,6 @@
   ],
   "recentCheckOffs": [
     {
-      "title": "Set table",
-      "person": "Emma",
-      "assignee": "Emma",
-      "category": "Chores",
-      "dueDate": "2026-12-20",
-      "detectedAt": "2026-12-21T21:33:46-10:00"
-    },
-    {
-      "title": "Empty dish washer",
-      "person": "Sarah",
-      "assignee": "Sarah",
-      "category": "Chores",
-      "dueDate": "2026-12-21",
-      "detectedAt": "2026-12-21T21:33:46-10:00"
-    },
-    {
-      "title": "Load dish washer",
-      "person": "Ben",
-      "assignee": "Ben",
-      "category": "Chores",
-      "dueDate": "2026-12-21",
-      "detectedAt": "2026-12-22T21:42:18-10:00"
-    },
-    {
-      "title": "Trash bins",
-      "person": "Ben",
-      "assignee": "Ben",
-      "category": "Chores",
-      "dueDate": "2026-12-21",
-      "detectedAt": "2026-12-22T21:42:18-10:00"
-    },
-    {
-      "title": "Set table",
-      "person": "Ben",
-      "assignee": "Ben",
-      "category": "Chores",
-      "dueDate": "2026-12-21",
-      "detectedAt": "2026-12-22T21:42:18-10:00"
-    },
-    {
-      "title": "Wipe counters",
-      "person": "Sarah",
-      "assignee": "Sarah",
-      "category": "Chores",
-      "dueDate": "2026-12-21",
-      "detectedAt": "2026-12-22T21:42:18-10:00"
-    },
-    {
       "title": "Hand washing",
       "person": "Emma",
       "assignee": "Emma",
@@ -4246,6 +4204,48 @@
       "category": "Chores",
       "dueDate": "2026-12-24",
       "detectedAt": "2026-12-24T21:40:41-10:00"
+    },
+    {
+      "title": "Trash bins",
+      "assignee": "Ben",
+      "category": "Chores",
+      "dueDate": "2026-12-24",
+      "detectedAt": "2026-12-25T21:34:50-10:00"
+    },
+    {
+      "title": "Load dish washer",
+      "assignee": "Ben",
+      "category": "Chores",
+      "dueDate": "2026-12-24",
+      "detectedAt": "2026-12-25T21:34:50-10:00"
+    },
+    {
+      "title": "Set table",
+      "assignee": "Ben",
+      "category": "Chores",
+      "dueDate": "2026-12-24",
+      "detectedAt": "2026-12-25T21:34:50-10:00"
+    },
+    {
+      "title": "Hand washing",
+      "assignee": "Emma",
+      "category": "Chores",
+      "dueDate": "2026-12-24",
+      "detectedAt": "2026-12-25T21:34:50-10:00"
+    },
+    {
+      "title": "Recycling",
+      "assignee": "Emma",
+      "category": "Chores",
+      "dueDate": "2026-12-24",
+      "detectedAt": "2026-12-25T21:34:50-10:00"
+    },
+    {
+      "title": "Set table",
+      "assignee": "Sarah",
+      "category": "Chores",
+      "dueDate": "2026-12-25",
+      "detectedAt": "2026-12-25T21:34:50-10:00"
     }
   ]
 }
