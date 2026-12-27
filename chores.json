@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-26T05:41:59-10:00",
+  "updatedAt": "2026-12-26T21:41:17-10:00",
   "date": "2026-12-26",
   "tasks": [
     {
@@ -2665,9 +2665,10 @@
       "category": "Chores",
       "dueDate": "2026-12-25",
       "dueTime": "15:30",
-      "done": false,
-      "completed": false,
-      "source": "alexa"
+      "done": true,
+      "completed": true,
+      "source": "alexa",
+      "updatedAt": "2026-12-26T21:41:17-10:00"
     },
     {
       "id": "2026-12-25-ben-den-floor",
@@ -2677,9 +2678,10 @@
       "category": "Chores",
       "dueDate": "2026-12-25",
       "dueTime": "15:30",
-      "done": false,
-      "completed": false,
-      "source": "alexa"
+      "done": true,
+      "completed": true,
+      "source": "alexa",
+      "updatedAt": "2026-12-26T21:41:17-10:00"
     },
     {
       "id": "2026-12-25-ben-empty-dish-washer",
@@ -2689,9 +2691,10 @@
       "category": "Chores",
       "dueDate": "2026-12-25",
       "dueTime": "15:30",
-      "done": false,
-      "completed": false,
-      "source": "alexa"
+      "done": true,
+      "completed": true,
+      "source": "alexa",
+      "updatedAt": "2026-12-26T21:41:17-10:00"
     },
     {
       "id": "2026-12-25-ben-recycling",
@@ -2701,9 +2704,10 @@
       "category": "Chores",
       "dueDate": "2026-12-25",
       "dueTime": "15:30",
-      "done": false,
-      "completed": false,
-      "source": "alexa"
+      "done": true,
+      "completed": true,
+      "source": "alexa",
+      "updatedAt": "2026-12-26T21:41:17-10:00"
     },
     {
       "id": "2026-12-25-ben-sort-laundry-warms-colds-delicates",
@@ -2713,9 +2717,10 @@
       "category": "Chores",
       "dueDate": "2026-12-25",
       "dueTime": "15:30",
-      "done": false,
-      "completed": false,
-      "source": "alexa"
+      "done": true,
+      "completed": true,
+      "source": "alexa",
+      "updatedAt": "2026-12-26T21:41:17-10:00"
     },
     {
       "id": "2026-12-25-sarah-sort-laundry-warms-colds-delicates",
@@ -2725,9 +2730,10 @@
       "category": "Chores",
       "dueDate": "2026-12-25",
       "dueTime": "15:30",
-      "done": false,
-      "completed": false,
-      "source": "alexa"
+      "done": true,
+      "completed": true,
+      "source": "alexa",
+      "updatedAt": "2026-12-26T21:41:17-10:00"
     },
     {
       "id": "2026-12-25-sarah-set-table",
@@ -2750,9 +2756,10 @@
       "category": "Chores",
       "dueDate": "2026-12-25",
       "dueTime": "18:00",
-      "done": false,
-      "completed": false,
-      "source": "alexa"
+      "done": true,
+      "completed": true,
+      "source": "alexa",
+      "updatedAt": "2026-12-26T21:41:17-10:00"
     },
     {
       "id": "2026-12-25-emma-wipe-counters",
@@ -2762,9 +2769,10 @@
       "category": "Chores",
       "dueDate": "2026-12-25",
       "dueTime": "15:30",
-      "done": false,
-      "completed": false,
-      "source": "alexa"
+      "done": true,
+      "completed": true,
+      "source": "alexa",
+      "updatedAt": "2026-12-26T21:41:17-10:00"
     },
     {
       "id": "2026-12-25-emma-sort-laundry-warms-colds-delicates",
@@ -2774,9 +2782,10 @@
       "category": "Chores",
       "dueDate": "2026-12-25",
       "dueTime": "15:30",
-      "done": false,
-      "completed": false,
-      "source": "alexa"
+      "done": true,
+      "completed": true,
+      "source": "alexa",
+      "updatedAt": "2026-12-26T21:41:17-10:00"
     },
     {
       "id": "2026-12-25-emma-load-dish-washer",
@@ -2786,9 +2795,10 @@
       "category": "Chores",
       "dueDate": "2026-12-25",
       "dueTime": "18:00",
-      "done": false,
-      "completed": false,
-      "source": "alexa"
+      "done": true,
+      "completed": true,
+      "source": "alexa",
+      "updatedAt": "2026-12-26T21:41:17-10:00"
     },
     {
       "id": "2026-12-26-ben-wipe-counters",
@@ -4260,86 +4270,6 @@
   ],
   "recentCheckOffs": [
     {
-      "title": "Hand washing",
-      "person": "Emma",
-      "assignee": "Emma",
-      "category": "Chores",
-      "dueDate": "2026-12-21",
-      "detectedAt": "2026-12-22T21:42:18-10:00"
-    },
-    {
-      "title": "Recycling",
-      "person": "Emma",
-      "assignee": "Emma",
-      "category": "Chores",
-      "dueDate": "2026-12-21",
-      "detectedAt": "2026-12-22T21:42:18-10:00"
-    },
-    {
-      "title": "Wipe counters",
-      "person": "Emma",
-      "assignee": "Emma",
-      "category": "Chores",
-      "dueDate": "2026-12-22",
-      "detectedAt": "2026-12-22T21:42:18-10:00"
-    },
-    {
-      "title": "Set table",
-      "person": "Sarah",
-      "assignee": "Sarah",
-      "category": "Chores",
-      "dueDate": "2026-12-22",
-      "detectedAt": "2026-12-22T21:42:18-10:00"
-    },
-    {
-      "title": "Load dish washer",
-      "person": "Emma",
-      "assignee": "Emma",
-      "category": "Chores",
-      "dueDate": "2026-12-22",
-      "detectedAt": "2026-12-22T21:42:18-10:00"
-    },
-    {
-      "title": "Hand washing",
-      "person": "Sarah",
-      "assignee": "Sarah",
-      "category": "Chores",
-      "dueDate": "2026-12-22",
-      "detectedAt": "2026-12-22T21:42:18-10:00"
-    },
-    {
-      "title": "Empty dish washer",
-      "person": "Ben",
-      "assignee": "Ben",
-      "category": "Chores",
-      "dueDate": "2026-12-22",
-      "detectedAt": "2026-12-24T21:37:30-10:00"
-    },
-    {
-      "title": "Recycling",
-      "person": "Ben",
-      "assignee": "Ben",
-      "category": "Chores",
-      "dueDate": "2026-12-22",
-      "detectedAt": "2026-12-24T21:37:30-10:00"
-    },
-    {
-      "title": "Hand washing",
-      "person": "Ben",
-      "assignee": "Ben",
-      "category": "Chores",
-      "dueDate": "2026-12-23",
-      "detectedAt": "2026-12-24T21:37:30-10:00"
-    },
-    {
-      "title": "Wipe counters",
-      "person": "Ben",
-      "assignee": "Ben",
-      "category": "Chores",
-      "dueDate": "2026-12-23",
-      "detectedAt": "2026-12-24T21:37:30-10:00"
-    },
-    {
       "title": "Set table",
       "person": "Emma",
       "assignee": "Emma",
@@ -4411,6 +4341,76 @@
       "category": "Chores",
       "dueDate": "2026-12-25",
       "detectedAt": "2026-12-25T21:34:50-10:00"
+    },
+    {
+      "title": "Sun room floor",
+      "assignee": "Ben",
+      "category": "Chores",
+      "dueDate": "2026-12-25",
+      "detectedAt": "2026-12-26T21:41:17-10:00"
+    },
+    {
+      "title": "Den floor",
+      "assignee": "Ben",
+      "category": "Chores",
+      "dueDate": "2026-12-25",
+      "detectedAt": "2026-12-26T21:41:17-10:00"
+    },
+    {
+      "title": "Empty dish washer",
+      "assignee": "Ben",
+      "category": "Chores",
+      "dueDate": "2026-12-25",
+      "detectedAt": "2026-12-26T21:41:17-10:00"
+    },
+    {
+      "title": "Recycling",
+      "assignee": "Ben",
+      "category": "Chores",
+      "dueDate": "2026-12-25",
+      "detectedAt": "2026-12-26T21:41:17-10:00"
+    },
+    {
+      "title": "Sort laundry (warms, colds, delicates)",
+      "assignee": "Ben",
+      "category": "Chores",
+      "dueDate": "2026-12-25",
+      "detectedAt": "2026-12-26T21:41:17-10:00"
+    },
+    {
+      "title": "Sort laundry (warms, colds, delicates)",
+      "assignee": "Sarah",
+      "category": "Chores",
+      "dueDate": "2026-12-25",
+      "detectedAt": "2026-12-26T21:41:17-10:00"
+    },
+    {
+      "title": "Hand washing",
+      "assignee": "Sarah",
+      "category": "Chores",
+      "dueDate": "2026-12-25",
+      "detectedAt": "2026-12-26T21:41:17-10:00"
+    },
+    {
+      "title": "Wipe counters",
+      "assignee": "Emma",
+      "category": "Chores",
+      "dueDate": "2026-12-25",
+      "detectedAt": "2026-12-26T21:41:17-10:00"
+    },
+    {
+      "title": "Sort laundry (warms, colds, delicates)",
+      "assignee": "Emma",
+      "category": "Chores",
+      "dueDate": "2026-12-25",
+      "detectedAt": "2026-12-26T21:41:17-10:00"
+    },
+    {
+      "title": "Load dish washer",
+      "assignee": "Emma",
+      "category": "Chores",
+      "dueDate": "2026-12-25",
+      "detectedAt": "2026-12-26T21:41:17-10:00"
     }
   ]
 }
