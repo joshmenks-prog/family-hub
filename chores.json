@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-28T05:45:34-10:00",
+  "updatedAt": "2026-12-28T05:48:28-10:00",
   "date": "2026-12-28",
   "tasks": [
     {
@@ -3304,6 +3304,90 @@
       "assignee": "Emma",
       "category": "Chores",
       "dueDate": "2026-12-27",
+      "dueTime": "18:00",
+      "done": false,
+      "completed": false,
+      "source": "alexa"
+    },
+    {
+      "id": "2026-12-28-ben-trash-bins",
+      "title": "Trash bins",
+      "person": "Ben",
+      "assignee": "Ben",
+      "category": "Chores",
+      "dueDate": "2026-12-28",
+      "dueTime": "15:30",
+      "done": false,
+      "completed": false,
+      "source": "alexa"
+    },
+    {
+      "id": "2026-12-28-ben-empty-dish-washer",
+      "title": "Empty dish washer",
+      "person": "Ben",
+      "assignee": "Ben",
+      "category": "Chores",
+      "dueDate": "2026-12-28",
+      "dueTime": "15:30",
+      "done": false,
+      "completed": false,
+      "source": "alexa"
+    },
+    {
+      "id": "2026-12-28-ben-recycling",
+      "title": "Recycling",
+      "person": "Ben",
+      "assignee": "Ben",
+      "category": "Chores",
+      "dueDate": "2026-12-28",
+      "dueTime": "15:30",
+      "done": false,
+      "completed": false,
+      "source": "alexa"
+    },
+    {
+      "id": "2026-12-28-sarah-set-table",
+      "title": "Set table",
+      "person": "Sarah",
+      "assignee": "Sarah",
+      "category": "Chores",
+      "dueDate": "2026-12-28",
+      "dueTime": "18:00",
+      "done": false,
+      "completed": false,
+      "source": "alexa"
+    },
+    {
+      "id": "2026-12-28-sarah-hand-washing",
+      "title": "Hand washing",
+      "person": "Sarah",
+      "assignee": "Sarah",
+      "category": "Chores",
+      "dueDate": "2026-12-28",
+      "dueTime": "18:00",
+      "done": false,
+      "completed": false,
+      "source": "alexa"
+    },
+    {
+      "id": "2026-12-28-emma-wipe-counters",
+      "title": "Wipe counters",
+      "person": "Emma",
+      "assignee": "Emma",
+      "category": "Chores",
+      "dueDate": "2026-12-28",
+      "dueTime": "15:30",
+      "done": false,
+      "completed": false,
+      "source": "alexa"
+    },
+    {
+      "id": "2026-12-28-emma-load-dish-washer",
+      "title": "Load dish washer",
+      "person": "Emma",
+      "assignee": "Emma",
+      "category": "Chores",
+      "dueDate": "2026-12-28",
       "dueTime": "18:00",
       "done": false,
       "completed": false,
