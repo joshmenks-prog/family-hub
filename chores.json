@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2027-01-01T05:40:52-10:00",
+  "updatedAt": "2027-01-01T12:13:24-10:00",
   "date": "2027-01-01",
   "tasks": [
     {
@@ -4868,6 +4868,42 @@
       ]
     },
     {
+      "id": "2027-01-02-ben-devotions-5-min-0645",
+      "title": "Devotions (5 min)",
+      "person": "Ben",
+      "assignee": "Ben",
+      "category": "School Prep",
+      "dueDate": "2027-01-02",
+      "dueTime": "06:45",
+      "done": false,
+      "completed": false,
+      "source": "hub",
+      "hubOnly": true,
+      "repeating": true,
+      "days": [
+        6
+      ],
+      "ignoreSchoolHolidays": true
+    },
+    {
+      "id": "2027-01-02-ben-prayer-time-5-min-0645",
+      "title": "Prayer time (5 min)",
+      "person": "Ben",
+      "assignee": "Ben",
+      "category": "School Prep",
+      "dueDate": "2027-01-02",
+      "dueTime": "06:45",
+      "done": false,
+      "completed": false,
+      "source": "hub",
+      "hubOnly": true,
+      "repeating": true,
+      "days": [
+        6
+      ],
+      "ignoreSchoolHolidays": true
+    },
+    {
       "id": "2027-01-02-ben-bedroom-floors-0900",
       "title": "Bedroom floors",
       "person": "Ben",
@@ -5066,6 +5102,42 @@
         5,
         6
       ]
+    },
+    {
+      "id": "2027-01-02-emma-devotions-5-min-0645",
+      "title": "Devotions (5 min)",
+      "person": "Emma",
+      "assignee": "Emma",
+      "category": "School Prep",
+      "dueDate": "2027-01-02",
+      "dueTime": "06:45",
+      "done": false,
+      "completed": false,
+      "source": "hub",
+      "hubOnly": true,
+      "repeating": true,
+      "days": [
+        6
+      ],
+      "ignoreSchoolHolidays": true
+    },
+    {
+      "id": "2027-01-02-emma-prayer-time-5-min-0645",
+      "title": "Prayer time (5 min)",
+      "person": "Emma",
+      "assignee": "Emma",
+      "category": "School Prep",
+      "dueDate": "2027-01-02",
+      "dueTime": "06:45",
+      "done": false,
+      "completed": false,
+      "source": "hub",
+      "hubOnly": true,
+      "repeating": true,
+      "days": [
+        6
+      ],
+      "ignoreSchoolHolidays": true
     },
     {
       "id": "2027-01-02-emma-bedroom-floors-0900",
@@ -5325,6 +5397,42 @@
         5,
         6
       ]
+    },
+    {
+      "id": "2027-01-02-sarah-devotions-5-min-0645",
+      "title": "Devotions (5 min)",
+      "person": "Sarah",
+      "assignee": "Sarah",
+      "category": "School Prep",
+      "dueDate": "2027-01-02",
+      "dueTime": "06:45",
+      "done": false,
+      "completed": false,
+      "source": "hub",
+      "hubOnly": true,
+      "repeating": true,
+      "days": [
+        6
+      ],
+      "ignoreSchoolHolidays": true
+    },
+    {
+      "id": "2027-01-02-sarah-prayer-time-5-min-0645",
+      "title": "Prayer time (5 min)",
+      "person": "Sarah",
+      "assignee": "Sarah",
+      "category": "School Prep",
+      "dueDate": "2027-01-02",
+      "dueTime": "06:45",
+      "done": false,
+      "completed": false,
+      "source": "hub",
+      "hubOnly": true,
+      "repeating": true,
+      "days": [
+        6
+      ],
+      "ignoreSchoolHolidays": true
     },
     {
       "id": "2027-01-02-sarah-bedroom-floors-0900",
