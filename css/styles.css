@@ -973,3 +973,74 @@ body:not([data-theme="daylight"]):not([data-theme="cottoncandy"]) .tier-platinum
 .snooze-info small { color: var(--muted); }
 .snooze-dates { font-size: 0.8rem; color: var(--muted); }
 .snooze-remove { flex-shrink: 0; white-space: nowrap; }
+
+/* ===== v63: Saturday TV Time rewards ===== */
+.tv-panel { margin-bottom: 1rem; border: 1px solid var(--border-strong); }
+.tv-panel-title { font-weight: 800; font-size: 1.05rem; margin-bottom: 0.6rem; display: flex; align-items: center; gap: 0.35rem; }
+.tv-kid + .tv-kid { margin-top: 0.8rem; padding-top: 0.7rem; border-top: 1px solid var(--row-line); }
+.tv-kid-name { font-weight: 700; margin-bottom: 0.4rem; }
+.tv-badges { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+.tv-badge {
+  position: relative; border-radius: 16px; padding: 0.75rem 0.6rem 0.7rem; text-align: center;
+  border: 1px solid var(--border-strong); background: var(--surface-2); min-height: 118px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.35rem;
+  overflow: hidden;
+}
+.tv-badge-title { font-weight: 800; font-size: 1rem; }
+.tv-status { font-size: 0.82rem; color: var(--muted); line-height: 1.3; }
+.tv-locked { opacity: 0.62; filter: grayscale(0.85); background: var(--soft); border-style: dashed; }
+.tv-locked .tv-badge-title { color: var(--muted); }
+.tv-lock { font-size: 0.95rem; }
+.tv-unlocked {
+  border-color: var(--gold); background: linear-gradient(150deg, var(--gold-soft), var(--surface-2));
+  box-shadow: 0 0 18px rgba(255, 215, 0, 0.45), inset 0 0 14px rgba(255, 215, 0, 0.08);
+  animation: tvGlow 2.2s ease-in-out infinite;
+}
+.tv-unlocked .tv-badge-title { color: var(--gold-text); }
+.tv-status-unlocked { color: var(--gold-text); font-weight: 800; }
+@keyframes tvGlow {
+  0%, 100% { box-shadow: 0 0 12px rgba(255, 215, 0, 0.35), inset 0 0 10px rgba(255, 215, 0, 0.06); }
+  50% { box-shadow: 0 0 28px rgba(255, 215, 0, 0.75), inset 0 0 18px rgba(255, 215, 0, 0.14); }
+}
+.tv-celebrate { animation: tvGlow 2.2s ease-in-out infinite, tvPop 0.8s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+@keyframes tvPop { 0% { transform: scale(0.6) rotate(-4deg); opacity: 0; } 60% { transform: scale(1.08) rotate(2deg); opacity: 1; } 100% { transform: scale(1) rotate(0); } }
+.tv-celebrate::after {
+  content: "✨"; position: absolute; top: 6px; right: 8px; font-size: 1.1rem;
+  animation: tvSpark 1.2s ease-in-out 3;
+}
+@keyframes tvSpark { 0%, 100% { transform: scale(0.6); opacity: 0.2; } 50% { transform: scale(1.3); opacity: 1; } }
+.tv-cash-btn, .tv-undo-btn {
+  margin-top: 0.15rem; border: 0; border-radius: 999px; padding: 0.5rem 1.1rem; font-weight: 800; font-size: 0.95rem;
+  cursor: pointer; min-height: 40px; -webkit-tap-highlight-color: transparent;
+}
+.tv-cash-btn { background: var(--gold); color: #2a1d00; box-shadow: 0 0 12px rgba(255, 215, 0, 0.45); }
+.tv-cash-btn.confirm, .tv-undo-btn.confirm { background: var(--success); color: var(--on-success); box-shadow: 0 0 12px var(--success); }
+.tv-undo-btn { background: var(--btn-muted); color: var(--text); font-size: 0.8rem; padding: 0.4rem 0.8rem; min-height: 34px; }
+.tv-cashed { opacity: 0.85; border-style: solid; }
+.tv-cashed .tv-badge-title { color: var(--muted); }
+.tv-stamp {
+  font-weight: 900; font-size: 1.05rem; letter-spacing: 0.04em; text-transform: uppercase;
+  color: var(--success-text); border: 2px solid var(--success); border-radius: 8px; padding: 0.1rem 0.55rem;
+  transform: rotate(-8deg);
+}
+body[data-theme="daylight"] .tv-unlocked, body[data-theme="cottoncandy"] .tv-unlocked { box-shadow: 0 0 14px rgba(217, 154, 0, 0.45); animation: none; }
+@media (max-width: 380px) {
+  .tv-badge { padding: 0.6rem 0.4rem; min-height: 108px; }
+  .tv-badge-title { font-size: 0.92rem; }
+  .tv-status { font-size: 0.76rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tv-unlocked, .tv-celebrate, .tv-celebrate::after { animation: none; }
+}
+.tv-mins { font-size: 0.78rem; font-weight: 700; color: var(--muted); }
+.tv-unlocked .tv-mins { color: var(--gold-text); }
+.tv-totals { font-size: 0.85rem; color: var(--muted); margin: 0 0 0.45rem; }
+.tv-totals strong { color: var(--text); }
+.tv-badges { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+.tv-reward-form { margin-top: 0.8rem; padding-top: 0.7rem; border-top: 1px solid var(--row-line); }
+.tv-form-title { font-weight: 800; margin-bottom: 0.4rem; }
+.tv-kids-row, .tv-when-row { display: flex; flex-wrap: wrap; gap: 0.4rem 0.9rem; margin-bottom: 0.6rem; font-size: 0.9rem; }
+.tv-title-choices { max-height: 180px; overflow-y: auto; border: 1px solid var(--border-strong); border-radius: 10px; padding: 0.35rem 0.5rem; margin: 0.3rem 0 0.5rem; }
+.tv-title-opt { display: flex; align-items: center; gap: 0.45rem; padding: 0.25rem 0; font-size: 0.88rem; }
+.tv-morning-opt { font-weight: 700; }
+.tv-def-actions { display: flex; gap: 0.3rem; flex-shrink: 0; }

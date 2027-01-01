@@ -7,8 +7,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Family Hub</title>
-  <link rel="stylesheet" href="css/styles.css?v=62">
-  <link rel="manifest" href="manifest.json?v=62">
+  <link rel="stylesheet" href="css/styles.css?v=63">
+  <link rel="manifest" href="manifest.json?v=63">
   <link rel="apple-touch-icon" href="icons/icon-192.jpg">
   <link rel="icon" href="icons/icon-192.jpg">
 </head>
@@ -167,6 +167,42 @@
         <div class="snooze-title">😴 Snoozed Tasks</div>
         <div id="snoozedList"></div>
       </div>
+      <!-- v63: parents-only TV Rewards manager -->
+      <div id="tvRewardsSection" class="snoozed-section tv-rewards-section" style="display:none;">
+        <div class="snooze-title">📺 TV Rewards</div>
+        <div id="tvRewardsList"></div>
+        <div id="tvRewardForm" class="tv-reward-form">
+          <div id="tvFormTitle" class="tv-form-title">New TV reward</div>
+          <label class="field-label" for="tvRewardName">Reward name</label>
+          <input id="tvRewardName" class="field" type="text" maxlength="40" placeholder="e.g. Devotions &amp; prayer">
+          <div class="field-label">Kids (one reward per kid)</div>
+          <div class="tv-kids-row">
+            <label><input type="checkbox" id="tvKidBen"> Ben</label>
+            <label><input type="checkbox" id="tvKidSarah"> Sarah</label>
+            <label><input type="checkbox" id="tvKidEmma"> Emma</label>
+          </div>
+          <div class="field-label">When</div>
+          <div class="tv-when-row">
+            <label><input type="radio" name="tvWhen" id="tvWhen_saturday" checked> Every Saturday</label>
+            <label><input type="radio" name="tvWhen" id="tvWhen_weekly"> Chosen days</label>
+            <label><input type="radio" name="tvWhen" id="tvWhen_date"> One date</label>
+          </div>
+          <div id="tvDaysWrap" class="day-checkboxes" style="display:none;">
+            <label><input type="checkbox" id="tvDay0"> Sun</label><label><input type="checkbox" id="tvDay1"> Mon</label><label><input type="checkbox" id="tvDay2"> Tue</label><label><input type="checkbox" id="tvDay3"> Wed</label><label><input type="checkbox" id="tvDay4"> Thu</label><label><input type="checkbox" id="tvDay5"> Fri</label><label><input type="checkbox" id="tvDay6" checked> Sat</label>
+          </div>
+          <div id="tvDateWrap" style="display:none;"><input id="tvWhenDate" class="field" type="date"></div>
+          <label class="field-label" for="tvMinutes">TV minutes (15-minute steps)</label>
+          <input id="tvMinutes" class="field" type="number" min="15" step="15" value="60">
+          <div class="field-label">Tasks that unlock it (all must be done)</div>
+          <label class="tv-title-opt tv-morning-opt"><input type="checkbox" id="tvMorningRound"> <span>🍳 All of that kid's morning kitchen chores (Morning: …)</span></label>
+          <div id="tvTitleChoices" class="tv-title-choices"></div>
+          <p id="tvFormError" class="snooze-error" style="display:none;"></p>
+          <div class="btn-row">
+            <button type="button" id="tvCancelEdit" class="btn btn-cancel" style="display:none;">Cancel edit</button>
+            <button type="button" id="tvSaveReward" class="btn btn-primary">Add reward</button>
+          </div>
+        </div>
+      </div>
       <div class="btn-row">
         <button id="cancelSettings" class="btn btn-cancel">Cancel</button>
         <button id="saveSettings" class="btn btn-primary">Save</button>
@@ -206,6 +242,6 @@
   <div id="celebrationOverlay" class="celebration" aria-hidden="true"></div>
 
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
-  <script src="js/app.js?v=62"></script>
+  <script src="js/app.js?v=63"></script>
 </body>
 </html>
