@@ -52,7 +52,7 @@ const PEOPLE = ["Ben", "Sarah", "Emma", "Josh", "Anne"];
 const CATEGORY_NAMES = categories.map(c => c.name);
 // Hygiene is non-negotiable: it can NEVER use or be bridged by a Streak Freeze.
 const FREEZE_CATEGORIES = ["School Prep", "Homework", "Chores"];
-const APP_VERSION = "v71";
+const APP_VERSION = "v72";
 const TIERS = [
   { days: 1, tier: "bronze", emoji: "🥉", label: "1-Day Bronze" },
   { days: 3, tier: "silver", emoji: "🥈", label: "3-Day Silver" },
@@ -4017,7 +4017,17 @@ function catalogSourceOf(t) {
   if (t && t.source === "alexa") return "alexa";
   return "app";
 }
-function catalogKey(title, category) { return catalogNorm(title) + "||" + String(category || "Chores"); }
+function catalogIdentity(title, category) { return catalogNorm(title) + "||" + String(category || "Chores"); }
+function catalogIsMorning(title) {
+  const n = catalogNorm(title);
+  return n.indexOf("morning:") === 0 && n.slice(8).trim() !== "";
+}
+function catalogBaseTitle(title) {
+  const t = String(title || "").trim();
+  return catalogIsMorning(t) ? t.slice(t.indexOf(":") + 1).trim() : t;
+}
+// v72: one Catalog entry per task, regardless of category, assignee, repeat days or morning round.
+function catalogKey(title, category) { return catalogNorm(catalogBaseTitle(title)); }
 async function loadCatalogFile(force) {
   if (!canSeeCatalog() || catalogFileLoading) return;
   if (!force && catalogFileTriedAt && Date.now() - catalogFileTriedAt < 300000) return;
@@ -4056,15 +4066,18 @@ function catalogInstances() {
     const inst = { title, category: t.category || "Chores", seriesTitle: t.seriesTitle || "", seriesCategory: t.seriesCategory || "", person, date, dueTime: t.dueTime || "", source, sources: new Set([source]),
       origin, live: origin === "live", task: origin === "live" ? t : null, repeating: t.repeating, days: Array.isArray(t.days) ? t.days.map(Number) : null,
       earnsFreeze: Boolean(t.earnsFreeze), createdBy: t.createdBy || "", tvAutoCreated: Boolean(t.tvAutoCreated) };
+    inst.catalogOrder = out.length;
     seen.set(k, inst);
     out.push(inst);
   };
   (Array.isArray(tasks) ? tasks : []).forEach(t => add(t, "live"));
   const liveById = new Map((Array.isArray(tasks) ? tasks : []).filter(t => t && t.id != null).map(t => [String(t.id), t]));
+  const liveInstances = new Map(out.filter(i => i.task).map(i => [String(i.task.id), i]));
   (catalogFileTasks || []).forEach(t => {
-    const live = t && t.id != null ? liveById.get(String(t.id)) : null;
-    if (live && (live.person || live.assignee) !== (t.person || t.assignee)) {
-      const prev = Array.from(seen.values()).find(i => i.task === live);
+    if (!t || isTombstone(t) || t.id == null || isDeletedId(t.id)) return;
+    const live = liveById.get(String(t.id));
+    if (live) {
+      const prev = liveInstances.get(String(t.id)) || Array.from(seen.values()).find(i => i.task === live);
       if (prev) prev.sources.add(catalogSourceOf(t));
       return;
     }
@@ -4073,14 +4086,26 @@ function catalogInstances() {
   if (forecast && forecast.days) Object.keys(forecast.days).forEach(d => (forecast.days[d] || []).forEach(r0 => {
     if (multiForecastRemoved(r0, d)) return;
     const r = manualForecastRow(ovForecastRow(r0, d), d);
-    add({ id: "forecast-" + d, title: r[1], person: r[0], category: r[2], dueTime: r[3] || "", dueDate: d, source: r[4] === "a" ? "alexa" : "hub", hubOnly: r[4] !== "a" }, "forecast");
+    const k = [catalogNorm(r[1]), r[0], d, r[3] || ""].join("|");
+    if (!seen.has(k)) {
+      const matches = out.filter(i => i.origin !== "forecast" && i.person === r[0] && i.date === d &&
+        (catalogNorm(i.title) === catalogNorm(r[1]) || catalogNorm(i.seriesTitle || i.title) === catalogNorm(r0[1])));
+      // A single occurrence whose time changed is the same occurrence. Keep distinct rounds such as twice-daily brushing.
+      const planned = (forecast.days[d] || []).filter(x => x && x[0] === r[0] && catalogNorm(x[1]) === catalogNorm(r0[1]));
+      if (matches.length === 1 && planned.length === 1) {
+        matches[0].sources.add(r[4] === "a" ? "alexa" : "hub");
+        return;
+      }
+    }
+    add({ id: "forecast-" + d, title: r[1], person: r[0], category: r[2], dueTime: r[3] || "", dueDate: d, source: r[4] === "a" ? "alexa" : "hub", hubOnly: r[4] !== "a",
+      seriesTitle: catalogNorm(r[1]) !== catalogNorm(r0[1]) ? r0[1] : "", seriesCategory: (r[2] || "Chores") !== (r0[2] || "Chores") ? (r0[2] || "Chores") : "" }, "forecast");
   }));
   return out;
 }
-function catalogEntries() {
+function catalogLegacyEntries() {
   const map = new Map();
   catalogInstances().forEach(inst => {
-    const key = catalogKey(inst.seriesTitle || inst.title, inst.seriesCategory || inst.category);
+    const key = catalogIdentity(inst.seriesTitle || inst.title, inst.seriesCategory || inst.category);
     let e = map.get(key);
     if (!e) { e = { key, title: inst.title, category: inst.category, instances: [] }; map.set(key, e); }
     e.origTitle = inst.seriesTitle || inst.title;
@@ -4090,6 +4115,221 @@ function catalogEntries() {
   });
   return Array.from(map.values()).sort((a, b) => a.title.localeCompare(b.title));
 }
+
+function catalogRound(title) { return catalogIsMorning(title) ? "morning" : "regular"; }
+function catalogPartRules(part) {
+  if (typeof taskOverrides === "undefined" || !taskOverrides) return [];
+  return taskOverrides.overrides.filter(r => r && !r.deleted && !r.multiEdit && r.title &&
+    catalogNorm(r.title) === catalogNorm(part.origTitle) &&
+    catalogNorm(r.category || "Chores") === catalogNorm(part.origCategory || "Chores"))
+    .sort((a, b) => String(a.updatedAt || "").localeCompare(String(b.updatedAt || "")));
+}
+function catalogEffectiveRules(part) {
+  const out = {};
+  catalogPartRules(part).forEach(r => {
+    if ((r.person || "*") !== "*") return;
+    Object.keys(r).forEach(k => {
+      if (["dueTime", "setTitle", "setCategory", "earnsFreeze", "setPerson", "days", "repeating"].includes(k) && r[k] !== undefined && r[k] !== null) {
+        if (k !== "dueTime" && k !== "days" && k !== "repeating" || r.weekday === null || r.weekday === undefined || r.weekday === "") out[k] = r[k];
+      }
+    });
+  });
+  return out;
+}
+function catalogMergeParts(parts, key, combinedDisplay) {
+  const today = todayStr();
+  const ranked = parts.map((part, index) => {
+    const rules = catalogPartRules(part);
+    const current = part.instances.filter(i => !isDateStr(i.date) || i.date >= today);
+    return { part, index, regular: !catalogIsMorning(part.origTitle), current: current.length > 0,
+      override: rules.length ? String(rules[rules.length - 1].updatedAt || "") : "",
+      latest: part.instances.map(i => i.date || "").sort().pop() || "" };
+  });
+  ranked.sort((a, b) => Number(b.regular) - Number(a.regular) || Number(b.current) - Number(a.current) ||
+    b.override.localeCompare(a.override) || b.latest.localeCompare(a.latest) || a.index - b.index);
+  const primary = ranked[0].part;
+  // Keep instance ordering stable; live tasks were added first.
+  const members = new Set();
+  parts.forEach(part => part.instances.forEach(i => members.add(i)));
+  const instances = parts.length === 1 ? primary.instances.slice() :
+    parts.reduce((all, part) => all.concat(part.instances), []).sort((a, b) => (a.catalogOrder || 0) - (b.catalogOrder || 0));
+  const effective = catalogEffectiveRules(primary);
+  let title = effective.setTitle || primary.title;
+  let category = effective.setCategory || primary.category;
+  if (!effective.setTitle) {
+    const current = instances.filter(i => !isDateStr(i.date) || i.date >= today);
+    const preferred = current.filter(i => !catalogIsMorning(i.seriesTitle || i.title));
+    const display = primary.instances.filter(i => !isDateStr(i.date) || i.date >= today);
+    if (display.length) title = display[0].title;
+    else if (preferred.length && !catalogIsMorning(primary.origTitle)) title = preferred[0].title;
+  }
+  if (!effective.setCategory) {
+    const display = primary.instances.filter(i => !isDateStr(i.date) || i.date >= today);
+    if (display.length) category = display[0].category;
+  }
+  if (combinedDisplay && parts.some(part => catalogIsMorning(part.origTitle)) && parts.some(part => !catalogIsMorning(part.origTitle))) {
+    title = catalogBaseTitle(title);
+  }
+  return { key, title, category, instances, origTitle: primary.origTitle, origCategory: primary.origCategory, catalogParts: parts };
+}
+function catalogEntries() {
+  const groups = new Map();
+  catalogLegacyEntries().forEach(part => {
+    const key = catalogKey(part.origTitle || part.title, part.origCategory || part.category);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(part);
+  });
+  return Array.from(groups.entries()).map(([key, parts]) => catalogMergeParts(parts, key, true))
+    .sort((a, b) => a.title.localeCompare(b.title));
+}
+function catalogHasRounds(e) {
+  const parts = (e && e.catalogParts) || [];
+  return parts.some(p => catalogIsMorning(p.origTitle)) && parts.some(p => !catalogIsMorning(p.origTitle));
+}
+function catalogEditTarget(e, fromDom) {
+  if (!catalogHasRounds(e)) return e;
+  let round = catalogEditor && catalogEditor.round ? catalogEditor.round : "regular";
+  if (fromDom) {
+    const el = document.getElementById("ovRound");
+    if (el) round = el.value;
+  }
+  const parts = e.catalogParts.filter(p => catalogRound(p.origTitle) === round);
+  return catalogMergeParts(parts.length ? parts : e.catalogParts, e.key, false);
+}
+function catalogDaysText(days) {
+  const order = [1, 2, 3, 4, 5, 6, 0];
+  const ds = order.filter(d => days.map(Number).includes(d));
+  if (!ds.length) return "No repeat days";
+  if (ds.length === 7) return "Daily";
+  const chunks = [];
+  let i = 0;
+  while (i < ds.length) {
+    let j = i;
+    while (j + 1 < ds.length && order.indexOf(ds[j + 1]) === order.indexOf(ds[j]) + 1) j++;
+    if (j - i >= 2) chunks.push(dayNames[ds[i]] + "–" + dayNames[ds[j]]);
+    else for (let k = i; k <= j; k++) chunks.push(dayNames[ds[k]]);
+    i = j + 1;
+  }
+  return chunks.join(", ");
+}
+function catalogPersonPattern(instances) {
+  const today = todayStr();
+  let list = instances.filter(i => !i.tvAutoCreated);
+  if (!list.length) list = instances;
+  const current = list.filter(i => !isDateStr(i.date) || i.date >= today);
+  const active = current.length ? current : list;
+  const app = active.filter(i => i.source === "app" && !i.tvAutoCreated && (typeof i.repeating === "boolean" || Array.isArray(i.days)));
+  if (app.length && app.length === active.length) {
+    const repeating = app.filter(i => i.repeating === true);
+    if (repeating.length) {
+      const days = [];
+      repeating.forEach(i => {
+        if (i.days && i.days.length) i.days.forEach(d => days.push(Number(d)));
+        else {
+          // Older app tasks with no weekdays selected repeat daily.
+          if (Array.isArray(i.days) && i.days.length === 0) [0, 1, 2, 3, 4, 5, 6].forEach(d => days.push(d));
+          else if (isDateStr(i.date)) days.push(catalogDow(i.date));
+        }
+      });
+      return catalogDaysText(days);
+    }
+    if (app.every(i => i.repeating === false)) {
+      const ds = Array.from(new Set(app.map(i => i.date).filter(isDateStr))).sort();
+      return "One-time" + (ds.length ? " (" + ds.map(catalogShortDate).join(", ") + ")" : "");
+    }
+  }
+  const scheduled = active.filter(i => i.source !== "app" || !i.tvAutoCreated);
+  const use = scheduled.length ? scheduled : active;
+  const dates = Array.from(new Set(use.map(i => i.date).filter(isDateStr))).sort();
+  // Ignore a one-time TV reward alongside a regular schedule.
+  const explicit = use.filter(i => i.origin !== "forecast" && Array.isArray(i.days) && i.days.length);
+  if (current.length) {
+    // Include recent regular occurrences of the same weekly pattern only when upcoming data is sparse.
+  }
+  let basis = use;
+  if (current.length && dates.length && dates[dates.length - 1] < addDaysStr(today, 13)) {
+    const recent = list.filter(i => isDateStr(i.date) && i.date < today && i.date >= addDaysStr(today, -14));
+    const patterns = explicit.map(i => catalogDaysText(i.days));
+    basis = use.concat(recent.filter(i => !patterns.length || !Array.isArray(i.days) || !i.days.length || patterns.includes(catalogDaysText(i.days))));
+  } else if (!current.length && dates.length) {
+    const last = dates[dates.length - 1];
+    basis = use.filter(i => !isDateStr(i.date) || i.date >= addDaysStr(last, -27));
+  }
+  const basisDates = Array.from(new Set(basis.map(i => i.date).filter(isDateStr))).sort();
+  if (basisDates.length === 1 && basis.every(i => i.repeating !== true) && !explicit.length) {
+    return "One-time (" + catalogShortDate(basisDates[0]) + ")";
+  }
+  if (basisDates.length) return catalogDaysText(Array.from(new Set(basisDates.map(catalogDow))));
+  if (explicit.length) return catalogDaysText(explicit[0].days);
+  return "No repeat schedule";
+}
+function catalogJoinPeople(people) {
+  if (!people.length) return "";
+  return people.length < 2 ? people[0] : people.slice(0, -1).join(", ") + " and " + people[people.length - 1];
+}
+function catalogPersonRepeat(instances) {
+  const today = todayStr();
+  let list = instances.filter(i => !i.tvAutoCreated);
+  if (!list.length) list = instances.slice();
+  const current = list.filter(i => !isDateStr(i.date) || i.date >= today);
+  if (current.length) list = current;
+  const pattern = catalogPattern({ instances: list });
+  const allApp = list.length > 0 && list.every(i => i.source === "app" && !i.tvAutoCreated);
+  if (!allApp && pattern.rotating && catalogEntryPeople({ instances: list }).length > 1) {
+    const dates = Array.from(new Set(list.map(i => i.date).filter(isDateStr))).sort();
+    const dows = Array.from(new Set(dates.map(catalogDow)));
+    const people = catalogEntryPeople({ instances: list });
+    const per = new Map();
+    people.forEach(person => {
+      const ds = Array.from(new Set(list.filter(i => i.person === person && isDateStr(i.date)).map(i => catalogDow(i.date))));
+      const label = catalogDaysText(ds);
+      if (!per.has(label)) per.set(label, []);
+      per.get(label).push(person);
+    });
+    if (per.size === 1) {
+      const only = Array.from(per.entries())[0];
+      return only[0] + " for " + catalogJoinPeople(people) + " (rotating)";
+    }
+    if (dows.length === 7 && people.every(person => {
+      const days = new Set(list.filter(i => i.person === person && isDateStr(i.date)).map(i => catalogDow(i.date)));
+      return days.size >= 5;
+    })) return "Daily, rotating between " + catalogJoinPeople(people);
+    return Array.from(per.entries()).map(([label, who]) => label + " for " + catalogJoinPeople(who)).join("; ") + " (rotating)";
+  }
+  const groups = new Map();
+  catalogEntryPeople({ instances: list }).forEach(person => {
+    const own = list.filter(i => i.person === person);
+    let label = catalogPersonPattern(own);
+    if (label.indexOf("One-time") === 0 && own.every(i => i.source !== "app") &&
+        (list.filter(i => isDateStr(i.date)).length > 1 || instances.filter(i => isDateStr(i.date)).length > 1)) {
+      const dates = own.map(i => i.date).filter(isDateStr);
+      label = catalogDaysText(Array.from(new Set(dates.map(catalogDow))));
+    }
+    if (label === "No repeat schedule" && own.every(i => i.repeating === false || i.repeating === undefined)) label = "One-time";
+    if (!groups.has(label)) groups.set(label, []);
+    groups.get(label).push(person);
+  });
+  return Array.from(groups.entries()).map(([label, people]) => label + " for " + catalogJoinPeople(people)).join("; ");
+}
+function catalogCombinedRepeats(e) {
+  const morning = e.instances.filter(i => catalogIsMorning(i.seriesTitle || i.title));
+  const regular = e.instances.filter(i => !catalogIsMorning(i.seriesTitle || i.title));
+  let text;
+  if (morning.length && regular.length) {
+    text = "Morning: " + catalogPersonRepeat(morning) + "; Regular: " + catalogPersonRepeat(regular);
+  } else text = catalogPersonRepeat(e.instances);
+  return "Repeats: " + text;
+}
+function catalogDetailOverrides(e) {
+  if (!e.catalogParts) {
+    const orig = catalogSeriesOriginal(e);
+    return seriesOverridesFor(orig.title, orig.category);
+  }
+  const found = new Set();
+  e.catalogParts.forEach(part => catalogPartRules(part).forEach(r => found.add(r)));
+  return Array.from(found);
+}
+
 function catalogEntrySources(e) {
   const s = new Set();
   e.instances.forEach(i => i.sources.forEach(x => s.add(x)));
@@ -4145,17 +4385,17 @@ function catalogPattern(e) {
 }
 
 function catalogTvRewards(e) {
-  const n = catalogNorm(e.title);
-  return activeTvDefs().filter(d =>
-    d.titles.some(t => catalogNorm(t) === n) ||
-    (d.morningRound && tvIsMorningTitle(e.title)) ||
-    (d.prepTasks && tvIsPrepTitle(e.title)) ||
-    (d.morningPrepTasks && tvIsMorningPrepTitle(e.title)));
+  const titles = Array.from(new Set([e.title].concat(e.instances.map(i => i.title))));
+  return activeTvDefs().filter(d => titles.some(title =>
+    d.titles.some(t => catalogNorm(t) === catalogNorm(title)) ||
+    (d.morningRound && tvIsMorningTitle(title)) ||
+    (d.prepTasks && tvIsPrepTitle(title)) ||
+    (d.morningPrepTasks && tvIsMorningPrepTitle(title))));
 }
 function catalogSnoozes(e) {
-  const n = normSnoozeTitle(e.title);
+  const titles = Array.from(new Set([e.title].concat(e.instances.map(i => i.title)).map(normSnoozeTitle)));
   const today = todayStr();
-  return (snoozes || []).filter(r => !r.deleted && normSnoozeTitle(r.title) === n && r.endDate >= today);
+  return (snoozes || []).filter(r => !r.deleted && titles.includes(normSnoozeTitle(r.title)) && r.endDate >= today);
 }
 function catalogCreators(e) {
   const out = new Set();
@@ -4236,7 +4476,7 @@ function renderCatalog() {
 function catalogListHtml(entries) {
   const q = catalogSearch.trim().toLowerCase();
   const shown = entries.filter(e =>
-    (!q || e.title.toLowerCase().includes(q)) &&
+    (!q || e.title.toLowerCase().includes(q) || e.instances.some(i => i.title.toLowerCase().includes(q))) &&
     (catalogPerson === "all" || e.instances.some(i => i.person === catalogPerson)) &&
     (catalogSource === "all" || catalogEntrySources(e).includes(catalogSource)));
   const cats = CATEGORY_NAMES.concat(Array.from(new Set(entries.map(e => e.category))).filter(c => !CATEGORY_NAMES.includes(c)));
@@ -4297,6 +4537,7 @@ function catalogDetailHtml(e) {
   const upcoming = inst.filter(i => i.date > today).sort((a, b) => a.date.localeCompare(b.date) || a.person.localeCompare(b.person));
   const line = i => '<div class="catalog-inst"><span class="catalog-inst-date">' + esc(i.date === today ? "Today" : catalogShortDate(i.date)) + '</span> ' + catalogPersonHtml(i.person) +
     (i.dueTime ? ' <small class="t-meta">· ' + esc(catalogTime(i.dueTime)) + '</small>' : "") + ' <small class="t-meta">· ' + esc(Array.from(i.sources).map(s => CATALOG_SOURCE_LABEL[s]).join("/")) + '</small>' +
+    (catalogHasRounds(e) ? ' <small class="t-meta">· ' + (catalogIsMorning(i.seriesTitle || i.title) ? "Morning" : "Regular") + '</small>' : "") +
     (i.origin === "forecast" ? ' <small class="t-meta">· planned</small>' : "") + '</div>';
   const limit = 40;
   const listHtml = (arr, empty) => arr.length ? arr.slice(0, limit).map(line).join("") + (arr.length > limit ? '<div class="t-meta">…and ' + (arr.length - limit) + ' more</div>' : "") : '<div class="t-meta">' + empty + '</div>';
@@ -4315,25 +4556,33 @@ function catalogDetailHtml(e) {
   const liveInst = e.instances.filter(i => i.live && i.task && canModifyTask(i.task))
     .sort((a, b) => (a.date || today).localeCompare(b.date || today));
   const editable = liveInst.filter(i => !i.date || i.date >= addDaysStr(today, -14)).slice(0, 30);
-  const editHtml = editable.length ? editable.map(i => '<div class="catalog-edit-row"><span>' + esc(i.date ? (i.date === today ? "Today" : catalogShortDate(i.date)) : "Today") + ' · ' + catalogPersonHtml(i.person) + '</span>' +
+  const editHtml = editable.length ? editable.map(i => '<div class="catalog-edit-row"><span>' + esc(i.date ? (i.date === today ? "Today" : catalogShortDate(i.date)) : "Today") + ' · ' + catalogPersonHtml(i.person) + (catalogHasRounds(e) ? ' · ' + (catalogIsMorning(i.seriesTitle || i.title) ? "Morning" : "Regular") : "") + '</span>' +
       '<span class="catalog-edit-actions"><button type="button" class="mini-btn" data-catalog-edit="' + esc(String(i.task.id)) + '">✏️ Edit</button>' +
       '<button type="button" class="mini-btn" data-catalog-snooze="' + esc(String(i.task.id)) + '">😴 Snooze</button></span></div>').join("")
     : '<div class="t-meta">No current instance can be edited here. Future planned tasks can be edited once they are created.</div>';
 
-  const orig = catalogSeriesOriginal(e);
-  const generated = catalogSeriesGenerated(e);
-  const ovs = seriesOverridesFor(orig.title, orig.category).sort((a, b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")));
+  const editEntry = catalogEditTarget(e);
+  const orig = catalogSeriesOriginal(editEntry);
+  const generated = catalogSeriesGenerated(editEntry);
+  const seenOvGroups = new Set();
+  const ovs = catalogDetailOverrides(e).sort((a, b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")))
+    .filter(r => {
+      if (!r.catalogEditGroup) return true;
+      if (seenOvGroups.has(r.catalogEditGroup)) return false;
+      seenOvGroups.add(r.catalogEditGroup);
+      return true;
+    });
   const ovHtml = '<div class="card"><div class="catalog-series-actions">' +
     '<button type="button" class="mini-btn" data-catalog-series="series">✏️ Edit task</button>' +
     '<button type="button" class="mini-btn" data-catalog-series="time">🕒 Edit due time</button></div>' +
     '<div class="t-meta">Edit task changes the whole series, even when no instance is coming up soon. Edit due time changes the time for the whole series, or only for one person or one weekday.</div>' +
     (ovs.length ? '<div class="catalog-subtitle">Series changes</div>' + ovs.map(r => '<div class="catalog-edit-row"><span>' + esc(ovDescribe(r)) + '</span><button type="button" class="mini-btn" data-catalog-ov-remove="' + esc(String(r.id)) + '">Undo</button></div>').join("") : "") +
     '</div>' +
-    (catalogEditor && catalogEditor.key === e.key ? catalogEditorHtml(e, orig, generated) : "");
+    (catalogEditor && catalogEditor.key === e.key ? catalogEditorHtml(editEntry, orig, generated) : "");
   return '<button type="button" class="mini-btn catalog-back" data-catalog-back="1">‹ Back to Catalog</button>' +
     ovHtml +
     '<div class="card catalog-detail"><div class="section-title"><span class="icon">' + getIcon(e.category) + '</span> ' + esc(e.title) + '</div>' +
-    row("Repeats", esc(p.label)) +
+    row("Repeats", esc(catalogCombinedRepeats(e).replace("Repeats: ", ""))) +
     row("Assigned to", '<div class="catalog-people">' + multiDetailPeople(e).map(catalogPersonHtml).join("") + '</div>') +
     row("Category", esc(e.category)) +
     row("Due time", timeText || "No set time") +
@@ -4385,6 +4634,13 @@ function bindCatalogEvents() {
     if (ed && ed.scrollIntoView) ed.scrollIntoView({ block: "nearest" });
   }; });
   content.querySelectorAll("[data-catalog-ov-remove]").forEach(b => { b.onclick = () => catalogRemoveOverride(b.dataset.catalogOvRemove); });
+  const roundSelect = document.getElementById("ovRound");
+  if (roundSelect) roundSelect.onchange = () => {
+    if (!canSeeCatalog() || !catalogEditor) return;
+    catalogEditor.round = roundSelect.value;
+    delete catalogEditor.day;
+    renderCatalog();
+  };
   const ovSave = document.getElementById("ovSave");
   if (ovSave) ovSave.onclick = () => { const e = catalogEntries().find(x => x.key === catalogSelectedKey); if (e) catalogSaveEditor(e); };
   const ovCancel = document.getElementById("ovCancel");
@@ -4651,8 +4907,16 @@ function multiDate(t) { return String((t && t.dueDate) || "").slice(0, 10); }
 function multiDay(t) { return multiDate(t) || todayStr(); }
 function multiPerson(t) { return (t && (t.person || t.assignee)) || ""; }
 function multiSameSeries(a, b) {
-  return catalogNorm(a.seriesTitle || a.title) === catalogNorm(b.seriesTitle || b.title) &&
-    catalogNorm(a.seriesCategory || a.category || "Chores") === catalogNorm(b.seriesCategory || b.category || "Chores");
+  if (catalogNorm(a.seriesTitle || a.title) !== catalogNorm(b.seriesTitle || b.title)) return false;
+  if (catalogNorm(a.seriesCategory || a.category || "Chores") === catalogNorm(b.seriesCategory || b.category || "Chores")) return true;
+  // A category change splits older and newer instances, but they are still one series.
+  const titles = [a.title, a.seriesTitle || a.title, b.title, b.seriesTitle || b.title].map(catalogNorm);
+  if (typeof taskOverrides === "undefined" || !taskOverrides) return false;
+  const cats = new Set([a.seriesCategory || a.category || "Chores", a.category || "Chores", b.seriesCategory || b.category || "Chores", b.category || "Chores"].map(catalogNorm));
+  return taskOverrides.overrides.some(r => r && !r.deleted && !r.multiEdit && r.title && r.setCategory &&
+    titles.includes(catalogNorm(r.title)) &&
+    (catalogNorm(r.category || "Chores") === catalogNorm(a.seriesCategory || a.category || "Chores") || catalogNorm(r.setCategory) === catalogNorm(a.seriesCategory || a.category || "Chores")) &&
+    (catalogNorm(r.category || "Chores") === catalogNorm(b.seriesCategory || b.category || "Chores") || catalogNorm(r.setCategory) === catalogNorm(b.seriesCategory || b.category || "Chores")) && cats.size > 0);
 }
 function multiLive(t) { return Boolean(t && t.id != null && !isTombstone(t) && !isDeletedId(t.id) && !t.preview && t.source !== "preview"); }
 function multiGenerated(t) {
@@ -4662,7 +4926,7 @@ function multiGenerated(t) {
 function multiSameDay(a, b) { return multiDay(a) === multiDay(b); }
 function multiExact(t, template, person) {
   return multiPerson(t) === person && multiSameDay(t, template) &&
-    catalogNorm(t.category || "Chores") === catalogNorm(template.category || "Chores") &&
+    (catalogNorm(t.category || "Chores") === catalogNorm(template.category || "Chores") || multiSameSeries(t, template)) &&
     (catalogNorm(t.title) === catalogNorm(template.title) ||
      catalogNorm(t.seriesTitle || t.title) === catalogNorm(template.seriesTitle || template.title));
 }
@@ -4994,7 +5258,8 @@ if (typeof document !== "undefined" && document.addEventListener) {
       w.dataset.mirror = sel.value;
     }
     if (t.id === "ovGenInstance" && isParent()) {
-      const e2 = catalogEntries().find(x => x.key === catalogSelectedKey);
+      const selectedEntry = catalogEntries().find(x => x.key === catalogSelectedKey);
+      const e2 = selectedEntry && catalogEditTarget(selectedEntry);
       const anchor = e2 && catalogGeneratedChoices(e2).map(i => i.task).find(x => String(x.id) === String(t.value));
       const old = document.getElementById("ovGenAssigneeMulti");
       if (anchor && old) {
@@ -5044,6 +5309,7 @@ function multiSaveNewTasks(selected) {
 
 function catalogSaveEditor(e) {
   if (!canSeeCatalog() || !catalogEditor) return false;
+  e = catalogEditTarget(e, true);
   if (catalogEditor.mode !== "series") return catalogSaveEditorV70(e);
   const generated = catalogSeriesGenerated(e);
   const id = generated ? "ovGenAssignee" : "ovAssignee";
@@ -5229,7 +5495,7 @@ function applySeriesTaskOverrides() {
     } else if (t.seriesCategory) { set("category", t.seriesCategory); delete t.seriesCategory; changed = true; }
     if (o.earnsFreeze !== undefined && !isKidCreatedTask(t)) set("earnsFreeze", Boolean(o.earnsFreeze));
     if (o.setPerson && ovIsAppSeries(t)) { set("person", o.setPerson); set("assignee", o.setPerson); }
-    if (ovIsAppSeries(t)) {
+    if (ovIsAppSeries(t) && !multiDone(t)) {
       if (Array.isArray(o.days)) { if (JSON.stringify(t.days || []) !== JSON.stringify(o.days)) { t.days = o.days.map(Number); changed = true; } }
       if (o.repeating !== undefined) set("repeating", Boolean(o.repeating));
     }
@@ -5277,14 +5543,24 @@ function ovDescribe(r) {
 function catalogEditorHtml(e, orig, generated) {
   const mode = catalogEditor.mode;
   const people = ["Josh", "Anne", "Ben", "Sarah", "Emma"];
-  const cur = seriesOverridesFor(orig.title, orig.category).sort((a, b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")))[0] || {};
-  const sample = e.instances.find(i => i.task) || e.instances[0] || {};
+  const cur = e.catalogParts ? catalogEffectiveRules({ origTitle: orig.title, origCategory: orig.category }) :
+    seriesOverridesFor(orig.title, orig.category).sort((a, b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")))[0] || {};
+  const sample = e.instances.find(i => i.task && (!i.date || i.date >= todayStr())) || e.instances.find(i => i.task) || e.instances[0] || {};
   const liveTask = sample.task || {};
   const timeVal = cur.dueTime || e.instances.map(i => i.dueTime).find(Boolean) || "";
   const opt = (v, label, sel) => '<option value="' + esc(String(v)) + '"' + (String(sel) === String(v) ? " selected" : "") + '>' + esc(label) + '</option>';
-  const days = Array.isArray(liveTask.days) ? liveTask.days.map(Number) : (Array.isArray(cur.days) ? cur.days : []);
-  const repeating = cur.repeating !== undefined ? cur.repeating : liveTask.repeating !== false;
+  const appInstances = catalogAppTargets(e);
+  const currentApp = appInstances.filter(t => !t.dueDate || String(t.dueDate).slice(0, 10) >= todayStr());
+  const appSample = currentApp[0] || appInstances.slice().sort((a, b) => String(b.dueDate || "").localeCompare(String(a.dueDate || "")))[0] || liveTask;
+  const days = Array.isArray(appSample.days) ? appSample.days.map(Number) : (Array.isArray(cur.days) ? cur.days : (Array.isArray(liveTask.days) ? liveTask.days.map(Number) : []));
+  const repeating = ovIsAppSeries(appSample) && typeof appSample.repeating === "boolean" ? appSample.repeating :
+    (cur.repeating !== undefined ? cur.repeating : liveTask.repeating !== false);
   let h = '<div class="card catalog-editor" id="catalogEditor"><div class="catalog-subtitle">' + (mode === "time" ? "Edit due time for the whole series" : "Edit task series") + '</div>';
+  const fullEntry = catalogEntries().find(x => x.key === e.key);
+  if (fullEntry && catalogHasRounds(fullEntry)) {
+    const round = catalogRound(orig.title);
+    h += '<label class="catalog-field">Round to edit<select id="ovRound">' + opt("regular", "Regular round", round) + opt("morning", "Morning round", round) + '</select></label>';
+  }
   h += '<div class="t-meta" style="margin-bottom:8px">Changes apply to every current, future and planned instance of “' + esc(e.title) + '” (' + esc(e.category) + '), and stay in place through the daily syncs.</div>';
   if (mode !== "time") {
     h += '<label class="catalog-field">Title<input id="ovTitle" type="text" value="' + esc(cur.setTitle || e.title) + '"></label>';
@@ -5301,7 +5577,7 @@ function catalogEditorHtml(e, orig, generated) {
       const who = currentAssignees.length === 1 ? currentAssignees[0] : currentAssignees.length > 1 ? "" : (cur.setPerson || "Josh");
       h += '<div class="catalog-field"><span class="catalog-field-name" hidden>Assigned to</span>' + multiPickerHtml("ovAssignee", currentAssignees, "Applies to the whole series. Unchecking someone removes their unfinished copies; completed tasks are kept.") + '<select id="ovAssignee" class="assignee-native-hidden" data-initial="' + esc(who) + '" aria-label="Assigned to">' +
         (currentAssignees.length > 1 ? opt("", "Keep current assignments", who) : "") + people.map(p => opt(p, p, who)).join("") + '</select></div>';
-      h += '<label class="catalog-field">Repeat<select id="ovRepeat">' + opt("repeating", "Repeats", repeating ? "repeating" : "once") + opt("once", "One-time", repeating ? "repeating" : "once") + '</select></label>';
+      h += '<label class="catalog-field">Repeat<select id="ovRepeat" data-initial="' + (repeating ? "repeating" : "once") + '" data-days="' + esc(Array.from(new Set(days)).sort().join(",")) + '">' + opt("repeating", "Repeats", repeating ? "repeating" : "once") + opt("once", "One-time", repeating ? "repeating" : "once") + '</select></label>';
       h += '<div class="catalog-days" id="ovDays">' + OV_DOW_NAMES.map((d, i) => '<label class="catalog-check"><input type="checkbox" value="' + i + '"' + (days.includes(i) ? " checked" : "") + '> ' + d.slice(0, 3) + '</label>').join("") + '</div>';
     } else {
       const choices = multiCatalogDays(e);
@@ -5327,8 +5603,71 @@ function catalogEditorHtml(e, orig, generated) {
   h += '<div id="ovMsg" class="t-meta"></div></div>';
   return h;
 }
+function catalogRepeatSignature(repeating, days) {
+  if (!repeating) return "once";
+  return "repeat:" + Array.from(new Set((Array.isArray(days) ? days : []).map(Number))).sort().join(",");
+}
+function catalogClearRuleFields(title, category, fields, now) {
+  let changed = false;
+  taskOverrides.overrides.forEach(r => {
+    if (!r || r.deleted || r.multiEdit || !r.title) return;
+    if (catalogNorm(r.title) !== catalogNorm(title) || catalogNorm(r.category || "Chores") !== catalogNorm(category || "Chores")) return;
+    let hit = false;
+    fields.forEach(k => { if (r[k] !== undefined && r[k] !== null) { delete r[k]; hit = true; } });
+    if (!hit) return;
+    changed = true;
+    r.updatedAt = now;
+    if (!["dueTime", "setTitle", "setCategory", "earnsFreeze", "setPerson", "days", "repeating"].some(k => r[k] !== undefined && r[k] !== null)) r.deleted = true;
+  });
+  return changed;
+}
+function catalogClearRecurrenceRules(title, category, now) {
+  return catalogClearRuleFields(title, category, ["days", "repeating"], now);
+}
+function replaceModalRecurrence(task, before, days, repeating) {
+  if (!task || !before || !before.app || !isParent()) return;
+  if (catalogRepeatSignature(before.repeating, before.days) === catalogRepeatSignature(repeating, days)) return;
+  const now = new Date().toISOString();
+  const title = task.seriesTitle || task.title;
+  const category = task.seriesCategory || task.category || "Chores";
+  const identities = [{ title: before.title, category: before.category }];
+  if (catalogIdentity(title, category) !== catalogIdentity(before.title, before.category)) identities.push({ title, category });
+  const addIdentity = (t, c) => {
+    if (catalogNorm(t) !== catalogNorm(before.title)) return;
+    c = c || "Chores";
+    if (!identities.some(x => catalogNorm(x.title) === catalogNorm(t) && catalogNorm(x.category) === catalogNorm(c))) identities.push({ title: t, category: c });
+  };
+  tasks.forEach(t => { if (t && multiLive(t) && ovIsAppSeries(t)) addIdentity(t.seriesTitle || t.title, t.seriesCategory || t.category || "Chores"); });
+  taskOverrides.overrides.forEach(r => { if (r && !r.deleted && !r.multiEdit && r.title) addIdentity(r.title, r.category || "Chores"); });
+  let overridesChanged = false;
+  tasks.forEach(t => {
+    if (!t || t === task || !multiLive(t) || !ovIsAppSeries(t) || multiDone(t)) return;
+    if (t.dueDate && String(t.dueDate).slice(0, 10) < todayStr()) return;
+    if (!identities.some(x => catalogIdentity(t.seriesTitle || t.title, t.seriesCategory || t.category || "Chores") === catalogIdentity(x.title, x.category))) return;
+    t.days = days.slice();
+    t.repeating = repeating;
+    t.updatedAt = now;
+  });
+  const hadRules = taskOverrides.overrides.some(r => r && !r.deleted && !r.multiEdit && r.title &&
+    (r.days !== undefined || r.repeating !== undefined) &&
+    identities.some(x => catalogNorm(r.title) === catalogNorm(x.title) && catalogNorm(r.category || "Chores") === catalogNorm(x.category)));
+  identities.forEach(x => { if (catalogClearRecurrenceRules(x.title, x.category, now)) overridesChanged = true; });
+  if (hadRules) {
+    identities.forEach((x, index) => taskOverrides.overrides.push({
+      id: "ov-" + Date.now() + "-modal-" + index + "-" + Math.random().toString(36).slice(2, 7),
+      title: x.title, category: x.category, person: "*", weekday: null, updatedAt: now, createdBy: currentUser,
+      catalogEditGroup: "modal-" + now + "-" + String(task.id),
+      days: days.slice(), repeating
+    }));
+  }
+  if (overridesChanged) publishTaskOverrides();
+  lastLocalEditAt = Date.now();
+  publishTasksToMqtt();
+}
 function catalogSaveEditorV70(e) {
   if (!canSeeCatalog() || !catalogEditor) return false;
+  const selectedRound = document.getElementById("ovRound");
+  if (selectedRound && e.catalogParts && e.catalogParts.some(p => catalogRound(p.origTitle) !== selectedRound.value)) e = catalogEditTarget(e, true);
   const orig = catalogSeriesOriginal(e);
   const generated = catalogSeriesGenerated(e);
   const mode = catalogEditor.mode;
@@ -5394,7 +5733,67 @@ function catalogSaveEditorV70(e) {
       }
     }
   }
-  taskOverrides.overrides.push(rule);
+  const parts = e.catalogParts && e.catalogParts.length ? e.catalogParts : [{ origTitle: orig.title, origCategory: orig.category }];
+  let rulesToSave = [rule];
+  if (mode !== "time" && !generated && document.getElementById("ovRepeat")) {
+    const repEl = document.getElementById("ovRepeat");
+    const chosenDays = (rule.days || []).slice().sort().join(",");
+    const unchanged = repEl.dataset && repEl.dataset.initial !== undefined &&
+      repEl.dataset.initial === repEl.value && repEl.dataset.days === chosenDays;
+    const apps = catalogAppTargets(e);
+    const currentApps = apps.filter(t => !t.dueDate || String(t.dueDate).slice(0, 10) >= todayStr());
+    const patterns = new Set((currentApps.length ? currentApps : apps).map(t => catalogRepeatSignature(t.repeating !== false, t.days)));
+    if (unchanged && patterns.size > 1) {
+      // Saving another field must not overwrite different people's existing repeat patterns.
+      delete rule.days;
+      delete rule.repeating;
+    } else {
+      const recurrence = { repeating: rule.repeating, days: (rule.days || []).slice() };
+      if ((person && person !== "*") || weekday !== null) {
+        delete rule.days;
+        delete rule.repeating;
+        rulesToSave.push({ id: rule.id + "-repeat", title: rule.title, category: rule.category, person: "*", weekday: null,
+          updatedAt: now, createdBy: currentUser, repeating: recurrence.repeating, days: recurrence.days });
+      }
+    }
+  }
+  const expanded = [];
+  rulesToSave.forEach(r => {
+    expanded.push(r);
+    parts.forEach((part, index) => {
+      if (catalogNorm(part.origTitle) === catalogNorm(r.title) && catalogNorm(part.origCategory || "Chores") === catalogNorm(r.category || "Chores")) return;
+      const extra = JSON.parse(JSON.stringify(r));
+      extra.id = r.id + "-" + index;
+      extra.title = part.origTitle;
+      extra.category = part.origCategory || "Chores";
+      r.catalogEditGroup = r.id;
+      extra.catalogEditGroup = r.id;
+      if (mode !== "time" && r !== rulesToSave[1]) {
+        delete extra.setTitle;
+        delete extra.setCategory;
+        const title = ((document.getElementById("ovTitle") || {}).value || "").trim();
+        const cat = (document.getElementById("ovCategory") || {}).value;
+        if (title && catalogNorm(title) !== catalogNorm(extra.title)) extra.setTitle = title;
+        if (cat && cat !== extra.category) extra.setCategory = cat;
+      }
+      expanded.push(extra);
+    });
+  });
+  expanded.forEach(r => {
+    if (r.days !== undefined || r.repeating !== undefined) catalogClearRecurrenceRules(r.title, r.category, now);
+    if (mode !== "time" && (r.person || "*") === "*" && (r.weekday === null || r.weekday === undefined)) {
+      // Allow a series edit to restore its original title or category.
+      if (r !== rulesToSave[1]) {
+        const title = ((document.getElementById("ovTitle") || {}).value || "").trim();
+        const cat = (document.getElementById("ovCategory") || {}).value;
+        const clear = [];
+        if (title && catalogNorm(title) === catalogNorm(r.title)) clear.push("setTitle");
+        if (cat && cat === r.category) clear.push("setCategory");
+        if (clear.length) catalogClearRuleFields(r.title, r.category, clear, now);
+      }
+    }
+    taskOverrides.overrides.push(r);
+  });
   catalogEditor = null;
   catalogSelectedKey = e.key;
   // Keep the detail open on the same series even if renamed: catalog groups by original title.
@@ -5409,8 +5808,13 @@ function catalogRemoveOverride(id) {
   if (!canSeeCatalog()) return false;
   const r = taskOverrides.overrides.find(x => String(x.id) === String(id));
   if (!r) return false;
-  r.deleted = true;
-  r.updatedAt = new Date().toISOString();
+  const undoAt = new Date().toISOString();
+  taskOverrides.overrides.forEach(x => {
+    if (x === r || (r.catalogEditGroup && x && x.catalogEditGroup === r.catalogEditGroup)) {
+      x.deleted = true;
+      x.updatedAt = undoAt;
+    }
+  });
   applyTaskOverrides();
   save();
   publishTaskOverrides();
@@ -6400,6 +6804,10 @@ function saveNewTaskV70() {
     const dueBeforeEdit = task ? (task.dueTime || "") : "";
     if (task) {
       if (isKid()) { task.assignee = currentUser; person = currentUser; }
+      const repeatBeforeEdit = {
+        app: ovIsAppSeries(task), title: task.seriesTitle || task.title, category: task.seriesCategory || task.category || "Chores",
+        days: Array.isArray(task.days) ? task.days.map(Number) : [0, 1, 2, 3, 4, 5, 6], repeating: task.repeating !== false
+      };
       const personBeforeEdit = task.person || task.assignee || "";
       if (isParent() && !PEOPLE.includes(person)) {
         if (personBeforeEdit && !PEOPLE.includes(personBeforeEdit)) person = personBeforeEdit;
@@ -6422,6 +6830,7 @@ function saveNewTaskV70() {
       rememberFlags(task);
       task.updatedAt = new Date().toISOString(); // v55: edits sync to the other devices (newest updatedAt wins)
       recordInstanceDueEdit(task, dueBeforeEdit); // v69: a one-instance due-time edit stays ahead of older series overrides
+      replaceModalRecurrence(task, repeatBeforeEdit, days, repeating);
       lastLocalEditAt = Date.now();
       publishTasksToMqtt();
     }
