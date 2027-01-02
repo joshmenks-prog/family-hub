@@ -52,7 +52,7 @@ const PEOPLE = ["Ben", "Sarah", "Emma", "Josh", "Anne"];
 const CATEGORY_NAMES = categories.map(c => c.name);
 // Hygiene is non-negotiable: it can NEVER use or be bridged by a Streak Freeze.
 const FREEZE_CATEGORIES = ["School Prep", "Homework", "Chores"];
-const APP_VERSION = "v66";
+const APP_VERSION = "v67";
 const TIERS = [
   { days: 1, tier: "bronze", emoji: "🥉", label: "1-Day Bronze" },
   { days: 3, tier: "silver", emoji: "🥈", label: "3-Day Silver" },
@@ -5231,7 +5231,7 @@ function render() {
         };
       });
   }
-  { const tvHtml = renderTvPanel(); if (tvHtml) { content.innerHTML = tvHtml + content.innerHTML; bindTvPanel(); } } // v63: Saturday TV Time
+  { const tvHtml = renderTvPanel(); if (tvHtml) { content.insertAdjacentHTML("afterbegin", tvHtml); bindTvPanel(); } } // v67: keep existing task and navigation event handlers
   applyJumpHighlight(); // v50
 }
 
