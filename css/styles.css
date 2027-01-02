@@ -1044,3 +1044,74 @@ body[data-theme="daylight"] .tv-unlocked, body[data-theme="cottoncandy"] .tv-unl
 .tv-title-opt { display: flex; align-items: center; gap: 0.45rem; padding: 0.25rem 0; font-size: 0.88rem; }
 .tv-morning-opt { font-weight: 700; }
 .tv-def-actions { display: flex; gap: 0.3rem; flex-shrink: 0; }
+
+/* ===== v65: scrollable Settings and TV Rewards ===== */
+#settingsModal {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  align-items: flex-start;
+  justify-content: center;
+  max-height: 100vh;
+  max-height: 100dvh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  padding: calc(8px + env(safe-area-inset-top)) 0 calc(8px + env(safe-area-inset-bottom));
+}
+#settingsModal > .modal-card {
+  position: relative;
+  top: auto;
+  transform: none;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  margin: auto;
+  min-width: 0;
+  max-width: 380px !important;
+  max-height: calc(100vh - 16px);
+  max-height: calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  scrollbar-width: none;
+}
+#settingsModal > .modal-card::-webkit-scrollbar {
+  display: none;
+  width: 0;
+}
+#settingsModal > .modal-card > *,
+#tvRewardsSection, #tvRewardsList {
+  flex-shrink: 0;
+  min-width: 0;
+}
+#settingsModal > .modal-card { padding-right: 1.75rem; }
+#tvRewardsSection {
+  position: relative;
+  overflow: visible;
+  overflow-wrap: break-word;
+}
+#tvRewardsSection .tv-def-row .snooze-info { flex: 1 1 auto; }
+#settingsModal > .modal-card { scroll-padding-top: 12px; }
+
+/* Persistent scrollbar indicator, including on phones with overlay scrollbars. */
+.settings-scrollbar {
+  display: none;
+  position: absolute;
+  z-index: 2;
+  width: 8px;
+  border-radius: 8px;
+  background: var(--soft);
+  touch-action: none;
+  cursor: pointer;
+}
+#settingsScrollbarThumb {
+  width: 100%;
+  border-radius: 8px;
+  background: var(--accent);
+}
+@media (max-width: 480px) {
+  #settingsModal > .modal-card { padding: 1.1rem 1.25rem 1.1rem 1rem; width: 94%; }
+}
+

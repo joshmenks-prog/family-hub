@@ -51,7 +51,7 @@ const PEOPLE = ["Ben", "Sarah", "Emma", "Josh", "Anne"];
 const CATEGORY_NAMES = categories.map(c => c.name);
 // Hygiene is non-negotiable: it can NEVER use or be bridged by a Streak Freeze.
 const FREEZE_CATEGORIES = ["School Prep", "Homework", "Chores"];
-const APP_VERSION = "v64";
+const APP_VERSION = "v65";
 const TIERS = [
   { days: 1, tier: "bronze", emoji: "🥉", label: "1-Day Bronze" },
   { days: 3, tier: "silver", emoji: "🥈", label: "3-Day Silver" },
@@ -2839,6 +2839,7 @@ function showToast(message, kind) {
 //   when: { type: "date", date } | { type: "weekly", days: [0..6] }   (days use JS getDay: 0 = Sun ... 6 = Sat)
 //   titles: task titles that make up the group; morningRound: true = also "all of that kid's Morning: kitchen tasks that day".
 //   prepTasks: true = also all of that kid's "Prep … for vacuuming" tasks that day (v64).
+//   morningPrepTasks: true = also that kid's kitchen, dining room and sun room prep tasks (v65).
 //   minutes: TV minutes, a multiple of 15 (15, 30, 45, 60, ...).
 // Definitions sync retained on family/hub/tv_reward_defs; cash-ins ({ id: <defId>|<date>, defId, date, person, minutes,
 // cashedAt, cashedBy, updatedAt, deleted? }) sync retained on family/hub/tv_rewards. Per id the newest updatedAt wins;
@@ -2879,15 +2880,34 @@ function tvStampOf(v) { return typeof v === "string" ? v : (Number(v) > 0 ? new 
 
 // ----- definitions -----
 const TV_V64_MIGRATION_AT = "2027-01-02T00:50:00.000Z";
+const TV_V65_MIGRATION_AT = "2027-01-02T01:03:00.000Z";
 function tvDefaultDefs() {
   return TV_KIDS.map(k => ({
     id: "tvdef-default-weekend-" + k.toLowerCase(), name: "Weekend routine: 1 hour of screens", person: k,
     when: { type: "weekly", days: [6] },
-    titles: ["Devotions (5 min)", "Prayer time (5 min)", "Get room ready for Roomba"],
-    morningRound: true, prepTasks: true,
-    minutes: 60, startDate: TV_DEFAULT_START, updatedAt: "", createdBy: "default"
+    titles: ["Devotions (5 min)", "Prayer time (5 min)"],
+    morningRound: true, morningPrepTasks: true,
+    minutes: 60, startDate: TV_DEFAULT_START, updatedAt: TV_V65_MIGRATION_AT, createdBy: "default"
   }));
 }
+// v65: update only the three seeded weekend rewards. Custom rewards and deleted defaults stay as they are.
+function tvMigrateWeekendDef(d) {
+  if (!d || d.deleted) return d;
+  if (!TV_KIDS.some(k => d.id === "tvdef-default-weekend-" + k.toLowerCase())) return d;
+  const at = d.updatedAt || "";
+  if (at > TV_V65_MIGRATION_AT) return d;
+  if (at === TV_V65_MIGRATION_AT && d.morningPrepTasks) return d;
+  if (d.createdBy === "default") return tvDefaultDefs().find(x => x.id === d.id);
+  if (at === TV_V65_MIGRATION_AT) return d;
+  const titles = d.titles.filter(t => {
+    const n = tvNormTitle(t);
+    return n !== "get room ready for roomba" && !tvIsPrepTitleLike(n);
+  });
+  const out = Object.assign({}, d, { titles, morningPrepTasks: true, updatedAt: TV_V65_MIGRATION_AT });
+  delete out.prepTasks;
+  return out;
+}
+function tvIsPrepTitleLike(n) { return /^prep .+ for vacuuming$/.test(n); }
 // v64: retire only the six original seeded rewards; parent-created rewards keep their own ids.
 function tvOldDefaultIds() {
   const out = [];
@@ -2930,9 +2950,11 @@ function normTvDef(r) {
   });
   const morningRound = r.morningRound === true;
   const prepTasks = r.prepTasks === true;
-  if (!name || !when || (!titles.length && !morningRound && !prepTasks) || !tvValidMinutes(r.minutes)) return null;
+  const morningPrepTasks = r.morningPrepTasks === true;
+  if (!name || !when || (!titles.length && !morningRound && !prepTasks && !morningPrepTasks) || !tvValidMinutes(r.minutes)) return null;
   const out = Object.assign(base, { name, when, titles, morningRound, minutes: Number(r.minutes) });
   if (prepTasks) out.prepTasks = true;
+  if (morningPrepTasks) out.morningPrepTasks = true;
   if (isDateStr(r.startDate)) out.startDate = r.startDate;
   return out;
 }
@@ -2950,7 +2972,7 @@ function normTvDefList(raw) {
 // Stored definitions + built-in Saturday defaults for any default id nobody has saved yet.
 function tvWithDefaults(list) {
   const retired = new Set(tvOldDefaultIds());
-  const out = list.filter(d => !retired.has(d.id));
+  const out = list.filter(d => !retired.has(d.id)).map(tvMigrateWeekendDef);
   tvRetiredDefaults().forEach(tomb => {
     const prev = list.find(d => d.id === tomb.id);
     out.push(prev && prev.deleted && (prev.updatedAt || "") >= tomb.updatedAt ? prev : tomb);
@@ -2993,9 +3015,11 @@ function tvMergeList(localList, inc, normalize) {
   return res;
 }
 function mergeTvDefs(incoming) {
-  const received = normTvDefList(incoming);
+  const original = normTvDefList(incoming);
+  const received = original.map(tvMigrateWeekendDef);
+  const oldWeekend = original.some((d, i) => JSON.stringify(d) !== JSON.stringify(received[i]));
   const retired = new Set(tvOldDefaultIds());
-  const oldActive = received.some(d => retired.has(d.id) && !d.deleted);
+  const oldActive = received.some(d => retired.has(d.id) && !d.deleted) || oldWeekend;
   const res = tvMergeList(tvWithDefaults(tvDefs), received.map(d => {
     if (!retired.has(d.id) || d.deleted) return d;
     return tvRetiredDefaults().find(t => t.id === d.id);
@@ -3043,6 +3067,7 @@ function saveTvRewardDef(input) {
     const def = normTvDef({
       id, name: input.name, person: kid, when: input.when, titles: input.titles, morningRound: Boolean(input.morningRound),
       prepTasks: input.prepTasks !== undefined ? Boolean(input.prepTasks) : Boolean(editDef && editDef.prepTasks),
+      morningPrepTasks: input.morningPrepTasks !== undefined ? Boolean(input.morningPrepTasks) : Boolean(editDef && editDef.morningPrepTasks),
       minutes: Number(input.minutes), updatedAt: stamp, createdBy: currentUser,
       startDate: editDef && editDef.id === id ? editDef.startDate : undefined
     });
@@ -3134,6 +3159,39 @@ function handleTvRewardsPayload(text) {
 // ----- unlock logic -----
 function tvIsMorningTitle(title) { return tvNormTitle(title).indexOf(TV_MORNING_PREFIX) === 0; }
 function tvIsPrepTitle(title) { return /^prep .+ for vacuuming$/.test(tvNormTitle(title)); }
+function tvMorningPrepName(title) {
+  const n = tvNormTitle(title);
+  if (n === "prep dining room and entry for vacuuming") return "prep dining room for vacuuming";
+  return ["prep kitchen for vacuuming", "prep sun room for vacuuming", "prep dining room for vacuuming"].includes(n) ? n : "";
+}
+function tvIsMorningPrepTitle(title) { return Boolean(tvMorningPrepName(title)); }
+// Some kids have only after-TV prep. Use the assigned rotation so missing data cannot unlock early,
+// without requiring a morning prep task from a kid who has none that day.
+function tvExpectedMorningPrep(person, date) {
+  if (!tvIsSaturday(date) || date < TV_DEFAULT_START) return [];
+  const canonical = {
+    "prep kitchen for vacuuming": "Prep kitchen for vacuuming",
+    "prep sun room for vacuuming": "Prep sun room for vacuuming",
+    "prep dining room for vacuuming": "Prep dining room for vacuuming"
+  };
+  const rows = typeof forecast !== "undefined" && forecast && forecast.days && forecast.days[date];
+  if (Array.isArray(rows) && rows.some(r => tvIsMorningPrepTitle(r[1]))) {
+    return Array.from(new Set(rows.filter(r => r[0] === person && tvIsMorningPrepTitle(r[1]))
+      .map(r => canonical[tvMorningPrepName(r[1])])));
+  }
+  const weeks = Math.floor((Date.parse(date + "T00:00:00Z") - Date.parse(TV_DEFAULT_START + "T00:00:00Z")) / (7 * 86400000));
+  const shift = ((weeks % 3) + 3) % 3;
+  const assigned = {
+    Ben: [],
+    Sarah: ["Prep sun room for vacuuming"],
+    Emma: ["Prep kitchen for vacuuming", "Prep dining room for vacuuming"]
+  };
+  const out = [];
+  TV_KIDS.forEach((k, i) => {
+    if (TV_KIDS[(i + shift) % 3] === person) out.push.apply(out, assigned[k]);
+  });
+  return out;
+}
 // Tasks of this kid on this date that belong to the reward's group.
 function tvTitleDeleted(person, title, date) {
   const want = tvNormTitle(title);
@@ -3145,7 +3203,7 @@ function tvTitleDeleted(person, title, date) {
 function tvGroupTasks(def, date) {
   const wants = def.titles.map(tvNormTitle);
   return tasks.filter(t => (t.person || t.assignee) === def.person && getTaskDate(t) === date && !t.earnsFreeze && !isTombstone(t) && !isDeletedId(t.id)
-    && (wants.includes(tvNormTitle(t.title)) || (def.morningRound && tvIsMorningTitle(t.title)) || (def.prepTasks && tvIsPrepTitle(t.title))));
+    && (wants.includes(tvNormTitle(t.title)) || (def.morningRound && tvIsMorningTitle(t.title)) || (def.prepTasks && tvIsPrepTitle(t.title)) || (def.morningPrepTasks && tvIsMorningPrepTitle(t.title))));
 }
 // { show, unlocked, left, total, hint }
 function tvRewardEval(def, date) {
@@ -3155,6 +3213,31 @@ function tvRewardEval(def, date) {
   // list can't unlock a reward early. Deleted titles are simply gone and don't count.
   const present = new Set(group.map(t => tvNormTitle(t.title)));
   const missing = def.titles.filter(ti => !present.has(tvNormTitle(ti)) && !tvTitleDeleted(def.person, ti, date));
+  if (def.morningPrepTasks) {
+    if (def.id.indexOf("tvdef-default-weekend-") === 0 || (tvIsSaturday(date) && !group.some(t => tvIsMorningPrepTitle(t.title)))) {
+      tvExpectedMorningPrep(def.person, date).forEach(title => {
+        const want = tvMorningPrepName(title);
+        if (group.some(t => tvMorningPrepName(t.title) === want)) return;
+        // A task moved to another kid or deleted by a parent is no longer this kid's requirement.
+        const moved = tasks.some(t => getTaskDate(t) === date && !t.preview && !isTombstone(t) && !isDeletedId(t.id)
+          && TV_KIDS.includes(t.person || t.assignee) && (t.person || t.assignee) !== def.person
+          && tvMorningPrepName(t.title) === want);
+        const removed = Object.keys(deletedTasks).some(id => {
+          const t = deletedTasks[id];
+          return t && TV_KIDS.includes(t.person || t.assignee) && String(t.dueDate || "").slice(0, 10) === date
+            && tvMorningPrepName(t.title) === want;
+        });
+        if (!moved && !removed && !missing.some(t => tvNormTitle(t) === want)) missing.push(title);
+      });
+    }
+    if (!def.prepTasks && def.morningRound && !group.some(t => tvIsMorningTitle(t.title))) {
+      const removedMorning = Object.keys(deletedTasks).some(id => {
+        const t = deletedTasks[id];
+        return t && (t.person || t.assignee) === def.person && String(t.dueDate || "").slice(0, 10) === date && tvIsMorningTitle(t.title);
+      });
+      if (!removedMorning) missing.push("Morning kitchen chores");
+    }
+  }
   if (def.prepTasks) {
     const wasDeleted = match => Object.keys(deletedTasks).some(id => {
       const t = deletedTasks[id];
@@ -3354,7 +3437,8 @@ function renderTvRewardsSettings() {
     list.innerHTML = defs.length ? defs.map(d =>
       '<div class="snooze-row tv-def-row" data-tv-def="' + esc(d.id) + '">' +
         '<div class="snooze-info"><strong>📺 ' + esc(d.name) + '</strong> <small>· ' + esc(d.person) + ' · ' + d.minutes + ' min</small>' +
-        '<div class="snooze-dates">' + esc(tvWhenLabel(d)) + ' · ' + esc((d.morningRound ? ["All morning kitchen chores (Morning: …)"] : []).concat(d.prepTasks ? ["All vacuuming prep tasks (Prep … for vacuuming)"] : []).concat(d.titles).join(", ")) + '</div></div>' +
+        '<div class="snooze-dates">' + esc(tvWhenLabel(d)) + ' · ' + esc((d.morningRound ? ["All morning kitchen chores (Morning: …)"] : []).concat(d.morningPrepTasks ? ["Morning vacuuming prep (kitchen, dining room and sun room)"] : [])
+          .concat(d.prepTasks ? ["All vacuuming prep tasks (Prep … for vacuuming)"] : []).concat(d.titles).join(", ")) + '</div></div>' +
         '<span class="tv-def-actions"><button type="button" class="mini-btn" data-tv-edit="' + esc(d.id) + '">Edit</button>' +
         '<button type="button" class="mini-btn" data-tv-del="' + esc(d.id) + '">' + (tvDeletePending === d.id ? "Tap again to delete" : "Delete") + '</button></span>' +
       '</div>').join("") : '<p class="modal-note small" style="margin:0;">No TV rewards yet.</p>';
@@ -3401,6 +3485,7 @@ function renderTvRewardForm(def) {
   const m = tvEl("tvMinutes"); if (m) m.value = d ? d.minutes : 60;
   const mr = tvEl("tvMorningRound"); if (mr) mr.checked = d ? d.morningRound : false;
   const pt = tvEl("tvPrepTasks"); if (pt) pt.checked = d ? Boolean(d.prepTasks) : false;
+  const mp = tvEl("tvMorningPrepTasks"); if (mp) mp.checked = d ? Boolean(d.morningPrepTasks) : false;
   renderTvTitleChoices(d ? d.titles : []);
   tvUpdateWhenVisibility();
   const err = tvEl("tvFormError"); if (err) err.style.display = "none";
@@ -3441,8 +3526,10 @@ function submitTvRewardForm() {
   const morningRound = Boolean(tvEl("tvMorningRound") && tvEl("tvMorningRound").checked);
   const prepEl = tvEl("tvPrepTasks");
   const prepTasks = prepEl ? Boolean(prepEl.checked) : Boolean(tvDefs.find(x => x.id === tvEditingDefId && x.prepTasks));
-  if (!titles.length && !morningRound && !prepTasks) return tvFormError("Pick at least one task for the group.");
-  const saved = saveTvRewardDef({ id: tvEditingDefId, name, kids, when, titles, morningRound, prepTasks, minutes });
+  const mpEl = tvEl("tvMorningPrepTasks");
+  const morningPrepTasks = mpEl ? Boolean(mpEl.checked) : Boolean(tvDefs.find(x => x.id === tvEditingDefId && x.morningPrepTasks));
+  if (!titles.length && !morningRound && !prepTasks && !morningPrepTasks) return tvFormError("Pick at least one task for the group.");
+  const saved = saveTvRewardDef({ id: tvEditingDefId, name, kids, when, titles, morningRound, prepTasks, morningPrepTasks, minutes });
   if (!saved) return tvFormError("Could not save this reward.");
   tvEditingDefId = null;
   renderTvRewardsSettings();
@@ -4492,7 +4579,64 @@ function openSettings() {
   renderSnoozeSettings(); // v62
   tvEditingDefId = null; tvDeletePending = null; renderTvRewardsSettings(); // v63
   settingsModal.style.display = "flex";
+  settingsModal.scrollTop = 0;
+  const settingsCard = settingsModal.querySelector(".modal-card");
+  if (settingsCard) settingsCard.scrollTop = 0;
+  updateSettingsScrollbar();
 }
+// Mobile browsers often hide native scrollbars; keep this indicator visible while Settings is open.
+function updateSettingsScrollbar() {
+  if (!settingsModal || settingsModal.style.display === "none") return;
+  const card = settingsModal.querySelector(".modal-card");
+  const bar = document.getElementById("settingsScrollbar");
+  const thumb = document.getElementById("settingsScrollbarThumb");
+  if (!card || !bar || !thumb) return;
+  const range = card.scrollHeight - card.clientHeight;
+  if (range <= 1) { bar.style.display = "none"; return; }
+  const c = card.getBoundingClientRect(), m = settingsModal.getBoundingClientRect();
+  const height = Math.max(0, c.height - 24);
+  const thumbHeight = Math.min(height, Math.max(36, height * card.clientHeight / card.scrollHeight));
+  bar.style.display = "block";
+  bar.style.top = (c.top - m.top + settingsModal.scrollTop + 12) + "px";
+  bar.style.left = (c.right - m.left + settingsModal.scrollLeft - 12) + "px";
+  bar.style.height = height + "px";
+  thumb.style.height = thumbHeight + "px";
+  thumb.style.transform = "translateY(" + ((height - thumbHeight) * card.scrollTop / range) + "px)";
+}
+(() => {
+  if (!settingsModal) return;
+  const card = settingsModal.querySelector(".modal-card");
+  const bar = document.getElementById("settingsScrollbar");
+  const thumb = document.getElementById("settingsScrollbarThumb");
+  if (!card || !bar || !thumb) return;
+  card.addEventListener("scroll", updateSettingsScrollbar, { passive: true });
+  settingsModal.addEventListener("scroll", updateSettingsScrollbar, { passive: true });
+  window.addEventListener("resize", updateSettingsScrollbar);
+  if (typeof ResizeObserver !== "undefined") {
+    const observer = new ResizeObserver(updateSettingsScrollbar);
+    observer.observe(card);
+    Array.from(card.children).forEach(child => observer.observe(child));
+  }
+  let dragging = false, grab = 0;
+  const move = e => {
+    if (!dragging) return;
+    const b = bar.getBoundingClientRect();
+    const travel = b.height - thumb.getBoundingClientRect().height;
+    if (travel > 0) card.scrollTop = Math.max(0, Math.min(1, (e.clientY - b.top - grab) / travel)) * (card.scrollHeight - card.clientHeight);
+    updateSettingsScrollbar();
+  };
+  bar.addEventListener("pointerdown", e => {
+    dragging = true;
+    grab = e.target === thumb ? e.clientY - thumb.getBoundingClientRect().top : thumb.getBoundingClientRect().height / 2;
+    if (bar.setPointerCapture) bar.setPointerCapture(e.pointerId);
+    e.preventDefault();
+    e.stopPropagation();
+    move(e);
+  });
+  bar.addEventListener("pointermove", move);
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach(type => bar.addEventListener(type, () => { dragging = false; }));
+  bar.addEventListener("click", e => e.stopPropagation());
+})();
 
 function closeSettings() {
   settingsModal.style.display = "none";
