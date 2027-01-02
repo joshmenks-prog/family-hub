@@ -51,7 +51,7 @@ const PEOPLE = ["Ben", "Sarah", "Emma", "Josh", "Anne"];
 const CATEGORY_NAMES = categories.map(c => c.name);
 // Hygiene is non-negotiable: it can NEVER use or be bridged by a Streak Freeze.
 const FREEZE_CATEGORIES = ["School Prep", "Homework", "Chores"];
-const APP_VERSION = "v63";
+const APP_VERSION = "v64";
 const TIERS = [
   { days: 1, tier: "bronze", emoji: "🥉", label: "1-Day Bronze" },
   { days: 3, tier: "silver", emoji: "🥈", label: "3-Day Silver" },
@@ -2838,6 +2838,7 @@ function showToast(message, kind) {
 // A reward definition (one per kid): { id, name, person, when, titles, morningRound, minutes, updatedAt, createdBy, deleted? }
 //   when: { type: "date", date } | { type: "weekly", days: [0..6] }   (days use JS getDay: 0 = Sun ... 6 = Sat)
 //   titles: task titles that make up the group; morningRound: true = also "all of that kid's Morning: kitchen tasks that day".
+//   prepTasks: true = also all of that kid's "Prep … for vacuuming" tasks that day (v64).
 //   minutes: TV minutes, a multiple of 15 (15, 30, 45, 60, ...).
 // Definitions sync retained on family/hub/tv_reward_defs; cash-ins ({ id: <defId>|<date>, defId, date, person, minutes,
 // cashedAt, cashedBy, updatedAt, deleted? }) sync retained on family/hub/tv_rewards. Per id the newest updatedAt wins;
@@ -2877,16 +2878,28 @@ function tvNewer(a, b) {
 function tvStampOf(v) { return typeof v === "string" ? v : (Number(v) > 0 ? new Date(Number(v)).toISOString() : ""); }
 
 // ----- definitions -----
+const TV_V64_MIGRATION_AT = "2027-01-02T00:50:00.000Z";
 function tvDefaultDefs() {
+  return TV_KIDS.map(k => ({
+    id: "tvdef-default-weekend-" + k.toLowerCase(), name: "Weekend routine: 1 hour of screens", person: k,
+    when: { type: "weekly", days: [6] },
+    titles: ["Devotions (5 min)", "Prayer time (5 min)", "Get room ready for Roomba"],
+    morningRound: true, prepTasks: true,
+    minutes: 60, startDate: TV_DEFAULT_START, updatedAt: "", createdBy: "default"
+  }));
+}
+// v64: retire only the six original seeded rewards; parent-created rewards keep their own ids.
+function tvOldDefaultIds() {
   const out = [];
-  TV_KIDS.forEach(k => {
-    out.push({ id: "tvdef-default-devotions-" + k.toLowerCase(), name: "Devotions & prayer", person: k,
-      when: { type: "weekly", days: [6] }, titles: ["Devotions (5 min)", "Prayer time (5 min)"], morningRound: false,
-      minutes: 60, startDate: TV_DEFAULT_START, updatedAt: "", createdBy: "default" });
-    out.push({ id: "tvdef-default-morning-" + k.toLowerCase(), name: "Morning kitchen chores", person: k,
-      when: { type: "weekly", days: [6] }, titles: [], morningRound: true,
-      minutes: 60, startDate: TV_DEFAULT_START, updatedAt: "", createdBy: "default" });
-  });
+  TV_KIDS.forEach(k => ["devotions", "morning"].forEach(kind => out.push("tvdef-default-" + kind + "-" + k.toLowerCase())));
+  return out;
+}
+function tvRetiredDefaults() {
+  const out = [];
+  TV_KIDS.forEach(k => ["devotions", "morning"].forEach(kind => out.push({
+    id: "tvdef-default-" + kind + "-" + k.toLowerCase(), person: k,
+    updatedAt: TV_V64_MIGRATION_AT, createdBy: "default", deleted: true
+  })));
   return out;
 }
 function normTvWhen(w) {
@@ -2916,8 +2929,10 @@ function normTvDef(r) {
     if (s && !titles.some(x => tvNormTitle(x) === tvNormTitle(s))) titles.push(s);
   });
   const morningRound = r.morningRound === true;
-  if (!name || !when || (!titles.length && !morningRound) || !tvValidMinutes(r.minutes)) return null;
+  const prepTasks = r.prepTasks === true;
+  if (!name || !when || (!titles.length && !morningRound && !prepTasks) || !tvValidMinutes(r.minutes)) return null;
   const out = Object.assign(base, { name, when, titles, morningRound, minutes: Number(r.minutes) });
+  if (prepTasks) out.prepTasks = true;
   if (isDateStr(r.startDate)) out.startDate = r.startDate;
   return out;
 }
@@ -2934,8 +2949,14 @@ function normTvDefList(raw) {
 }
 // Stored definitions + built-in Saturday defaults for any default id nobody has saved yet.
 function tvWithDefaults(list) {
-  const ids = new Set(list.map(d => d.id));
-  return normTvDefList(list.concat(tvDefaultDefs().filter(d => !ids.has(d.id))));
+  const retired = new Set(tvOldDefaultIds());
+  const out = list.filter(d => !retired.has(d.id));
+  tvRetiredDefaults().forEach(tomb => {
+    const prev = list.find(d => d.id === tomb.id);
+    out.push(prev && prev.deleted && (prev.updatedAt || "") >= tomb.updatedAt ? prev : tomb);
+  });
+  const ids = new Set(out.map(d => d.id));
+  return normTvDefList(out.concat(tvDefaultDefs().filter(d => !ids.has(d.id))));
 }
 let tvDefs = (() => { let v = []; try { v = normTvDefList(JSON.parse(localStorage.getItem(TV_DEFS_KEY))); } catch (e) { v = []; } return tvWithDefaults(v); })();
 function saveTvDefs() { try { localStorage.setItem(TV_DEFS_KEY, JSON.stringify(tvDefs)); } catch (e) {} }
@@ -2972,8 +2993,18 @@ function tvMergeList(localList, inc, normalize) {
   return res;
 }
 function mergeTvDefs(incoming) {
-  const res = tvMergeList(tvDefs, normTvDefList(incoming), normTvDef);
-  if (res.changed) { tvDefs = tvWithDefaults(res.list); saveTvDefs(); }
+  const received = normTvDefList(incoming);
+  const retired = new Set(tvOldDefaultIds());
+  const oldActive = received.some(d => retired.has(d.id) && !d.deleted);
+  const res = tvMergeList(tvWithDefaults(tvDefs), received.map(d => {
+    if (!retired.has(d.id) || d.deleted) return d;
+    return tvRetiredDefaults().find(t => t.id === d.id);
+  }), normTvDef);
+  const migrated = tvWithDefaults(res.list);
+  if (JSON.stringify(migrated) !== JSON.stringify(tvDefs)) res.changed = true;
+  if (oldActive) res.outdated = true;
+  res.list = migrated;
+  if (res.changed) { tvDefs = migrated; saveTvDefs(); }
   return res;
 }
 function handleTvDefsPayload(text) {
@@ -3011,6 +3042,7 @@ function saveTvRewardDef(input) {
     else id = "tvdef-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8) + "-" + kid.toLowerCase();
     const def = normTvDef({
       id, name: input.name, person: kid, when: input.when, titles: input.titles, morningRound: Boolean(input.morningRound),
+      prepTasks: input.prepTasks !== undefined ? Boolean(input.prepTasks) : Boolean(editDef && editDef.prepTasks),
       minutes: Number(input.minutes), updatedAt: stamp, createdBy: currentUser,
       startDate: editDef && editDef.id === id ? editDef.startDate : undefined
     });
@@ -3101,6 +3133,7 @@ function handleTvRewardsPayload(text) {
 
 // ----- unlock logic -----
 function tvIsMorningTitle(title) { return tvNormTitle(title).indexOf(TV_MORNING_PREFIX) === 0; }
+function tvIsPrepTitle(title) { return /^prep .+ for vacuuming$/.test(tvNormTitle(title)); }
 // Tasks of this kid on this date that belong to the reward's group.
 function tvTitleDeleted(person, title, date) {
   const want = tvNormTitle(title);
@@ -3112,7 +3145,7 @@ function tvTitleDeleted(person, title, date) {
 function tvGroupTasks(def, date) {
   const wants = def.titles.map(tvNormTitle);
   return tasks.filter(t => (t.person || t.assignee) === def.person && getTaskDate(t) === date && !t.earnsFreeze && !isTombstone(t) && !isDeletedId(t.id)
-    && (wants.includes(tvNormTitle(t.title)) || (def.morningRound && tvIsMorningTitle(t.title))));
+    && (wants.includes(tvNormTitle(t.title)) || (def.morningRound && tvIsMorningTitle(t.title)) || (def.prepTasks && tvIsPrepTitle(t.title))));
 }
 // { show, unlocked, left, total, hint }
 function tvRewardEval(def, date) {
@@ -3122,6 +3155,14 @@ function tvRewardEval(def, date) {
   // list can't unlock a reward early. Deleted titles are simply gone and don't count.
   const present = new Set(group.map(t => tvNormTitle(t.title)));
   const missing = def.titles.filter(ti => !present.has(tvNormTitle(ti)) && !tvTitleDeleted(def.person, ti, date));
+  if (def.prepTasks) {
+    const wasDeleted = match => Object.keys(deletedTasks).some(id => {
+      const t = deletedTasks[id];
+      return t && (t.person || t.assignee) === def.person && String(t.dueDate || "").slice(0, 10) === date && match(t.title);
+    });
+    if (!group.some(t => tvIsPrepTitle(t.title)) && !wasDeleted(tvIsPrepTitle)) missing.push("Prep … for vacuuming");
+    if (def.morningRound && !group.some(t => tvIsMorningTitle(t.title)) && !wasDeleted(tvIsMorningTitle)) missing.push("Morning kitchen chores");
+  }
   if (!active.length && !missing.length) return { show: false, unlocked: false, left: 0, total: 0, hint: "" };
   const leftTasks = active.filter(t => !(t.done || t.completed));
   const left = leftTasks.length + missing.length;
@@ -3313,7 +3354,7 @@ function renderTvRewardsSettings() {
     list.innerHTML = defs.length ? defs.map(d =>
       '<div class="snooze-row tv-def-row" data-tv-def="' + esc(d.id) + '">' +
         '<div class="snooze-info"><strong>📺 ' + esc(d.name) + '</strong> <small>· ' + esc(d.person) + ' · ' + d.minutes + ' min</small>' +
-        '<div class="snooze-dates">' + esc(tvWhenLabel(d)) + ' · ' + esc((d.morningRound ? ["All morning kitchen chores (Morning: …)"] : []).concat(d.titles).join(", ")) + '</div></div>' +
+        '<div class="snooze-dates">' + esc(tvWhenLabel(d)) + ' · ' + esc((d.morningRound ? ["All morning kitchen chores (Morning: …)"] : []).concat(d.prepTasks ? ["All vacuuming prep tasks (Prep … for vacuuming)"] : []).concat(d.titles).join(", ")) + '</div></div>' +
         '<span class="tv-def-actions"><button type="button" class="mini-btn" data-tv-edit="' + esc(d.id) + '">Edit</button>' +
         '<button type="button" class="mini-btn" data-tv-del="' + esc(d.id) + '">' + (tvDeletePending === d.id ? "Tap again to delete" : "Delete") + '</button></span>' +
       '</div>').join("") : '<p class="modal-note small" style="margin:0;">No TV rewards yet.</p>';
@@ -3359,6 +3400,7 @@ function renderTvRewardForm(def) {
   [0, 1, 2, 3, 4, 5, 6].forEach(n => { const el = tvEl("tvDay" + n); if (el) el.checked = d && d.when.type === "weekly" ? d.when.days.includes(n) : n === 6; });
   const m = tvEl("tvMinutes"); if (m) m.value = d ? d.minutes : 60;
   const mr = tvEl("tvMorningRound"); if (mr) mr.checked = d ? d.morningRound : false;
+  const pt = tvEl("tvPrepTasks"); if (pt) pt.checked = d ? Boolean(d.prepTasks) : false;
   renderTvTitleChoices(d ? d.titles : []);
   tvUpdateWhenVisibility();
   const err = tvEl("tvFormError"); if (err) err.style.display = "none";
@@ -3397,8 +3439,10 @@ function submitTvRewardForm() {
   if (!tvValidMinutes(minutes)) return tvFormError("TV minutes must be 15, 30, 45, 60, 75 and so on.");
   const titles = tvSelectedTitles();
   const morningRound = Boolean(tvEl("tvMorningRound") && tvEl("tvMorningRound").checked);
-  if (!titles.length && !morningRound) return tvFormError("Pick at least one task for the group.");
-  const saved = saveTvRewardDef({ id: tvEditingDefId, name, kids, when, titles, morningRound, minutes });
+  const prepEl = tvEl("tvPrepTasks");
+  const prepTasks = prepEl ? Boolean(prepEl.checked) : Boolean(tvDefs.find(x => x.id === tvEditingDefId && x.prepTasks));
+  if (!titles.length && !morningRound && !prepTasks) return tvFormError("Pick at least one task for the group.");
+  const saved = saveTvRewardDef({ id: tvEditingDefId, name, kids, when, titles, morningRound, prepTasks, minutes });
   if (!saved) return tvFormError("Could not save this reward.");
   tvEditingDefId = null;
   renderTvRewardsSettings();

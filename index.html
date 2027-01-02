@@ -7,8 +7,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Family Hub</title>
-  <link rel="stylesheet" href="css/styles.css?v=63">
-  <link rel="manifest" href="manifest.json?v=63">
+  <link rel="stylesheet" href="css/styles.css?v=64">
+  <link rel="manifest" href="manifest.json?v=64">
   <link rel="apple-touch-icon" href="icons/icon-192.jpg">
   <link rel="icon" href="icons/icon-192.jpg">
 </head>
@@ -195,6 +195,7 @@
           <input id="tvMinutes" class="field" type="number" min="15" step="15" value="60">
           <div class="field-label">Tasks that unlock it (all must be done)</div>
           <label class="tv-title-opt tv-morning-opt"><input type="checkbox" id="tvMorningRound"> <span>🍳 All of that kid's morning kitchen chores (Morning: …)</span></label>
+          <label class="tv-title-opt tv-morning-opt"><input type="checkbox" id="tvPrepTasks"> <span>🧹 All of that kid's vacuuming prep tasks (Prep … for vacuuming)</span></label>
           <div id="tvTitleChoices" class="tv-title-choices"></div>
           <p id="tvFormError" class="snooze-error" style="display:none;"></p>
           <div class="btn-row">
@@ -242,6 +243,6 @@
   <div id="celebrationOverlay" class="celebration" aria-hidden="true"></div>
 
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
-  <script src="js/app.js?v=63"></script>
+  <script src="js/app.js?v=64"></script>
 </body>
 </html>
