@@ -1115,3 +1115,17 @@ body[data-theme="daylight"] .tv-unlocked, body[data-theme="cottoncandy"] .tv-unl
   #settingsModal > .modal-card { padding: 1.1rem 1.25rem 1.1rem 1rem; width: 94%; }
 }
 
+
+/* v66: TV reward date selection */
+#taskFreezeGroup[hidden] { display: none !important; }
+.tv-date-button { display: block; width: 100%; text-align: left; cursor: pointer; margin-bottom: 0.5rem; font: inherit; font-size: 0.9rem; }
+#tvDaysWrap { flex-wrap: wrap; margin-bottom: 0.5rem; }
+.tv-calendar-quick { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.4rem 0 0.6rem; }
+.tv-range-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+.tv-calendar { border: 1px solid var(--border-strong); border-radius: 12px; padding: 0.5rem; margin: 0.3rem 0 0.7rem; }
+.tv-calendar .cal-nav { width: 36px; height: 36px; }
+.tv-calendar .cal-day, .tv-calendar .cal-blank { min-width: 0; min-height: 36px; }
+.tv-calendar .cal-day { font-size: 0.9rem; }
+.tv-calendar .cal-dow, .tv-calendar .cal-grid { gap: 2px; }
+.tv-custom-row { display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.4rem; }
+.tv-custom-row input { flex: 1; min-width: 0; margin-bottom: 0; }

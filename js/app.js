@@ -31,6 +31,7 @@ function absorbTombstones(list) {
     const at = typeof t.updatedAt === "string" ? t.updatedAt : "";
     if (!prev || (at && (!prev.updatedAt || at > prev.updatedAt))) {
       deletedTasks[id] = { id: t.id, deleted: true, updatedAt: at || (prev && prev.updatedAt) || "", source: t.source, title: t.title, person: t.person || t.assignee, dueDate: t.dueDate };
+      if (t.autoRemoved) deletedTasks[id].autoRemoved = true; // v66
       changed = true;
     }
   });
@@ -51,7 +52,7 @@ const PEOPLE = ["Ben", "Sarah", "Emma", "Josh", "Anne"];
 const CATEGORY_NAMES = categories.map(c => c.name);
 // Hygiene is non-negotiable: it can NEVER use or be bridged by a Streak Freeze.
 const FREEZE_CATEGORIES = ["School Prep", "Homework", "Chores"];
-const APP_VERSION = "v65";
+const APP_VERSION = "v66";
 const TIERS = [
   { days: 1, tier: "bronze", emoji: "🥉", label: "1-Day Bronze" },
   { days: 3, tier: "silver", emoji: "🥈", label: "3-Day Silver" },
@@ -1943,7 +1944,34 @@ function resetStreakEntry(person, category) {
   return true;
 }
 
+// v66: only parents can attach a Streak Freeze; a task created by a kid never carries one.
+function isKidCreatedTask(t) {
+  return Boolean(t && ["Ben", "Sarah", "Emma"].includes(t.createdBy));
+}
+function stripKidTaskFreeze(t) {
+  if (isKidCreatedTask(t)) {
+    if (t.earnsFreeze) t.earnsFreeze = false;
+    ["freezeAwards", "freezesAwarded", "freezes", "streakFreezes"].forEach(k => { if (k in t) delete t[k]; });
+  }
+  return t;
+}
+function stripKidTaskFreezes() {
+  if (Array.isArray(tasks)) tasks.forEach(stripKidTaskFreeze);
+}
+function syncTaskFreezeVisibility(task = null) {
+  const box = document.getElementById("taskEarnsFreeze");
+  if (!box) return;
+  const show = isParent() && !isKidCreatedTask(task);
+  const wrap = document.getElementById("taskFreezeGroup") || box.closest && box.closest(".field-group");
+  if (wrap) {
+    wrap.hidden = !show;
+    wrap.style.display = show ? "" : "none";
+  }
+  if (!show) box.checked = false;
+}
+
 function save() {
+  stripKidTaskFreezes();
   localStorage.setItem("familyHubTasks", JSON.stringify(tasks));
   localStorage.setItem(DELETED_TASKS_KEY, JSON.stringify(deletedTasks)); // v56
   localStorage.setItem("familyHubStreaks", JSON.stringify(streaks));
@@ -2207,11 +2235,12 @@ function previewTasksFor(date) {
     const base = String(t.person || "").toLowerCase() + "|" + String(t.title || "").trim().toLowerCase();
     keys.add(base + "|" + (t.dueTime || ""));
     if (t.source === "alexa") keys.add(base);
+    if (t.tvAutoCreated) keys.add(base + "|tvauto");
   });
   const out = [];
   rows.forEach((r, i) => {
     const base = String(r[0]).toLowerCase() + "|" + String(r[1]).trim().toLowerCase();
-    if (keys.has(base + "|" + (r[3] || "")) || (r[4] === "a" && keys.has(base))) return;
+    if (keys.has(base + "|" + (r[3] || "")) || (r[4] === "a" && keys.has(base)) || keys.has(base + "|tvauto")) return;
     out.push({ id: "preview-" + date + "-" + i, title: r[1], person: r[0], assignee: r[0], category: r[2], dueTime: r[3] || "", dueDate: date, done: false, source: "preview", preview: true });
   });
   return out.filter(t => !isTaskSnoozed(t, date)); // v62: snoozed forecast rows are hidden too
@@ -2525,6 +2554,7 @@ function mergeAppTasks(incomingApp) {
       t = inc;
     }
     if (mine) keepCreatedBy(keepCreatedBy(t, mine), inc);
+    if (mine && !t.tvAutoCreated && inc.tvAutoCreated) { t.tvAutoCreated = true; t.tvRewardId = inc.tvRewardId; }
     t.source = "app";
     t.completed = Boolean(t.done);
     out.push(t);
@@ -2576,6 +2606,7 @@ function mergeAlexaTasks(list) {
   });
   tasks = [...mergeAppTasks(appIncoming), ...alexa, ...mergeHubTasks(hubIncoming)];
   dropDeletedTasks(); // v56
+  stripKidTaskFreezes();
   clearEarlyCheckOffs();
   save();
   updateStreaks(); // tasks checked off on Alexa also update streaks/badges
@@ -2680,10 +2711,13 @@ function connectMqtt() {
     try {
       const data = JSON.parse(payload.toString());
       const list = Array.isArray(data) ? data : (data && data.tasks) || [];
+      if (Array.isArray(list) && !list.length) { tvTasksReceived = true; scheduleTvAutoTasks(); }
       if (mergeAlexaTasks(list)) {
         render();
         checkSweepReplay();
+        tvTasksReceived = true;
         if (appTasksNeedPublish(list)) publishTasksToMqtt(); // v55: share manual tasks this device has that the shared list lacks
+        scheduleTvAutoTasks();
       }
     } catch (e) {
       console.log("Bad MQTT payload", e);
@@ -2704,6 +2738,7 @@ function mqttIsLive() {
 
 // Publish the current Alexa-synced + hub-only + manual (source "app", v55) task list (retained) so every device and the Alexa sync see it instantly.
 function publishTasksToMqtt() {
+  stripKidTaskFreezes();
   if (!mqttIsLive()) return false;
   try {
     // v56: deletion tombstones ride along so every device (and hub_merge.py) keeps deleted tasks gone.
@@ -2813,6 +2848,7 @@ function taskKey(t) {
 }
 
 function rememberFlags(t) {
+  stripKidTaskFreeze(t);
   if (t.earnsFreeze) taskFlags[taskKey(t)] = { earnsFreeze: true, freezeAwarded: Boolean(t.freezeAwarded) };
 }
 
@@ -2924,7 +2960,7 @@ function tvRetiredDefaults() {
 }
 function normTvWhen(w) {
   if (!w || typeof w !== "object") return null;
-  if (w.type === "date") return isDateStr(w.date) ? { type: "date", date: w.date } : null;
+  if (w.type === "date") return tvValidDate(w.date) ? { type: "date", date: w.date } : null;
   if (w.type === "weekly") {
     const days = Array.from(new Set((Array.isArray(w.days) ? w.days : []).map(Number).filter(n => Number.isInteger(n) && n >= 0 && n <= 6))).sort();
     return days.length ? { type: "weekly", days } : null;
@@ -2956,6 +2992,7 @@ function normTvDef(r) {
   if (prepTasks) out.prepTasks = true;
   if (morningPrepTasks) out.morningPrepTasks = true;
   if (isDateStr(r.startDate)) out.startDate = r.startDate;
+  if (when.type === "weekly" && isDateStr(r.endDate)) out.endDate = r.endDate;
   return out;
 }
 function normTvDefList(raw) {
@@ -2986,6 +3023,7 @@ function activeTvDefs() { return tvDefs.filter(d => !d.deleted); }
 function tvDefAppliesOn(def, date) {
   if (!def || def.deleted || !isDateStr(date)) return false;
   if (def.startDate && date < def.startDate) return false;
+  if (def.when.type === "weekly" && def.endDate && date > def.endDate) return false;
   if (def.when.type === "date") return def.when.date === date;
   return def.when.days.includes(tvDayOfWeek(date));
 }
@@ -3038,10 +3076,20 @@ function handleTvDefsPayload(text) {
   const res = mergeTvDefs(data);
   if (res.changed) { if (currentUser) render(); renderTvRewardsSettings(); }
   if (res.outdated) publishTvDefs();
+  scheduleTvAutoTasks();
   return res.changed;
 }
+function tvDateLabel(d) {
+  return parseYmd(d).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+}
 function tvWhenLabel(def) {
-  if (def.when.type === "date") return formatDayLabel(def.when.date) === def.when.date ? def.when.date : def.when.date;
+  if (def.when.type === "date") return "One-time: " + tvDateLabel(def.when.date);
+  let label = tvWeeklyLabel(def);
+  if (def.startDate) label += ", starting " + tvDateLabel(def.startDate);
+  if (def.endDate) label += ", through " + tvDateLabel(def.endDate);
+  return label;
+}
+function tvWeeklyLabel(def) {
   const days = def.when.days;
   if (days.length === 7) return "Every day";
   if (days.length === 1 && days[0] === 6) return "Every Saturday";
@@ -3059,6 +3107,7 @@ function saveTvRewardDef(input) {
   const saved = [];
   const editId = input.id ? String(input.id) : null;
   const editDef = editId ? tvDefs.find(d => d.id === editId) : null;
+  if (input.when && input.when.type === "weekly" && input.startDate && input.endDate && input.endDate < input.startDate) return null;
   kids.forEach((kid, i) => {
     let id;
     if (editDef && i === 0) id = editDef.id;
@@ -3069,7 +3118,12 @@ function saveTvRewardDef(input) {
       prepTasks: input.prepTasks !== undefined ? Boolean(input.prepTasks) : Boolean(editDef && editDef.prepTasks),
       morningPrepTasks: input.morningPrepTasks !== undefined ? Boolean(input.morningPrepTasks) : Boolean(editDef && editDef.morningPrepTasks),
       minutes: Number(input.minutes), updatedAt: stamp, createdBy: currentUser,
-      startDate: editDef && editDef.id === id ? editDef.startDate : undefined
+      startDate: input.when && input.when.type === "date" && input.startDate !== undefined ? undefined
+        : input.startDate !== undefined ? (input.startDate || undefined)
+        : (editDef && editDef.id === id ? (input.when && input.when.type === "date" ? undefined : editDef.startDate) : undefined),
+      endDate: input.when && input.when.type === "weekly"
+        ? (input.endDate !== undefined ? (input.endDate || undefined) : (editDef && editDef.id === id ? editDef.endDate : undefined))
+        : undefined
     });
     if (!def) return;
     tvDefs = tvDefs.filter(d => d.id !== id).concat([def]);
@@ -3083,6 +3137,8 @@ function saveTvRewardDef(input) {
   tvDefs = normTvDefList(tvDefs);
   saveTvDefs();
   publishTvDefs();
+  if (editDef) tvCleanupRewardTasks();
+  tvEnsureRewardTasks(saved, true);
   return saved;
 }
 function deleteTvRewardDef(id) {
@@ -3092,6 +3148,7 @@ function deleteTvRewardDef(id) {
   tvDefs = normTvDefList(tvDefs.filter(x => x.id !== d.id).concat([Object.assign({}, d, { deleted: true, updatedAt: tvStampFrom(tvDefs) })]));
   saveTvDefs();
   publishTvDefs();
+  tvCleanupRewardTasks();
   return true;
 }
 
@@ -3478,9 +3535,13 @@ function renderTvRewardForm(def) {
   const title = tvEl("tvFormTitle"); if (title) title.textContent = d ? "Edit TV reward" : "New TV reward";
   const name = tvEl("tvRewardName"); if (name) name.value = d ? d.name : "";
   TV_KIDS.forEach(k => { const el = tvEl("tvKid" + k); if (el) el.checked = d ? d.person === k : false; });
-  const type = d ? (d.when.type === "date" ? "date" : (d.when.days.length === 1 && d.when.days[0] === 6 ? "saturday" : "weekly")) : "saturday";
+  const type = d ? (d.when.type === "date" ? "date" : "weekly") : "weekly";
   ["date", "saturday", "weekly"].forEach(v => { const el = tvEl("tvWhen_" + v); if (el) el.checked = v === type; });
-  const dateEl = tvEl("tvWhenDate"); if (dateEl) dateEl.value = d && d.when.type === "date" ? d.when.date : todayStr();
+  const dateEl = tvEl("tvWhenDate"); if (dateEl) dateEl.value = d && d.when.type === "date" ? d.when.date : (typeof viewingDate === "function" && viewingDate() >= tvToday() ? viewingDate() : tvToday());
+  const startEl = tvEl("tvRepeatStart"); if (startEl) startEl.value = d && d.when.type === "weekly" && d.startDate ? d.startDate : "";
+  const endEl = tvEl("tvRepeatEnd"); if (endEl) endEl.value = d && d.when.type === "weekly" && d.endDate ? d.endDate : "";
+  const custom = tvEl("tvCustomTitle"); if (custom) custom.value = "";
+  tvCalendarTarget = null;
   [0, 1, 2, 3, 4, 5, 6].forEach(n => { const el = tvEl("tvDay" + n); if (el) el.checked = d && d.when.type === "weekly" ? d.when.days.includes(n) : n === 6; });
   const m = tvEl("tvMinutes"); if (m) m.value = d ? d.minutes : 60;
   const mr = tvEl("tvMorningRound"); if (mr) mr.checked = d ? d.morningRound : false;
@@ -3496,6 +3557,11 @@ function tvUpdateWhenVisibility() {
   const type = tvFormWhenType();
   const dw = tvEl("tvDateWrap"); if (dw) dw.style.display = type === "date" ? "" : "none";
   const ww = tvEl("tvDaysWrap"); if (ww) ww.style.display = type === "weekly" ? "" : "none";
+  const rw = tvEl("tvRepeatRange"); if (rw) rw.style.display = type === "weekly" ? "" : "none";
+  tvScheduleSafeRender();
+}
+function tvScheduleSafeRender() {
+  if (typeof renderTvScheduleDates === "function") renderTvScheduleDates();
 }
 function tvFormError(msg) {
   const err = tvEl("tvFormError");
@@ -3510,18 +3576,28 @@ function submitTvRewardForm() {
   if (!kids.length) return tvFormError("Pick at least one kid.");
   const type = tvFormWhenType();
   let when;
+  let startDate = "", endDate = "";
+  const current = tvEditingDefId ? tvDefs.find(x => x.id === tvEditingDefId) : null;
   if (type === "date") {
     const v = tvEl("tvWhenDate") && tvEl("tvWhenDate").value;
-    if (!isDateStr(v)) return tvFormError("Pick a date.");
+    if (!tvValidDate(v)) return tvFormError("Pick a date.");
+    const unchanged = current && current.when.type === "date" && current.when.date === v;
+    if (v < tvToday() && !unchanged) return tvFormError("Pick today or a future date.");
     when = { type: "date", date: v };
   } else if (type === "saturday") when = { type: "weekly", days: [6] };
   else {
     const days = [0, 1, 2, 3, 4, 5, 6].filter(n => { const el = tvEl("tvDay" + n); return el && el.checked; });
     if (!days.length) return tvFormError("Pick at least one day.");
     when = { type: "weekly", days };
+    startDate = tvEl("tvRepeatStart") ? tvEl("tvRepeatStart").value : ((current && current.startDate) || "");
+    endDate = tvEl("tvRepeatEnd") ? tvEl("tvRepeatEnd").value : ((current && current.endDate) || "");
+    if ((startDate && !tvValidDate(startDate)) || (endDate && !tvValidDate(endDate))) return tvFormError("Pick a valid date.");
+    if (startDate && endDate && endDate < startDate) return tvFormError("The end date can't be before the start date.");
   }
   const minutes = Number(tvEl("tvMinutes") && tvEl("tvMinutes").value);
   if (!tvValidMinutes(minutes)) return tvFormError("TV minutes must be 15, 30, 45, 60, 75 and so on.");
+  const customInput = tvEl("tvCustomTitle");
+  if (customInput && String(customInput.value || "").trim() && !tvAddCustomTitle()) return null;
   const titles = tvSelectedTitles();
   const morningRound = Boolean(tvEl("tvMorningRound") && tvEl("tvMorningRound").checked);
   const prepEl = tvEl("tvPrepTasks");
@@ -3529,12 +3605,13 @@ function submitTvRewardForm() {
   const mpEl = tvEl("tvMorningPrepTasks");
   const morningPrepTasks = mpEl ? Boolean(mpEl.checked) : Boolean(tvDefs.find(x => x.id === tvEditingDefId && x.morningPrepTasks));
   if (!titles.length && !morningRound && !prepTasks && !morningPrepTasks) return tvFormError("Pick at least one task for the group.");
-  const saved = saveTvRewardDef({ id: tvEditingDefId, name, kids, when, titles, morningRound, prepTasks, morningPrepTasks, minutes });
+  tvLastAutoCreated = 0;
+  const saved = saveTvRewardDef({ id: tvEditingDefId, name, kids, when, startDate, endDate, titles, morningRound, prepTasks, morningPrepTasks, minutes });
   if (!saved) return tvFormError("Could not save this reward.");
   tvEditingDefId = null;
   renderTvRewardsSettings();
   if (currentUser) render();
-  showToast("📺 TV reward saved", "info");
+  showToast(tvLastAutoCreated ? "📺 TV reward saved · " + tvLastAutoCreated + (tvLastAutoCreated === 1 ? " task added" : " tasks added") : "📺 TV reward saved", "info");
   return saved;
 }
 function handleTvSettingsClick(e) {
@@ -3550,6 +3627,351 @@ function handleTvSettingsClick(e) {
     renderTvRewardsSettings();
     if (currentUser) render();
   }
+}
+
+// ===== v66: TV rewards create the explicit tasks they require =====
+function tvValidDate(d) {
+  if (!isDateStr(d)) return false;
+  const p = parseYmd(d);
+  return !isNaN(p.getTime()) && formatLocalDate(p) === d;
+}
+function tvToday() {
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", { timeZone: "Pacific/Honolulu", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+    const get = k => (parts.find(p => p.type === k) || {}).value;
+    return get("year") + "-" + get("month") + "-" + get("day");
+  } catch (e) { return todayStr(); }
+}
+function tvIsCatchAllTitle(title) {
+  const n = tvNormTitle(title);
+  if (!n) return true;
+  if (/[*…]|\.\.\./.test(n)) return true;
+  return /^(all\b.*\b(chores|tasks|prep)\b|morning kitchen chores|morning vacuuming prep|morning:|prep for vacuuming)/.test(n);
+}
+const TV_KITCHEN = ["load dish washer", "empty dish washer", "hand washing", "set table", "wipe counters", "recycling", "clean dining table and floor"];
+const TV_ROUTINE_TASKS = {
+  "make lunch": ["School Prep", "06:30"],
+  "pack backpack": ["School Prep", "06:35"],
+  "grab water bottle": ["School Prep", "06:50"],
+  "shoes on": ["School Prep", "06:55"],
+  "brush teeth": ["Hygiene", "06:40"],
+  "deodorant on": ["Hygiene", "06:45"],
+  "shower": ["Hygiene", "20:45"],
+  "take pills": ["Hygiene", ""],
+  "devotions (5 min)": ["School Prep", "07:00"],
+  "prayer time (5 min)": ["School Prep", "07:00"]
+};
+function tvAutoTaskDetails(person, title, date) {
+  const n = tvNormTitle(title);
+  const dow = tvDayOfWeek(date);
+  const kind = d => { const w = tvDayOfWeek(d); return w === 6 ? 6 : w === 0 ? 0 : 1; };
+  const known = [];
+  tasks.forEach(t => {
+    if (!t || t.preview || isTombstone(t) || isDeletedId(t.id) || tvNormTitle(t.title) !== n) return;
+    if (!TV_KIDS.includes(t.person || t.assignee)) return;
+    known.push({ person: t.person || t.assignee, date: getTaskDate(t), category: t.category, dueTime: t.dueTime, source: t.source });
+  });
+  if (typeof forecast !== "undefined" && forecast && forecast.days) {
+    Object.keys(forecast.days).forEach(d => (forecast.days[d] || []).forEach(r => {
+      if (TV_KIDS.includes(r[0]) && tvNormTitle(r[1]) === n) known.push({ person: r[0], date: d, category: r[2], dueTime: r[3], source: "forecast" });
+    }));
+  }
+  const routine = Object.prototype.hasOwnProperty.call(TV_ROUTINE_TASKS, n) ? TV_ROUTINE_TASKS[n] : null;
+  const sameDay = known.filter(k => k.date && isDateStr(k.date) && kind(k.date) === (dow === 6 ? 6 : dow === 0 ? 0 : 1));
+  sameDay.sort((a, b) => Math.abs(daysBetween(a.date, date)) - Math.abs(daysBetween(b.date, date)));
+  const pick = sameDay.find(k => k.person === person && CATEGORY_NAMES.includes(k.category))
+    || sameDay.find(k => CATEGORY_NAMES.includes(k.category))
+    || known.find(k => k.person === person && CATEGORY_NAMES.includes(k.category))
+    || known.find(k => CATEGORY_NAMES.includes(k.category));
+  let category = "Chores";
+  if (routine) category = routine[0];
+  else if (/homework/.test(n)) category = "Homework";
+  else if (pick) category = pick.category;
+  else if (/shower|bathroom|sink|toilet|brush teeth|deodorant/.test(n)) category = "Hygiene";
+
+  let dueTime = "";
+  if (dow === 6 && date >= TV_DEFAULT_START) {
+    if (n === "devotions (5 min)" || n === "prayer time (5 min)" || n === "devotions" || n === "prayer time") dueTime = "07:00";
+    else if (n.indexOf("morning:") === 0 || tvIsMorningPrepTitle(title)) dueTime = "07:15";
+    else if (n === "fold laundry") dueTime = "08:00";
+    else if (TV_KITCHEN.includes(n)) dueTime = "18:00";
+    else if (n === "do homework" || category === "Homework") dueTime = "16:00";
+    else if (routine) dueTime = routine[1];
+    else dueTime = "09:00";
+  } else if (routine) {
+    dueTime = routine[1];
+  } else if (n === "devotions" || n === "prayer time") dueTime = "07:00";
+  else if (n === "do homework" || category === "Homework") dueTime = "16:00";
+  else if (["hand washing", "load dish washer", "set table"].includes(n)) dueTime = "18:00";
+  else if (n.indexOf("morning:") === 0) dueTime = "09:00";
+  else {
+    const scheduled = sameDay.find(k => k.source !== "alexa" && k.dueTime) || sameDay.find(k => k.dueTime);
+    dueTime = (scheduled && scheduled.dueTime) || (dow === 0 ? "15:00" : "15:30");
+  }
+  return { category, dueTime: dueTime || "" };
+}
+function tvAutoBaseId(person, title, date) {
+  return "tvtask-" + date + "-" + person.toLowerCase() + "-" + encodeURIComponent(tvNormTitle(title));
+}
+function tvAutoDates(def) {
+  const today = tvToday();
+  if (!def || def.deleted) return [];
+  if (def.when.type === "date") return def.when.date >= today && tvDefAppliesOn(def, def.when.date) ? [def.when.date] : [];
+  const out = [];
+  for (let i = 0; i < 14; i++) {
+    const d = addDaysStr(today, i);
+    if (tvDefAppliesOn(def, d)) out.push(d);
+  }
+  if (!out.length) {
+    const first = def.startDate && def.startDate > today ? def.startDate : today;
+    for (let i = 0; i < 7; i++) {
+      const d = addDaysStr(first, i);
+      if (tvDefAppliesOn(def, d)) { out.push(d); break; }
+    }
+  }
+  return out;
+}
+function tvLiveTask(t) { return Boolean(t && !t.preview && t.source !== "preview" && !isTombstone(t) && !isDeletedId(t.id)); }
+function tvSameAssignment(t, person, title, date) {
+  return tvLiveTask(t) && (t.person || t.assignee) === person && getTaskDate(t) === date && tvNormTitle(t.title) === tvNormTitle(title);
+}
+function tvRemoveAutoTask(t) {
+  // Don't record a title here: removing a duplicate or an unneeded generated task must not erase the reward requirement.
+  deletedTasks[String(t.id)] = { id: t.id, deleted: true, updatedAt: new Date().toISOString(), source: "app", autoRemoved: true };
+  tasks = tasks.filter(x => String(x.id) !== String(t.id));
+}
+function tvDedupeAutoTasks() {
+  let changed = false;
+  const today = tvToday();
+  tasks.filter(t => t && t.tvAutoCreated && tvLiveTask(t) && getTaskDate(t) >= today).forEach(auto => {
+    if (!tvLiveTask(auto) || !tasks.includes(auto)) return;
+    const person = auto.person || auto.assignee, date = getTaskDate(auto);
+    const others = tasks.filter(t => t !== auto && tvSameAssignment(t, person, auto.title, date) && !t.earnsFreeze);
+    let keep = others.find(t => !t.tvAutoCreated);
+    if (!keep) {
+      const autos = [auto].concat(others.filter(t => t.tvAutoCreated)).sort((a, b) => String(a.id) < String(b.id) ? -1 : String(a.id) > String(b.id) ? 1 : 0);
+      if (autos[0] === auto) return;
+      keep = autos[0];
+    }
+    if ((auto.done || auto.completed) && !(keep.done || keep.completed) && !isFutureTask(keep)) {
+      keep.done = true;
+      keep.completed = true;
+      keep.updatedAt = new Date().toISOString();
+      if (keep.source === "alexa" && !isHubTask(keep) && typeof publishPendingAlexaAction === "function") publishPendingAlexaAction("complete", keep, true);
+    }
+    tvRemoveAutoTask(auto);
+    changed = true;
+  });
+  return changed;
+}
+// Create one real, independent task per kid, title and day. Catch-all groups add no tasks.
+function tvEnsureRewardTasks(defs, explicit) {
+  let changed = tvDedupeAutoTasks();
+  let created = 0;
+  (defs || []).forEach(def => {
+    if (!def || def.deleted) return;
+    tvAutoDates(def).forEach(date => {
+      if (typeof tvCashInRecord === "function" && tvCashInRecord(def.id, date)) return;
+      (def.titles || []).forEach(raw => {
+        const title = String(raw || "").trim();
+        if (tvIsCatchAllTitle(title)) return;
+        const person = def.person, n = tvNormTitle(title);
+        const existing = tasks.some(t => tvSameAssignment(t, person, title, date) && !t.earnsFreeze);
+        if (existing) return;
+        const base = tvAutoBaseId(person, title, date);
+        const wasDeleted = tvTitleDeleted(person, title, date);
+        if (wasDeleted && !explicit) return;
+        const rows = typeof forecast !== "undefined" && forecast && forecast.days && forecast.days[date];
+        // Future Alexa chores are forecast until the morning sync creates the real tasks.
+        if (date > tvToday() && !wasDeleted && Array.isArray(rows)
+            && rows.some(r => r[0] === person && tvNormTitle(r[1]) === n)) return;
+        let id = base, generation = 0;
+        while (isDeletedId(id)) {
+          const tomb = deletedTasks[String(id)];
+          if (!(tomb && tomb.autoRemoved) && !explicit) return;
+          generation++;
+          id = base + "~" + generation;
+        }
+        if (tasks.some(t => t && String(t.id) === id)) return;
+        const details = tvAutoTaskDetails(person, title, date);
+        const now = new Date().toISOString();
+        const task = {
+          id, title, category: details.category, person, assignee: person,
+          done: false, completed: false, source: "app",
+          dueTime: details.dueTime, dueDate: date, days: [tvDayOfWeek(date)], repeating: false,
+          earnsFreeze: false, freezeAwarded: false,
+          createdBy: isParent() ? currentUser : (["Josh", "Anne"].includes(def.createdBy) ? def.createdBy : "Josh"),
+          updatedAt: now, tvAutoCreated: true, tvRewardId: def.id,
+          ignoreSchoolHolidays: true
+        };
+        tasks.push(task);
+        created++;
+        changed = true;
+      });
+    });
+  });
+  if (changed) {
+    lastLocalEditAt = Date.now();
+    save();
+    publishTasksToMqtt();
+  }
+  tvLastAutoCreated = created;
+  return created;
+}
+let tvLastAutoCreated = 0;
+// When a parent edits or deletes a reward, remove its unfinished generated tasks that no reward still needs.
+function tvCleanupRewardTasks() {
+  const today = tvToday();
+  let changed = false;
+  tasks.filter(t => t && t.tvAutoCreated && tvLiveTask(t)).forEach(t => {
+    const date = getTaskDate(t);
+    if (date < today || t.done || t.completed) return;
+    const person = t.person || t.assignee, n = tvNormTitle(t.title);
+    // A parent may have renamed or moved the generated task; leave edited tasks alone.
+    const originalId = tvAutoBaseId(person, t.title, date);
+    const id = String(t.id);
+    if (id !== originalId && !(id.indexOf(originalId + "~") === 0 && /^\d+$/.test(id.slice(originalId.length + 1)))) return;
+    const owners = activeTvDefs();
+    if (owners.some(d => d.person === person && tvDefAppliesOn(d, date) && d.titles.some(x => !tvIsCatchAllTitle(x) && tvNormTitle(x) === n))) return;
+    tvRemoveAutoTask(t);
+    changed = true;
+  });
+  if (changed) {
+    lastLocalEditAt = Date.now();
+    save();
+    publishTasksToMqtt();
+  }
+  return changed;
+}
+let tvTasksReceived = false;
+let tvAutoTimer = null;
+function tvAutoReady() {
+  if (!currentUser) return false;
+  if (typeof flespiToken !== "undefined" && flespiToken) return Boolean(typeof mqttIsLive === "function" && mqttIsLive() && tvTasksReceived && tvDefsSynced);
+  return true;
+}
+function scheduleTvAutoTasks() {
+  if (tvAutoTimer) return;
+  tvAutoTimer = setTimeout(() => {
+    tvAutoTimer = null;
+    if (!tvAutoReady()) return;
+    const before = tasks.length;
+    const deletedBefore = Object.keys(deletedTasks).length;
+    const created = tvEnsureRewardTasks(activeTvDefs(), false);
+    if (created || before !== tasks.length || deletedBefore !== Object.keys(deletedTasks).length) render();
+  }, 100);
+}
+
+// ----- v66: built-in calendar for TV reward dates (same month grid as the day picker) -----
+let tvCalendarTarget = null;
+let tvCalendarMonth = null;
+function tvScheduleDateIds() { return ["tvWhenDate", "tvRepeatStart", "tvRepeatEnd"]; }
+function renderTvScheduleDates() {
+  tvScheduleDateIds().forEach(id => {
+    const input = tvEl(id), button = tvEl(id + "Button");
+    if (!input || !button) return;
+    const v = input.value;
+    if (tvValidDate(v)) {
+      const label = parseYmd(v).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+      button.textContent = "📅 " + label;
+    } else button.textContent = id === "tvRepeatStart" ? "📅 Starts today" : id === "tvRepeatEnd" ? "No end date" : "📅 Pick a date";
+  });
+  renderTvCalendar();
+}
+function openTvCalendar(id) {
+  if (!isParent()) return;
+  if (tvCalendarTarget === id) { tvCalendarTarget = null; renderTvCalendar(); return; }
+  tvCalendarTarget = id;
+  const input = tvEl(id);
+  tvCalendarMonth = (input && tvValidDate(input.value) ? input.value : tvToday()).slice(0, 7);
+  renderTvCalendar();
+}
+function renderTvCalendar() {
+  const box = tvEl("tvCalendar");
+  if (!box) return;
+  if (!tvCalendarTarget) { box.style.display = "none"; box.innerHTML = ""; return; }
+  const visible = tvFormWhenType() === "date" ? tvCalendarTarget === "tvWhenDate" : tvCalendarTarget !== "tvWhenDate";
+  if (!visible) { tvCalendarTarget = null; box.style.display = "none"; box.innerHTML = ""; return; }
+  const input = tvEl(tvCalendarTarget);
+  const sel = input ? input.value : "";
+  const today = tvToday();
+  const y = +tvCalendarMonth.slice(0, 4), m = +tvCalendarMonth.slice(5, 7) - 1;
+  const startDow = new Date(y, m, 1, 12).getDay();
+  const dim = new Date(y, m + 1, 0, 12).getDate();
+  let min = today;
+  if (tvCalendarTarget === "tvRepeatEnd") {
+    const s = tvEl("tvRepeatStart") && tvEl("tvRepeatStart").value;
+    if (tvValidDate(s) && s > min) min = s;
+  }
+  let cells = "";
+  for (let i = 0; i < startDow; i++) cells += '<span class="cal-blank"></span>';
+  for (let d = 1; d <= dim; d++) {
+    const ds = y + "-" + pad2(m + 1) + "-" + pad2(d);
+    const off = ds < min;
+    const cls = "cal-day" + (ds === today ? " is-today" : "") + (ds === sel ? " is-selected" : "") + (off ? " is-off" : "");
+    cells += '<button type="button" class="' + cls + '" data-tv-date="' + ds + '"' + (off ? " disabled" : "") + ' aria-label="' + esc(longDayLabel(ds)) + '">' + d + '</button>';
+  }
+  const label = new Date(y, m, 1, 12).toLocaleDateString("en-US", { month: "long", year: "numeric" });
+  const heading = tvCalendarTarget === "tvWhenDate" ? "Reward date" : tvCalendarTarget === "tvRepeatStart" ? "Start repeating on" : "Stop repeating after";
+  box.innerHTML = '<div class="tv-form-title">' + heading + '</div>'
+    + '<div class="tv-calendar-quick"><button type="button" class="mini-btn" data-tv-date="' + today + '"' + (today < min ? " disabled" : "") + '>Today</button>'
+    + '<button type="button" class="mini-btn" data-tv-date="' + addDaysStr(today, 1) + '"' + (addDaysStr(today, 1) < min ? " disabled" : "") + '>Tomorrow</button></div>'
+    + '<div class="cal-head"><button type="button" class="cal-nav" data-tv-cal="prev" aria-label="Previous month"' + (tvCalendarMonth <= min.slice(0, 7) ? " disabled" : "") + '>‹</button>'
+    + '<div class="cal-title">' + esc(label) + '</div><button type="button" class="cal-nav" data-tv-cal="next" aria-label="Next month">›</button></div>'
+    + '<div class="cal-dow"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>'
+    + '<div class="cal-grid">' + cells + '</div>'
+    + '<div class="btn-row">' + (tvCalendarTarget !== "tvWhenDate" ? '<button type="button" class="btn btn-cancel" data-tv-cal="clear">' + (tvCalendarTarget === "tvRepeatStart" ? "No start date" : "No end date") + '</button>' : '')
+    + '<button type="button" class="btn btn-cancel" data-tv-cal="close">Close</button></div>';
+  box.style.display = "";
+}
+function handleTvScheduleClick(e) {
+  if (!isParent() || !e || !e.target || !e.target.closest) return;
+  const t = e.target;
+  const pick = t.closest("[data-tv-pick]");
+  if (pick) { openTvCalendar(pick.dataset.tvPick); return; }
+  const preset = t.closest("[data-tv-preset]");
+  if (preset) {
+    const p = preset.dataset.tvPreset;
+    const days = p === "saturday" ? [6] : p === "weekdays" ? [1, 2, 3, 4, 5] : [0, 1, 2, 3, 4, 5, 6];
+    [0, 1, 2, 3, 4, 5, 6].forEach(n => { const el = tvEl("tvDay" + n); if (el) el.checked = days.includes(n); });
+    return;
+  }
+  const day = t.closest("[data-tv-date]");
+  if (day && !day.disabled && tvCalendarTarget) {
+    const input = tvEl(tvCalendarTarget);
+    if (input) input.value = day.dataset.tvDate;
+    tvCalendarTarget = null;
+    renderTvScheduleDates();
+    return;
+  }
+  const act = t.closest("[data-tv-cal]");
+  if (act && !act.disabled && tvCalendarTarget) {
+    const a = act.dataset.tvCal;
+    if (a === "prev" || a === "next") {
+      const d = new Date(+tvCalendarMonth.slice(0, 4), +tvCalendarMonth.slice(5, 7) - 1 + (a === "next" ? 1 : -1), 1, 12);
+      tvCalendarMonth = formatLocalDate(d).slice(0, 7);
+      renderTvCalendar();
+    } else {
+      if (a === "clear") { const input = tvEl(tvCalendarTarget); if (input) input.value = ""; }
+      tvCalendarTarget = null;
+      renderTvScheduleDates();
+    }
+    return;
+  }
+  if (t.closest("#tvAddCustomTitle")) tvAddCustomTitle();
+}
+function tvAddCustomTitle() {
+  if (!isParent()) return false;
+  const input = tvEl("tvCustomTitle");
+  const title = input ? String(input.value || "").trim() : "";
+  if (!title) return false;
+  if (tvIsCatchAllTitle(title)) { tvFormError("Enter one specific task name, or use the group checkboxes above."); return false; }
+  const selected = tvSelectedTitles();
+  if (!selected.some(t => tvNormTitle(t) === tvNormTitle(title))) selected.push(title);
+  renderTvTitleChoices(selected);
+  input.value = "";
+  const err = tvEl("tvFormError"); if (err) err.style.display = "none";
+  return true;
 }
 
 // ===== v62: parents-only Task Snooze (a task doesn't apply on dates inside [startDate, endDate]) =====
@@ -4279,7 +4701,9 @@ function updateStreaks() {
   reconcilePastStreaks();
 
   // Bank a Streak Freeze for each newly completed extra chore.
+  stripKidTaskFreezes();
   tasks.forEach(t => {
+    if (isKidCreatedTask(t)) return;
     if (t.done && t.earnsFreeze && !t.freezeAwarded && PEOPLE.includes(t.person)) {
       t.freezeAwarded = true;
       streakFreezes[t.person] = (streakFreezes[t.person] || 0) + 1;
@@ -4430,6 +4854,7 @@ function showApp() {
   }
   const sb = document.getElementById("settingsBtn");
   if (sb) sb.style.display = isParent() ? "" : "none";
+  syncTaskFreezeVisibility(editingTaskId ? tasks.find(t => String(t.id) === String(editingTaskId)) : null);
 }
 
 function openAddModal(task = null) {
@@ -4442,7 +4867,8 @@ function openAddModal(task = null) {
   document.getElementById("taskPerson").value = isKid() ? currentUser : (task ? task.person : (viewFilter !== "all" ? viewFilter : (currentUser || "Ben")));
   lockAssigneeForKid(); // v59
   document.getElementById("taskDue").value = task && task.dueTime ? task.dueTime : "15:30";
-  document.getElementById("taskEarnsFreeze").checked = Boolean(task && task.earnsFreeze);
+  document.getElementById("taskEarnsFreeze").checked = Boolean(isParent() && task && !isKidCreatedTask(task) && task.earnsFreeze);
+  syncTaskFreezeVisibility(task);
   document.querySelectorAll("#dayCheckboxes input").forEach(cb => {
     cb.checked = task && task.days ? task.days.includes(+cb.value) : true;
   });
@@ -4502,7 +4928,7 @@ function saveNewTask() {
   const dueTime = document.getElementById("taskDue").value;
   const days = Array.from(document.querySelectorAll("#dayCheckboxes input:checked")).map(cb => +cb.value);
   const repeating = document.querySelector('input[name="repeat"]:checked').value === "repeating";
-  const earnsFreeze = document.getElementById("taskEarnsFreeze").checked;
+  const earnsFreeze = Boolean(isParent() && document.getElementById("taskEarnsFreeze") && document.getElementById("taskEarnsFreeze").checked);
   if (!title) {
     alert("Please enter a task title");
     return;
@@ -4514,7 +4940,7 @@ function saveNewTask() {
     if (task) {
       if (isKid()) { task.assignee = currentUser; person = currentUser; }
       delete taskFlags[taskKey(task)];
-      task.earnsFreeze = earnsFreeze;
+      task.earnsFreeze = Boolean(isParent() && !isKidCreatedTask(task) && earnsFreeze);
       task.title = title;
       task.category = category;
       task.person = person;
@@ -4542,6 +4968,7 @@ function saveNewTask() {
       earnsFreeze,
       freezeAwarded: false
     };
+    if (!isParent()) { newTask.earnsFreeze = false; newTask.freezeAwarded = false; }
     if (isKid()) { newTask.source = "app"; newTask.assignee = currentUser; } // v59: kid-added tasks stay manual (never Alexa)
     if (newTask.source === "app") newTask.createdBy = currentUser; // v59: who created it
     rememberFlags(newTask);
@@ -4708,6 +5135,7 @@ function renderTask(t) {
 }
 
 function render() {
+  if (currentUser) scheduleTvAutoTasks();
   if (!currentUser) {
     showLogin();
     return;
@@ -5044,6 +5472,10 @@ document.getElementById("saveAdd").onclick = saveNewTask;
 { const b = document.getElementById("tvSaveReward"); if (b) b.onclick = submitTvRewardForm; }
 { const b = document.getElementById("tvCancelEdit"); if (b) b.onclick = () => { tvEditingDefId = null; renderTvRewardsSettings(); }; }
 { const l = document.getElementById("tvRewardsList"); if (l) l.addEventListener("click", handleTvSettingsClick); }
+{ const f = document.getElementById("tvRewardForm"); if (f) {
+    f.addEventListener("click", handleTvScheduleClick);
+    f.addEventListener("keydown", e => { if (e.target && e.target.id === "tvCustomTitle" && e.key === "Enter") { e.preventDefault(); tvAddCustomTitle(); } });
+  } }
 ["tvWhen_saturday", "tvWhen_weekly", "tvWhen_date"].forEach(id => { const el = document.getElementById(id); if (el) el.addEventListener("change", tvUpdateWhenVisibility); });
 ["tvKidBen", "tvKidSarah", "tvKidEmma"].forEach(id => { const el = document.getElementById(id); if (el) el.addEventListener("change", () => renderTvTitleChoices()); });
 { const snzBtn = document.getElementById("snoozeBtn"); if (snzBtn) snzBtn.onclick = snoozeEditingTask; } // v62
