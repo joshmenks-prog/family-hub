@@ -52,7 +52,7 @@ const PEOPLE = ["Ben", "Sarah", "Emma", "Josh", "Anne"];
 const CATEGORY_NAMES = categories.map(c => c.name);
 // Hygiene is non-negotiable: it can NEVER use or be bridged by a Streak Freeze.
 const FREEZE_CATEGORIES = ["School Prep", "Homework", "Chores"];
-const APP_VERSION = "v69";
+const APP_VERSION = "v70";
 const TIERS = [
   { days: 1, tier: "bronze", emoji: "🥉", label: "1-Day Bronze" },
   { days: 3, tier: "silver", emoji: "🥈", label: "3-Day Silver" },
@@ -2027,6 +2027,12 @@ function lockAssigneeForKid() {
     sel.disabled = false;
     Array.from(sel.options || []).forEach(o => { o.hidden = o.disabled = false; });
   }
+  if (typeof editingTaskId !== "undefined") {
+    if (!isParent() && typeof document.querySelectorAll === "function") {
+      const w = Array.from(document.querySelectorAll("[data-assignee-dd]")).find(x => x.dataset.assigneeDd === "taskPerson");
+      if (w) { w.hidden = true; if (sel.classList) sel.classList.remove("assignee-native-hidden"); }
+    }
+  }
 }
 
 // Local (device timezone) dates - NOT UTC - so Hawaii stays on "today" after 2 PM HST.
@@ -2239,7 +2245,7 @@ function previewTasksFor(date) {
   });
   const out = [];
   rows.forEach((r0, i) => {
-    const r = ovForecastRow(r0, date);
+    const r = manualForecastRow(ovForecastRow(r0, date), date);
     const base = String(r[0]).toLowerCase() + "|" + String(r[1]).trim().toLowerCase();
     if (keys.has(base + "|" + (r[3] || "")) || (r[4] === "a" && keys.has(base)) || keys.has(base + "|tvauto")) return;
     out.push({ id: "preview-" + date + "-" + i, title: r[1], person: r[0], assignee: r[0], category: r[2], dueTime: r[3] || "", dueDate: date, done: false, source: "preview", preview: true });
@@ -4052,9 +4058,18 @@ function catalogInstances() {
     out.push(inst);
   };
   (Array.isArray(tasks) ? tasks : []).forEach(t => add(t, "live"));
-  (catalogFileTasks || []).forEach(t => add(t, "file"));
+  const liveById = new Map((Array.isArray(tasks) ? tasks : []).filter(t => t && t.id != null).map(t => [String(t.id), t]));
+  (catalogFileTasks || []).forEach(t => {
+    const live = t && t.id != null ? liveById.get(String(t.id)) : null;
+    if (live && (live.person || live.assignee) !== (t.person || t.assignee)) {
+      const prev = Array.from(seen.values()).find(i => i.task === live);
+      if (prev) prev.sources.add(catalogSourceOf(t));
+      return;
+    }
+    add(t, "file");
+  });
   if (forecast && forecast.days) Object.keys(forecast.days).forEach(d => (forecast.days[d] || []).forEach(r0 => {
-    const r = ovForecastRow(r0, d);
+    const r = manualForecastRow(ovForecastRow(r0, d), d);
     add({ id: "forecast-" + d, title: r[1], person: r[0], category: r[2], dueTime: r[3] || "", dueDate: d, source: r[4] === "a" ? "alexa" : "hub", hubOnly: r[4] !== "a" }, "forecast");
   }));
   return out;
@@ -4210,6 +4225,7 @@ function renderCatalog() {
   const selected = catalogSelectedKey ? entries.find(e => e.key === catalogSelectedKey) : null;
   content.innerHTML = catalogShell(selected ? catalogDetailHtml(selected) : catalogListHtml(entries));
   bindCatalogEvents();
+  syncCatalogAssigneeDropdowns();
   const box = document.getElementById("catalogScroll");
   if (box && !selected) box.scrollTop = keepScroll;
   bindCatalogScrollbar();
@@ -4221,13 +4237,13 @@ function catalogListHtml(entries) {
     (catalogPerson === "all" || e.instances.some(i => i.person === catalogPerson)) &&
     (catalogSource === "all" || catalogEntrySources(e).includes(catalogSource)));
   const cats = CATEGORY_NAMES.concat(Array.from(new Set(entries.map(e => e.category))).filter(c => !CATEGORY_NAMES.includes(c)));
-  const personOpts = ["all"].concat(PEOPLE).map(p => '<option value="' + esc(p) + '"' + (catalogPerson === p ? " selected" : "") + '>' + (p === "all" ? "Everyone" : esc(p)) + '</option>').join("");
+  const personOpts = ["all"].concat(catalogFilterPeople()).map(p => '<option value="' + esc(p) + '"' + (catalogPerson === p ? " selected" : "") + '>' + (p === "all" ? "Everyone" : esc(p)) + '</option>').join("");
   const sourceOpts = [["all", "All sources"], ["alexa", "Alexa"], ["hub", "Hub-only"], ["app", "App-added"]].map(s => '<option value="' + s[0] + '"' + (catalogSource === s[1] || catalogSource === s[0] ? " selected" : "") + '>' + s[1] + '</option>').join("");
   let html = '<div class="section-title catalog-title"><span><span class="icon">📚</span> Catalog</span><small class="t-meta">' + shown.length + ' of ' + entries.length + ' tasks</small></div>' +
     '<p class="modal-note small catalog-note">Every task that has been entered, listed once. Parents only.</p>' +
     '<div class="catalog-filters">' +
       '<input id="catalogSearch" class="field" type="search" placeholder="Search tasks" value="' + esc(catalogSearch) + '" aria-label="Search tasks">' +
-      '<select id="catalogPerson" class="field" aria-label="Filter by person">' + personOpts + '</select>' +
+      '<div class="catalog-person-filter"><select id="catalogPerson" class="field assignee-native-hidden" aria-label="Filter by person">' + personOpts + '</select>' + assigneeDropdownHtml("catalogPerson") + '</div>' +
       '<select id="catalogSource" class="field" aria-label="Filter by source">' + sourceOpts + '</select>' +
     '</div>';
   let any = false;
@@ -4276,7 +4292,7 @@ function catalogDetailHtml(e) {
   const from = addDaysStr(today, -14);
   const recent = inst.filter(i => i.date >= from && i.date <= today).sort((a, b) => b.date.localeCompare(a.date) || a.person.localeCompare(b.person));
   const upcoming = inst.filter(i => i.date > today).sort((a, b) => a.date.localeCompare(b.date) || a.person.localeCompare(b.person));
-  const line = i => '<div class="catalog-inst"><span class="catalog-inst-date">' + esc(i.date === today ? "Today" : catalogShortDate(i.date)) + '</span> <span class="' + personClass(i.person) + '">' + esc(i.person) + '</span>' +
+  const line = i => '<div class="catalog-inst"><span class="catalog-inst-date">' + esc(i.date === today ? "Today" : catalogShortDate(i.date)) + '</span> ' + catalogPersonHtml(i.person) +
     (i.dueTime ? ' <small class="t-meta">· ' + esc(catalogTime(i.dueTime)) + '</small>' : "") + ' <small class="t-meta">· ' + esc(Array.from(i.sources).map(s => CATALOG_SOURCE_LABEL[s]).join("/")) + '</small>' +
     (i.origin === "forecast" ? ' <small class="t-meta">· planned</small>' : "") + '</div>';
   const limit = 40;
@@ -4288,7 +4304,7 @@ function catalogDetailHtml(e) {
     const dates = Array.from(new Set(inst.filter(i => i.date >= today && i.date <= end).map(i => i.date))).sort();
     rotation = '<div class="catalog-subtitle">Rotation over the next 4 weeks</div>' + (dates.length ? '<div class="catalog-rotation">' + dates.map(d => {
       const who = Array.from(new Set(inst.filter(i => i.date === d).map(i => i.person)));
-      return '<div class="catalog-inst"><span class="catalog-inst-date">' + esc(d === today ? "Today" : catalogShortDate(d)) + '</span> ' + who.map(w => '<span class="' + personClass(w) + '">' + esc(w) + '</span>').join(", ") + '</div>';
+      return '<div class="catalog-inst"><span class="catalog-inst-date">' + esc(d === today ? "Today" : catalogShortDate(d)) + '</span> ' + who.map(w => catalogPersonHtml(w)).join(", ") + '</div>';
     }).join("") + '</div>' : '<div class="t-meta">No upcoming rotation dates known.</div>');
   }
 
@@ -4296,7 +4312,7 @@ function catalogDetailHtml(e) {
   const liveInst = e.instances.filter(i => i.live && i.task && canModifyTask(i.task))
     .sort((a, b) => (a.date || today).localeCompare(b.date || today));
   const editable = liveInst.filter(i => !i.date || i.date >= addDaysStr(today, -14)).slice(0, 30);
-  const editHtml = editable.length ? editable.map(i => '<div class="catalog-edit-row"><span>' + esc(i.date ? (i.date === today ? "Today" : catalogShortDate(i.date)) : "Today") + ' · <span class="' + personClass(i.person) + '">' + esc(i.person) + '</span></span>' +
+  const editHtml = editable.length ? editable.map(i => '<div class="catalog-edit-row"><span>' + esc(i.date ? (i.date === today ? "Today" : catalogShortDate(i.date)) : "Today") + ' · ' + catalogPersonHtml(i.person) + '</span>' +
       '<span class="catalog-edit-actions"><button type="button" class="mini-btn" data-catalog-edit="' + esc(String(i.task.id)) + '">✏️ Edit</button>' +
       '<button type="button" class="mini-btn" data-catalog-snooze="' + esc(String(i.task.id)) + '">😴 Snooze</button></span></div>').join("")
     : '<div class="t-meta">No current instance can be edited here. Future planned tasks can be edited once they are created.</div>';
@@ -4315,7 +4331,7 @@ function catalogDetailHtml(e) {
     ovHtml +
     '<div class="card catalog-detail"><div class="section-title"><span class="icon">' + getIcon(e.category) + '</span> ' + esc(e.title) + '</div>' +
     row("Repeats", esc(p.label)) +
-    row("Assigned to", esc(catalogEntryPeople(e).join(", "))) +
+    row("Assigned to", '<div class="catalog-people">' + catalogEntryPeople(e).map(catalogPersonHtml).join("") + '</div>') +
     row("Category", esc(e.category)) +
     row("Due time", timeText || "No set time") +
     row("Source", esc(srcText)) +
@@ -4373,6 +4389,240 @@ function bindCatalogEvents() {
   content.querySelectorAll("[data-catalog-snooze]").forEach(b => { b.onclick = () => catalogOpenInstance(b.dataset.catalogSnooze, true); });
 }
 
+
+// ===== v70: manual assignee selection with avatar dropdowns =====
+const ASSIGNEE_PEOPLE = ["Josh", "Anne", "Ben", "Sarah", "Emma"];
+function assigneeAvatarHtml(person, size) {
+  if (person === "all" || person === "*") return '<span class="avatar-emoji person-dd-family" aria-hidden="true">👨‍👩‍👧‍👦</span>';
+  if (!PEOPLE.includes(person)) return "";
+  return getAvatarImgHtml(person, size || 26);
+}
+function assigneeLabel(selectId) {
+  const sel = document.getElementById(selectId);
+  if (!sel) return "";
+  const o = Array.from(sel.options || []).find(x => x.value === sel.value);
+  return o ? o.textContent : sel.value;
+}
+function assigneeDropdownHtml(id) {
+  return '<div class="person-dd assignee-dd" data-assignee-dd="' + id + '">' +
+    '<button type="button" class="person-dd-btn" id="' + id + 'AvatarBtn" aria-haspopup="listbox" aria-expanded="false" aria-label="' +
+    (id === "catalogPerson" ? "Filter by person" : "Assigned to") + '">' +
+    '<span class="person-dd-avatar" aria-hidden="true"></span><span class="person-dd-label"></span><span class="person-dd-chevron" aria-hidden="true">▾</span></button>' +
+    '<div class="person-dd-menu" role="listbox" hidden></div></div>';
+}
+function closeAssigneeDropdowns(except) {
+  document.querySelectorAll("[data-assignee-dd]").forEach(w => {
+    if (w === except) return;
+    const m = w.querySelector(".person-dd-menu"), b = w.querySelector(".person-dd-btn");
+    if (m) m.hidden = true;
+    if (b) b.setAttribute("aria-expanded", "false");
+  });
+}
+function refreshAssigneeDropdown(id) {
+  const sel = document.getElementById(id);
+  const w = Array.from(document.querySelectorAll("[data-assignee-dd]")).find(x => x.dataset.assigneeDd === id);
+  if (!sel || !w) return;
+  const label = assigneeLabel(id);
+  w.querySelector(".person-dd-btn .person-dd-avatar").innerHTML = assigneeAvatarHtml(sel.value, 26);
+  w.querySelector(".person-dd-label").textContent = label;
+  const b = w.querySelector(".person-dd-btn");
+  b.setAttribute("aria-label", (id === "catalogPerson" ? "Filter by person: " : "Assigned to: ") + label);
+  w.querySelector(".person-dd-menu").innerHTML = Array.from(sel.options || []).filter(o => !o.disabled && !o.hidden).map(o =>
+    '<button type="button" class="person-dd-option" role="option" data-assignee-value="' + esc(o.value) + '" aria-selected="' + (o.value === sel.value ? "true" : "false") + '">' +
+    '<span class="person-dd-avatar" aria-hidden="true">' + assigneeAvatarHtml(o.value, 30) + '</span><span class="person-dd-name">' + esc(o.textContent) +
+    ((o.value === "Josh" || o.value === "Anne") ? " (Parent)" : "") + '</span></button>').join("");
+}
+function syncCatalogAssigneeDropdowns() {
+  // The only parent-only pickers live inside the Catalog.
+  document.querySelectorAll("[data-assignee-dd]").forEach(w => {
+    const id = w.dataset.assigneeDd, sel = document.getElementById(id);
+    if (!sel) return;
+    const show = isParent();
+    w.hidden = !show;
+    sel.classList.toggle("assignee-native-hidden", show);
+    if (show) refreshAssigneeDropdown(id);
+  });
+}
+function syncTaskAssigneeDropdown() {
+  const sel = document.getElementById("taskPerson");
+  if (!sel || typeof sel.insertAdjacentHTML !== "function" || typeof sel.classList === "undefined") return;
+  let w = Array.from(document.querySelectorAll("[data-assignee-dd]")).find(x => x.dataset.assigneeDd === "taskPerson");
+  if (!w) {
+    sel.insertAdjacentHTML("afterend", assigneeDropdownHtml("taskPerson"));
+    w = Array.from(document.querySelectorAll("[data-assignee-dd]")).find(x => x.dataset.assigneeDd === "taskPerson");
+  }
+  if (!w) return;
+  const show = Boolean(isParent() && editingTaskId);
+  const modalMenu = w.querySelector(".person-dd-menu");
+  if (modalMenu) modalMenu.hidden = true;
+  w.querySelector(".person-dd-btn").setAttribute("aria-expanded", "false");
+  w.hidden = !show;
+  sel.classList.toggle("assignee-native-hidden", show);
+  if (show) refreshAssigneeDropdown("taskPerson");
+}
+function chooseAssignee(id, value) {
+  if (!isParent() || (id !== "taskPerson" && !canSeeCatalog())) return false;
+  if (id === "taskPerson") {
+    const task = tasks.find(t => String(t.id) === String(editingTaskId));
+    if (!task || !canModifyTask(task)) return false;
+  }
+  const sel = document.getElementById(id);
+  if (!sel || !Array.from(sel.options).some(o => o.value === value && !o.disabled && !o.hidden)) return false;
+  sel.value = value;
+  closeAssigneeDropdowns(null);
+  refreshAssigneeDropdown(id);
+  if (id === "catalogPerson" && typeof sel.onchange === "function") sel.onchange();
+  else {
+    const b = document.getElementById(id + "AvatarBtn");
+    if (b) b.focus();
+  }
+  return true;
+}
+if (typeof document !== "undefined" && document.addEventListener) {
+  document.addEventListener("click", e => {
+    const target = e.target;
+    if (!target || !target.closest) return;
+    const w = target.closest("[data-assignee-dd]");
+    if (!w) { closeAssigneeDropdowns(null); return; }
+    const id = w.dataset.assigneeDd;
+    if (!isParent() || (id !== "taskPerson" && !canSeeCatalog())) { closeAssigneeDropdowns(null); return; }
+    const option = target.closest("[data-assignee-value]");
+    if (option) { e.preventDefault(); chooseAssignee(id, option.dataset.assigneeValue); return; }
+    const b = target.closest(".person-dd-btn");
+    if (b) {
+      e.preventDefault();
+      const m = w.querySelector(".person-dd-menu");
+      const opening = m.hidden;
+      closeAssigneeDropdowns(w);
+      if (opening) refreshAssigneeDropdown(id);
+      m.hidden = !opening;
+      b.setAttribute("aria-expanded", opening ? "true" : "false");
+    }
+  });
+  document.addEventListener("keydown", e => {
+    const target = e.target;
+    const w = target && target.closest ? target.closest("[data-assignee-dd]") : null;
+    if (!w) return;
+    const m = w.querySelector(".person-dd-menu"), b = w.querySelector(".person-dd-btn");
+    if (e.key === "Escape" && !m.hidden) {
+      e.preventDefault(); e.stopPropagation();
+      closeAssigneeDropdowns(null); b.focus(); return;
+    }
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      if (!isParent()) return;
+      e.preventDefault();
+      closeAssigneeDropdowns(w);
+      if (m.hidden) { refreshAssigneeDropdown(w.dataset.assigneeDd); m.hidden = false; b.setAttribute("aria-expanded", "true"); }
+      const opts = Array.from(m.querySelectorAll("[data-assignee-value]"));
+      if (!opts.length) return;
+      const i = opts.indexOf(target);
+      const n = i < 0 ? (e.key === "ArrowDown" ? 0 : opts.length - 1) : (i + (e.key === "ArrowDown" ? 1 : -1) + opts.length) % opts.length;
+      opts[n].focus();
+    }
+  });
+}
+
+// Manual per-instance assignments ride in the existing overrides list. They have no series title,
+// so the existing pipeline ignores them; the app keeps this one instance assigned as the parent chose.
+function manualAssigneeEdit(id) {
+  return taskOverrides.overrides.find(r => r && r.assigneeEdit && !r.deleted && String(r.instanceId) === String(id)) || null;
+}
+function recordManualAssignee(task, before) {
+  if (!isParent() || !task || !PEOPLE.includes(task.person)) return false;
+  if (task.person === before) return false;
+  const now = new Date().toISOString();
+  const prev = manualAssigneeEdit(task.id);
+  const rec = {
+    id: "manual-assignee-" + String(task.id), assigneeEdit: true, instanceId: String(task.id),
+    assignee: task.person,
+    originalPeople: Array.from(new Set((prev && prev.originalPeople || []).concat([before]))).filter(Boolean),
+    titleOriginal: task.seriesTitle || task.title, categoryOriginal: task.seriesCategory || task.category || "Chores",
+    dueDate: String(task.dueDate || "").slice(0, 10), updatedAt: now, createdBy: currentUser
+  };
+  task.assignee = task.person;
+  taskOverrides.overrides = taskOverrides.overrides.filter(r => !(r && r.id === rec.id));
+  taskOverrides.overrides.push(rec);
+  publishTaskOverrides();
+  return true;
+}
+function isManualAssigneeCurrent(task, rec) {
+  if (!rec) return false;
+  if (ovIsAppSeries(task)) {
+    const title = task.seriesTitle || task.title, category = task.seriesCategory || task.category || "Chores";
+    const ds = String(task.dueDate || "").slice(0, 10);
+    const later = taskOverrides.overrides.some(r => r && !r.deleted && r.title && r.setPerson &&
+      String(r.updatedAt || "") > String(rec.updatedAt || "") &&
+      (ovRuleMatches(r, title, category, rec.assignee, ds) ||
+       (rec.originalPeople || []).some(p => ovRuleMatches(r, title, category, p, ds)) ||
+       ovRuleMatches(r, title, category, task.person || task.assignee, ds)));
+    if (later) return false;
+  }
+  return true;
+}
+function applyManualAssignees() {
+  if (!Array.isArray(tasks) || typeof taskOverrides === "undefined") return false;
+  const recs = taskOverrides.overrides.filter(r => r && r.assigneeEdit && !r.deleted);
+  if (!recs.length) return false;
+  const map = new Map(recs.map(r => [String(r.instanceId), r]));
+  let changed = false;
+  tasks.forEach(t => {
+    if (!t || t.id == null || isTombstone(t)) return;
+    const rec = map.get(String(t.id));
+    if (!rec || !PEOPLE.includes(rec.assignee) || !isManualAssigneeCurrent(t, rec)) return;
+    if (t.person !== rec.assignee || t.assignee !== rec.assignee) {
+      t.person = rec.assignee;
+      t.assignee = rec.assignee;
+      changed = true;
+    }
+  });
+  return changed;
+}
+function manualForecastRow(r, ds) {
+  if (!Array.isArray(r) || typeof taskOverrides === "undefined") return r;
+  const rec = taskOverrides.overrides.find(x => x && x.assigneeEdit && !x.deleted && x.dueDate === ds &&
+    (x.originalPeople || []).includes(r[0]) &&
+    catalogNorm(x.titleOriginal) === catalogNorm(r[1]));
+  if (!rec) {
+    // The forecast may already contain a renamed title/category.
+    const live = (tasks || []).find(t => t && !isTombstone(t) && String(t.dueDate || "").slice(0, 10) === ds &&
+      manualAssigneeEdit(t.id) && catalogNorm(t.title) === catalogNorm(r[1]) &&
+      (manualAssigneeEdit(t.id).originalPeople || []).includes(r[0]));
+    if (!live) return r;
+    const c = r.slice(); c[0] = live.person; return c;
+  }
+  const task = (tasks || []).find(t => t && String(t.id) === String(rec.instanceId));
+  if (!task || !isManualAssigneeCurrent(task, rec)) return r;
+  if (catalogNorm(rec.categoryOriginal || "Chores") !== catalogNorm(r[2] || "Chores") &&
+      catalogNorm(task.category || "Chores") !== catalogNorm(r[2] || "Chores")) return r;
+  const c = r.slice(); c[0] = rec.assignee; return c;
+}
+function catalogPersonHtml(person) {
+  return '<span class="catalog-person ' + personClass(person) + '"><span class="catalog-person-avatar" aria-hidden="true">' +
+    assigneeAvatarHtml(person, 24) + '</span><span class="catalog-person-name">' + esc(person) + '</span></span>';
+}
+function catalogFilterPeople() {
+  return ["Josh", "Anne", "Ben", "Sarah", "Emma"].concat(PEOPLE.filter(p => !ASSIGNEE_PEOPLE.includes(p)));
+}
+function catalogAppTargets(e) {
+  return e.instances.filter(i => i.live && i.task && ovIsAppSeries(i.task)).map(i => i.task);
+}
+function catalogInitialAssignees(e) {
+  const today = todayStr();
+  const live = catalogAppTargets(e);
+  const current = live.filter(t => !t.dueDate || String(t.dueDate).slice(0, 10) >= today);
+  let use = current;
+  if (!use.length && live.length) {
+    use = live.slice().sort((a, b) => String(b.dueDate || "").localeCompare(String(a.dueDate || ""))).slice(0, 1);
+  }
+  return use.length ? Array.from(new Set(use.map(t => t.person || t.assignee))) : catalogEntryPeople(e);
+}
+function catalogGeneratedChoices(e) {
+  const today = todayStr();
+  const live = e.instances.filter(i => i.live && i.task && canModifyTask(i.task));
+  const next = live.filter(i => !i.date || i.date >= today).sort((a, b) => (a.date || today).localeCompare(b.date || today));
+  const past = live.filter(i => i.date && i.date < today).sort((a, b) => b.date.localeCompare(a.date));
+  return next.concat(past).slice(0, 30);
+}
 
 // ===== v69: parent Catalog series edits (durable overrides) =====
 // Retained on family/hub/task_overrides. Rules match a series by its ORIGINAL title + category,
@@ -4456,6 +4706,11 @@ function resolveTaskOverride(title, category, person, ds, taskId) {
 function ovIsAppSeries(t) { return t && t.source === "app" && !t.tvAutoCreated && !isHubTask(t); }
 // Apply overrides to the live task list. Returns true if anything changed.
 function applyTaskOverrides() {
+  const seriesChanged = applySeriesTaskOverrides();
+  const manualChanged = applyManualAssignees();
+  return seriesChanged || manualChanged;
+}
+function applySeriesTaskOverrides() {
   if (!Array.isArray(tasks)) return false;
   const today = todayStr();
   let changed = false;
@@ -4552,18 +4807,29 @@ function catalogEditorHtml(e, orig, generated) {
     h += '<label class="catalog-field">Category<select id="ovCategory">' + ["Hygiene", "School Prep", "Homework", "Chores"].map(c => opt(c, c, cur.setCategory || e.category)).join("") + '</select></label>';
   }
   h += '<label class="catalog-field">Due time<input id="ovDue" type="time" value="' + esc(timeVal || "") + '"></label>';
-  h += '<label class="catalog-field">Apply the due time to<select id="ovPerson">' + opt("*", "Everyone", "*") + catalogEntryPeople(e).map(p => opt(p, p + " only", "*")).join("") + '</select></label>';
+  h += '<label class="catalog-field">Apply the due time to<select id="ovPerson">' + opt("*", "Everyone", "*") + Array.from(new Set(catalogEntryPeople(e).concat(["Josh", "Anne"]))).map(p => opt(p, p + " only", "*")).join("") + '</select></label>';
   h += '<label class="catalog-field">On<select id="ovWeekday">' + opt("", "Every day", "") + OV_DOW_NAMES.map((d, i) => opt(i, d + "s only", "")).join("") + '</select></label>';
   if (mode !== "time") {
     const freeze = cur.earnsFreeze !== undefined && cur.earnsFreeze !== null ? cur.earnsFreeze : Boolean(sample.earnsFreeze);
     h += '<label class="catalog-check"><input id="ovFreeze" type="checkbox"' + (freeze ? " checked" : "") + '> Extra chore: earns a Streak Freeze and does not count toward streaks</label>';
     if (!generated) {
-      const who = cur.setPerson || catalogEntryPeople(e)[0] || "Josh";
-      h += '<label class="catalog-field">Assigned to<select id="ovAssignee">' + people.map(p => opt(p, p, who)).join("") + '</select></label>';
+      const currentAssignees = catalogInitialAssignees(e);
+      const who = currentAssignees.length === 1 ? currentAssignees[0] : currentAssignees.length > 1 ? "" : (cur.setPerson || "Josh");
+      h += '<div class="catalog-field"><span class="catalog-field-name">Assigned to</span><select id="ovAssignee" class="assignee-native-hidden" data-initial="' + esc(who) + '" aria-label="Assigned to">' +
+        (currentAssignees.length > 1 ? opt("", "Keep current assignments", who) : "") + people.map(p => opt(p, p, who)).join("") + '</select>' + assigneeDropdownHtml("ovAssignee") + '</div>';
       h += '<label class="catalog-field">Repeat<select id="ovRepeat">' + opt("repeating", "Repeats", repeating ? "repeating" : "once") + opt("once", "One-time", repeating ? "repeating" : "once") + '</select></label>';
       h += '<div class="catalog-days" id="ovDays">' + OV_DOW_NAMES.map((d, i) => '<label class="catalog-check"><input type="checkbox" value="' + i + '"' + (days.includes(i) ? " checked" : "") + '> ' + d.slice(0, 3) + '</label>').join("") + '</div>';
     } else {
-      h += '<div class="catalog-note" id="catalogGeneratedNote">This chore comes from the Family Hub or Alexa schedule, which decides who gets it and how it rotates. From here you can change its title, category, due time and streak freeze for the whole series. To change just one day, use the instance Edit buttons below.</div>';
+      const choices = catalogGeneratedChoices(e);
+      if (choices.length) {
+        h += '<div class="catalog-field"><label for="ovGenInstance" class="catalog-field-name">Reassign one instance (optional)</label>' +
+          '<select id="ovGenInstance">' + choices.map(i => '<option value="' + esc(String(i.task.id)) + '">' +
+          esc((i.date ? (i.date === todayStr() ? "Today" : catalogShortDate(i.date)) : "Today") + " · " + i.person) + '</option>').join("") + '</select>' +
+          '<span class="catalog-field-name" style="margin-top:8px">Assigned to</span>' +
+          '<select id="ovGenAssignee" class="assignee-native-hidden" aria-label="Assigned to"><option value="">Keep current assignee</option>' +
+          people.map(p => opt(p, p, "")).join("") + '</select>' + assigneeDropdownHtml("ovGenAssignee") + '</div>';
+      }
+      h += '<div class="catalog-note" id="catalogGeneratedNote">This chore comes from the Family Hub or Alexa schedule, which decides who gets it and how it rotates. From here you can change its title, category, due time and streak freeze for the whole series. You can manually reassign one instance, including to Josh or Anne; the rest of the rotation stays the same.</div>';
     }
   }
   h += '<div class="catalog-edit-actions" style="margin-top:10px"><button type="button" class="mini-btn" id="ovSave">💾 Save</button><button type="button" class="mini-btn" id="ovCancel">Cancel</button></div>';
@@ -4592,8 +4858,9 @@ function catalogSaveEditor(e) {
     const fz = document.getElementById("ovFreeze");
     if (fz) rule.earnsFreeze = Boolean(fz.checked);
     if (!generated) {
-      const asg = (document.getElementById("ovAssignee") || {}).value;
-      if (asg) rule.setPerson = asg;
+      const asgEl = document.getElementById("ovAssignee");
+      const asg = (asgEl || {}).value;
+      if (asg && PEOPLE.includes(asg) && (!asgEl.dataset || asgEl.dataset.initial === undefined || asg !== asgEl.dataset.initial)) rule.setPerson = asg;
       const rep = (document.getElementById("ovRepeat") || {}).value;
       rule.repeating = rep !== "once";
       rule.days = Array.from(document.querySelectorAll("#ovDays input:checked")).map(cb => Number(cb.value));
@@ -4601,6 +4868,41 @@ function catalogSaveEditor(e) {
     // A series-wide due time set here replaces older scoped due-time rules only if scope is everyone/every day.
   }
   if (rule.dueTime === undefined && mode === "time") { alert("Please choose a due time"); return false; }
+  let directAssignment = false;
+  if (mode === "series") {
+    if (!generated && rule.setPerson) {
+      const targets = catalogAppTargets(e);
+      // If the series only has past instances, reassign the latest known one so the edit still works.
+      if (targets.length && !targets.some(t => !t.dueDate || String(t.dueDate).slice(0, 10) >= todayStr())) {
+        const latest = targets.slice().sort((a, b) => String(b.dueDate || "").localeCompare(String(a.dueDate || "")))[0];
+        const before = latest.person || latest.assignee;
+        latest.person = latest.assignee = rule.setPerson;
+        latest.updatedAt = now;
+        recordManualAssignee(latest, before);
+        directAssignment = true;
+      }
+      // Also mark current app tasks changed so devices receive the new assignee.
+      targets.filter(t => !t.dueDate || String(t.dueDate).slice(0, 10) >= todayStr()).forEach(t => {
+        t.person = t.assignee = rule.setPerson;
+        t.updatedAt = now;
+        directAssignment = true;
+      });
+    } else if (generated) {
+      const ga = document.getElementById("ovGenAssignee"), gi = document.getElementById("ovGenInstance");
+      if (ga && gi && ga.value && PEOPLE.includes(ga.value)) {
+        const choice = catalogGeneratedChoices(e).find(i => String(i.task.id) === String(gi.value));
+        if (choice) {
+          const t = choice.task, before = t.person || t.assignee;
+          delete taskFlags[taskKey(t)];
+          t.person = t.assignee = ga.value;
+          t.updatedAt = now;
+          rememberFlags(t);
+          recordManualAssignee(t, before);
+          directAssignment = true;
+        }
+      }
+    }
+  }
   taskOverrides.overrides.push(rule);
   catalogEditor = null;
   catalogSelectedKey = e.key;
@@ -4608,6 +4910,7 @@ function catalogSaveEditor(e) {
   applyTaskOverrides();
   save();
   publishTaskOverrides();
+  if (directAssignment) { lastLocalEditAt = Date.now(); publishTasksToMqtt(); }
   renderCatalog();
   return true;
 }
@@ -5530,6 +5833,7 @@ function openAddModal(task = null) {
   document.getElementById("taskCategory").value = task ? task.category : "Hygiene";
   document.getElementById("taskPerson").value = isKid() ? currentUser : (task ? task.person : (viewFilter !== "all" ? viewFilter : (currentUser || "Ben")));
   lockAssigneeForKid(); // v59
+  syncTaskAssigneeDropdown(); // v70
   document.getElementById("taskDue").value = task && task.dueTime ? task.dueTime : "15:30";
   document.getElementById("taskEarnsFreeze").checked = Boolean(isParent() && task && !isKidCreatedTask(task) && task.earnsFreeze);
   syncTaskFreezeVisibility(task);
@@ -5548,6 +5852,7 @@ function openAddModal(task = null) {
 
 function closeAddModal() {
   addModal.style.display = "none";
+  if (typeof document.querySelectorAll === "function") closeAssigneeDropdowns(null);
   editingTaskId = null;
   const delBtn = document.getElementById("deleteTaskBtn");
   if (delBtn) delBtn.style.display = "none";
@@ -5604,11 +5909,22 @@ function saveNewTask() {
     const dueBeforeEdit = task ? (task.dueTime || "") : "";
     if (task) {
       if (isKid()) { task.assignee = currentUser; person = currentUser; }
+      const personBeforeEdit = task.person || task.assignee || "";
+      if (isParent() && !PEOPLE.includes(person)) {
+        if (personBeforeEdit && !PEOPLE.includes(personBeforeEdit)) person = personBeforeEdit;
+        else { alert("Please choose who this task is assigned to"); return; }
+      }
       delete taskFlags[taskKey(task)];
       task.earnsFreeze = Boolean(isParent() && !isKidCreatedTask(task) && earnsFreeze);
       task.title = title;
       task.category = category;
       task.person = person;
+      if (isParent()) {
+        if (person !== personBeforeEdit) {
+          task.assignee = person;
+          recordManualAssignee(task, personBeforeEdit);
+        }
+      }
       task.dueTime = dueTime;
       task.days = days;
       task.repeating = repeating;
