@@ -1222,3 +1222,25 @@ body[data-theme="daylight"] .tv-unlocked, body[data-theme="cottoncandy"] .tv-unl
   .assignee-dd .person-dd-menu { max-height: 210px; }
   .assignee-dd .person-dd-option { min-height: 34px; padding: 3px 8px; }
 }
+
+/* v71 multi-select assignees */
+.multi-assignees { width: 100%; box-sizing: border-box; margin: 8px 0 12px; font-weight: 400; text-align: left; }
+.multi-assignee-label { font-weight: 600; margin-bottom: 6px; color: var(--text); }
+.multi-assignee-label small { font-weight: 400; color: var(--muted); margin-left: 5px; }
+.multi-assignee-options { display: flex; flex-wrap: wrap; gap: 7px; }
+.multi-assignee { display: inline-flex; align-items: center; gap: 6px; min-height: 42px; padding: 5px 10px; margin: 0;
+  border: 1px solid var(--border-strong); border-radius: 24px; background: var(--input-bg); color: var(--text);
+  cursor: pointer; font-size: .92rem; font-weight: 500; box-sizing: border-box; max-width: 100%; touch-action: manipulation; }
+.multi-assignee:has(input:checked) { border-color: var(--accent); background-color: var(--accent-soft); font-weight: 700; }
+.multi-assignee:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.multi-assignee input { width: 16px; height: 16px; min-width: 16px; margin: 0; padding: 0; accent-color: var(--accent); }
+.multi-assignee-avatar { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; flex: none; }
+.multi-assignee-avatar img { width: 24px !important; height: 24px !important; }
+.multi-assignee-note { margin-top: 6px; color: var(--muted); font-size: .8rem; line-height: 1.35; }
+@media (max-width: 480px) {
+ .multi-assignee { padding: 4px 8px; gap: 4px; min-height: 40px; }
+}
+@media (min-width: 481px) and (max-height: 650px) {
+ .multi-assignees { margin: 5px 0 8px; }
+ .multi-assignee { min-height: 34px; padding: 3px 9px; }
+}

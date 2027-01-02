@@ -52,7 +52,7 @@ const PEOPLE = ["Ben", "Sarah", "Emma", "Josh", "Anne"];
 const CATEGORY_NAMES = categories.map(c => c.name);
 // Hygiene is non-negotiable: it can NEVER use or be bridged by a Streak Freeze.
 const FREEZE_CATEGORIES = ["School Prep", "Homework", "Chores"];
-const APP_VERSION = "v70";
+const APP_VERSION = "v71";
 const TIERS = [
   { days: 1, tier: "bronze", emoji: "🥉", label: "1-Day Bronze" },
   { days: 3, tier: "silver", emoji: "🥈", label: "3-Day Silver" },
@@ -2027,6 +2027,7 @@ function lockAssigneeForKid() {
     sel.disabled = false;
     Array.from(sel.options || []).forEach(o => { o.hidden = o.disabled = false; });
   }
+  if (!isParent() && typeof multiHideModal === "function") multiHideModal();
   if (typeof editingTaskId !== "undefined") {
     if (!isParent() && typeof document.querySelectorAll === "function") {
       const w = Array.from(document.querySelectorAll("[data-assignee-dd]")).find(x => x.dataset.assigneeDd === "taskPerson");
@@ -2245,6 +2246,7 @@ function previewTasksFor(date) {
   });
   const out = [];
   rows.forEach((r0, i) => {
+    if (multiForecastRemoved(r0, date)) return;
     const r = manualForecastRow(ovForecastRow(r0, date), date);
     const base = String(r[0]).toLowerCase() + "|" + String(r[1]).trim().toLowerCase();
     if (keys.has(base + "|" + (r[3] || "")) || (r[4] === "a" && keys.has(base)) || keys.has(base + "|tvauto")) return;
@@ -4069,6 +4071,7 @@ function catalogInstances() {
     add(t, "file");
   });
   if (forecast && forecast.days) Object.keys(forecast.days).forEach(d => (forecast.days[d] || []).forEach(r0 => {
+    if (multiForecastRemoved(r0, d)) return;
     const r = manualForecastRow(ovForecastRow(r0, d), d);
     add({ id: "forecast-" + d, title: r[1], person: r[0], category: r[2], dueTime: r[3] || "", dueDate: d, source: r[4] === "a" ? "alexa" : "hub", hubOnly: r[4] !== "a" }, "forecast");
   }));
@@ -4331,7 +4334,7 @@ function catalogDetailHtml(e) {
     ovHtml +
     '<div class="card catalog-detail"><div class="section-title"><span class="icon">' + getIcon(e.category) + '</span> ' + esc(e.title) + '</div>' +
     row("Repeats", esc(p.label)) +
-    row("Assigned to", '<div class="catalog-people">' + catalogEntryPeople(e).map(catalogPersonHtml).join("") + '</div>') +
+    row("Assigned to", '<div class="catalog-people">' + multiDetailPeople(e).map(catalogPersonHtml).join("") + '</div>') +
     row("Category", esc(e.category)) +
     row("Due time", timeText || "No set time") +
     row("Source", esc(srcText)) +
@@ -4452,6 +4455,8 @@ function syncTaskAssigneeDropdown() {
     w = Array.from(document.querySelectorAll("[data-assignee-dd]")).find(x => x.dataset.assigneeDd === "taskPerson");
   }
   if (!w) return;
+  if (multiShowModal()) return;
+  multiHideModal();
   const show = Boolean(isParent() && editingTaskId);
   const modalMenu = w.querySelector(".person-dd-menu");
   if (modalMenu) modalMenu.hidden = true;
@@ -4624,6 +4629,484 @@ function catalogGeneratedChoices(e) {
   return next.concat(past).slice(0, 30);
 }
 
+// ===== v71: parents can assign any combination of family members, one task per person =====
+let multiSeq = 0;
+let multiLastStamp = "";
+function multiStamp() {
+  let n = Date.now();
+  const prev = multiLastStamp ? Date.parse(multiLastStamp) : 0;
+  if (prev && n <= prev) n = prev + 1;
+  multiLastStamp = new Date(n).toISOString();
+  return multiLastStamp;
+}
+function multiNewId() {
+  let id;
+  do {
+    id = "multi-" + Date.now() + "-" + (++multiSeq) + "-" + Math.random().toString(36).slice(2, 8);
+  } while (tasks.some(t => t && String(t.id) === id) || isDeletedId(id));
+  return id;
+}
+function multiDone(t) { return Boolean(t && (t.done || t.completed)); }
+function multiDate(t) { return String((t && t.dueDate) || "").slice(0, 10); }
+function multiDay(t) { return multiDate(t) || todayStr(); }
+function multiPerson(t) { return (t && (t.person || t.assignee)) || ""; }
+function multiSameSeries(a, b) {
+  return catalogNorm(a.seriesTitle || a.title) === catalogNorm(b.seriesTitle || b.title) &&
+    catalogNorm(a.seriesCategory || a.category || "Chores") === catalogNorm(b.seriesCategory || b.category || "Chores");
+}
+function multiLive(t) { return Boolean(t && t.id != null && !isTombstone(t) && !isDeletedId(t.id) && !t.preview && t.source !== "preview"); }
+function multiGenerated(t) {
+  if (!ovIsAppSeries(t)) return true;
+  return tasks.some(x => multiLive(x) && multiSameSeries(x, t) && !ovIsAppSeries(x));
+}
+function multiSameDay(a, b) { return multiDay(a) === multiDay(b); }
+function multiExact(t, template, person) {
+  return multiPerson(t) === person && multiSameDay(t, template) &&
+    catalogNorm(t.category || "Chores") === catalogNorm(template.category || "Chores") &&
+    (catalogNorm(t.title) === catalogNorm(template.title) ||
+     catalogNorm(t.seriesTitle || t.title) === catalogNorm(template.seriesTitle || template.title));
+}
+function multiGroup(anchor, wholeSeries) {
+  if (!anchor) return [];
+  const same = tasks.filter(t => multiLive(t) && multiSameSeries(anchor, t));
+  if (wholeSeries && ovIsAppSeries(anchor)) {
+    const today = todayStr();
+    const app = same.filter(ovIsAppSeries);
+    const current = app.filter(t => !multiDate(t) || multiDate(t) >= today);
+    if (current.length) return current;
+    return app.filter(t => multiSameDay(t, anchor));
+  }
+  return same.filter(t => multiSameDay(t, anchor));
+}
+function multiPeopleOf(group) {
+  const set = new Set(group.map(multiPerson));
+  return ASSIGNEE_PEOPLE.filter(p => set.has(p));
+}
+function multiSameList(a, b) {
+  return ASSIGNEE_PEOPLE.filter(p => a.includes(p)).join("|") === ASSIGNEE_PEOPLE.filter(p => b.includes(p)).join("|");
+}
+function multiPickerHtml(id, selected, note) {
+  if (!isParent()) return "";
+  const initial = ASSIGNEE_PEOPLE.filter(p => selected.includes(p)).join(",");
+  return '<div class="multi-assignees" id="' + id + 'Multi" data-multi="' + id + '" data-initial="' + esc(initial) + '" role="group" aria-label="Assigned to">' +
+    '<div class="multi-assignee-label">Assigned to <small>Choose one or more</small></div><div class="multi-assignee-options">' +
+    ASSIGNEE_PEOPLE.map(p => '<label class="multi-assignee"><input type="checkbox" value="' + p + '"' + (selected.includes(p) ? " checked" : "") + '>' +
+      '<span class="multi-assignee-avatar" aria-hidden="true">' + assigneeAvatarHtml(p, 26) + '</span><span>' + p + '</span></label>').join("") +
+    '</div>' + (note ? '<div class="multi-assignee-note">' + esc(note) + '</div>' : "") + '</div>';
+}
+function multiRead(id) {
+  const w = document.getElementById(id + "Multi");
+  if (!w) return null;
+  return Array.from(w.querySelectorAll("input:checked")).map(x => x.value).filter(p => ASSIGNEE_PEOPLE.includes(p));
+}
+function multiInitial(id) {
+  const w = document.getElementById(id + "Multi");
+  return w && w.dataset.initial ? w.dataset.initial.split(",") : [];
+}
+function multiChanged(id) {
+  const now = multiRead(id);
+  return now !== null && !multiSameList(now, multiInitial(id));
+}
+function multiValidate(id) {
+  const v = multiRead(id);
+  if (v !== null && !v.length) { alert("Please choose at least one person"); return false; }
+  return true;
+}
+function multiTombstone(t) {
+  deletedTasks[String(t.id)] = {
+    id: t.id, deleted: true, updatedAt: new Date().toISOString(), source: t.source,
+    title: t.title, person: multiPerson(t), dueDate: t.dueDate || ""
+  };
+}
+function multiCopy(template, person, app) {
+  const c = JSON.parse(JSON.stringify(template));
+  c.id = multiNewId();
+  c.person = person;
+  c.assignee = person;
+  c.done = false;
+  c.completed = false;
+  c.freezeAwarded = false;
+  delete c.completedAt;
+  delete c.completedBy;
+  delete c.deleted;
+  delete c.pendingAlexa;
+  c.multiCopy = true;
+  c.updatedAt = new Date().toISOString();
+  if (app) {
+    // Manual app tasks stay in Family Hub and are never sent to Alexa.
+    c.source = "app";
+    delete c.hubOnly;
+    if (!c.createdBy) c.createdBy = currentUser;
+  } else {
+    c.source = "hub";
+    c.hubOnly = true;
+    c.createdBy = currentUser;
+    delete c.tvAutoCreated;
+    delete c.tvRewardId;
+    delete c.alexaTime;
+    delete c.alexaId;
+  }
+  if (isKidCreatedTask(c)) c.earnsFreeze = false;
+  return c;
+}
+
+function multiApplySelection(anchor, group, selected, wholeSeries) {
+  if (!isParent() || !anchor) return false;
+  selected = ASSIGNEE_PEOPLE.filter(p => selected.includes(p));
+  if (!selected.length) return false;
+  const app = Boolean(wholeSeries && ovIsAppSeries(anchor));
+  const days = new Map();
+  group.forEach(t => {
+    const d = multiDay(t);
+    if (!days.has(d)) days.set(d, []);
+    days.get(d).push(t);
+  });
+  if (!days.size) days.set(multiDay(anchor), []);
+
+  // If the edited task itself was retitled, keep grouping tied to the original captured group.
+  const rec = {
+    id: "multi-edit-" + multiNewId(),
+    multiEdit: true,
+    updatedAt: multiStamp(),
+    createdBy: currentUser,
+    keep: {},
+    removed: [],
+    removedRows: [],
+    copies: []
+  };
+  days.forEach((list, day) => {
+    let template = list.find(t => String(t.id) === String(anchor.id)) || list.find(t => !multiDone(t)) || list[0] || anchor;
+    // Use the saved edits from the anchor when it is the same series; otherwise use this day's task.
+    if (String(template.id) !== String(anchor.id) && app) {
+      template = Object.assign({}, template);
+    }
+    const sourceTemplate = (app || multiSameDay(anchor, template)) ? anchor : template;
+    const copyBase = Object.assign({}, template);
+    ["title", "category", "seriesTitle", "seriesCategory", "dueTime", "days", "repeating", "earnsFreeze"].forEach(k => {
+      if (app || multiSameDay(anchor, template)) {
+        if (sourceTemplate[k] !== undefined) copyBase[k] = sourceTemplate[k];
+      }
+    });
+    if (!multiDate(template)) {
+      if (template.dueDate) copyBase.dueDate = template.dueDate; else delete copyBase.dueDate;
+    } else copyBase.dueDate = template.dueDate;
+
+    list.forEach(t => {
+      const p = multiPerson(t);
+      if (!selected.includes(p) && !multiDone(t)) {
+        multiTombstone(t);
+        rec.removed.push(String(t.id));
+        rec.removedRows.push({
+          person: p, date: day, title: t.title, originalTitle: t.seriesTitle || t.title,
+          category: t.category || "Chores", originalCategory: t.seriesCategory || t.category || "Chores"
+        });
+        const legacy = manualAssigneeEdit(t.id);
+        if (legacy) (legacy.originalPeople || []).forEach(op => {
+          if (op !== p && !selected.includes(op)) rec.removedRows.push({
+            person: op, date: day, title: t.title, originalTitle: t.seriesTitle || t.title,
+            category: t.category || "Chores", originalCategory: t.seriesCategory || t.category || "Chores"
+          });
+        });
+      } else {
+        rec.keep[String(t.id)] = p;
+      }
+    });
+    tasks = tasks.filter(t => !(t && rec.removed.includes(String(t.id)) && !multiDone(t)));
+
+    selected.forEach(p => {
+      const existing = tasks.find(t => multiLive(t) && multiExact(t, copyBase, p));
+      const inGroup = list.find(t => multiLive(t) && multiPerson(t) === p);
+      if (existing || inGroup) {
+        const found = existing || inGroup;
+        rec.keep[String(found.id)] = p;
+        return;
+      }
+      const c = multiCopy(copyBase, p, app);
+      tasks.push(c);
+      rememberFlags(c);
+      rec.copies.push(JSON.parse(JSON.stringify(c)));
+      rec.keep[String(c.id)] = p;
+    });
+  });
+  taskOverrides.overrides.push(rec);
+  dropDeletedTasks();
+  updateStreaks();
+  save();
+  lastLocalEditAt = Date.now();
+  publishTaskOverrides();
+  publishTasksToMqtt();
+  return true;
+}
+
+function multiRules() {
+  if (typeof taskOverrides === "undefined" || !taskOverrides) return [];
+  return taskOverrides.overrides.filter(r => r && r.multiEdit && !r.deleted)
+    .sort((a, b) => String(a.updatedAt || "").localeCompare(String(b.updatedAt || "")));
+}
+function applyMultiAssignees() {
+  if (!Array.isArray(tasks)) return false;
+  const rules = multiRules();
+  if (!rules.length) return false;
+  const latest = new Map();
+  rules.forEach(r => {
+    Object.keys(r.keep || {}).forEach(id => latest.set(id, { removed: false, person: r.keep[id] }));
+    (r.removed || []).forEach(id => latest.set(String(id), { removed: true }));
+    (r.copies || []).forEach(c => latest.set(String(c.id), { removed: false, person: multiPerson(c), copy: c, rule: r }));
+  });
+  // Removed tasks copied later in the same rule can't happen, but later rules take precedence above.
+  let changed = false;
+  const byId = new Map(tasks.filter(t => t && t.id != null).map(t => [String(t.id), t]));
+  const drop = new Set();
+  latest.forEach((state, id) => {
+    const t = byId.get(id);
+    if (state.removed) {
+      if (t && !multiDone(t)) { multiTombstone(t); drop.add(id); }
+      return;
+    }
+    if (t) {
+      if (!multiDone(t) && PEOPLE.includes(state.person) && (t.person !== state.person || t.assignee !== state.person)) {
+        t.person = state.person;
+        t.assignee = state.person;
+        changed = true;
+      }
+      return;
+    }
+    if (!state.copy || isDeletedId(id)) return;
+    const c = state.copy;
+    const d = multiDate(c);
+    if (d && d < addDaysStr(todayStr(), -1)) return;
+    if (tasks.some(x => multiLive(x) && multiExact(x, c, multiPerson(c)))) return;
+    const restored = JSON.parse(JSON.stringify(c));
+    tasks.push(restored);
+    byId.set(id, restored);
+    changed = true;
+  });
+  if (drop.size) {
+    tasks = tasks.filter(t => !(t && drop.has(String(t.id)) && !multiDone(t)));
+    try { localStorage.setItem(DELETED_TASKS_KEY, JSON.stringify(deletedTasks)); } catch (e) {}
+    changed = true;
+  }
+  return changed;
+}
+function multiForecastRemoved(row, ds) {
+  if (!Array.isArray(row)) return false;
+  const rules = multiRules();
+  let removed = false;
+  rules.forEach(r => {
+    (r.removedRows || []).forEach(x => {
+      if (x.date !== ds || x.person !== row[0]) return;
+      const titleMatch = catalogNorm(row[1]) === catalogNorm(x.title) || catalogNorm(row[1]) === catalogNorm(x.originalTitle);
+      const catMatch = catalogNorm(row[2] || "Chores") === catalogNorm(x.category) || catalogNorm(row[2] || "Chores") === catalogNorm(x.originalCategory);
+      if (titleMatch && catMatch) removed = true;
+    });
+    // A later edit may have added this person back.
+    (r.copies || []).forEach(c => {
+      if (multiDay(c) === ds && multiPerson(c) === row[0] &&
+          (catalogNorm(c.title) === catalogNorm(row[1]) || catalogNorm(c.seriesTitle || c.title) === catalogNorm(row[1]))) removed = false;
+    });
+    Object.keys(r.keep || {}).forEach(id => {
+      if (r.keep[id] !== row[0]) return;
+      const t = tasks.find(x => x && String(x.id) === id);
+      if (t && multiDay(t) === ds && (catalogNorm(t.title) === catalogNorm(row[1]) || catalogNorm(t.seriesTitle || t.title) === catalogNorm(row[1]))) removed = false;
+    });
+  });
+  return removed;
+}
+
+function multiDetailPeople(e) {
+  const hasMulti = multiRules().length > 0 || e.instances.some(i => i.task && i.task.multiCopy);
+  if (!hasMulti) return catalogEntryPeople(e);
+  const orig = catalogSeriesOriginal(e);
+  const related = multiRules().some(r => (r.copies || []).concat([]).some(c => catalogKey(c.seriesTitle || c.title, c.seriesCategory || c.category || "Chores") === e.key) ||
+    (r.removedRows || []).some(x => catalogKey(x.originalTitle, x.originalCategory) === e.key));
+  if (!related) return catalogEntryPeople(e);
+  const today = todayStr();
+  const current = e.instances.filter(i => !i.date || i.date >= today);
+  if (!current.length) return catalogEntryPeople(e);
+  return catalogEntryPeople({ instances: current });
+}
+function multiCatalogDays(e) {
+  const choices = catalogGeneratedChoices(e);
+  const seen = new Set();
+  return choices.filter(i => {
+    const d = multiDay(i.task);
+    if (seen.has(d)) return false;
+    seen.add(d);
+    return true;
+  });
+}
+function multiCatalogDay(e) {
+  const days = multiCatalogDays(e);
+  if (!days.length) return "";
+  if (catalogEditor && catalogEditor.key === e.key && catalogEditor.day && days.some(i => multiDay(i.task) === catalogEditor.day)) return catalogEditor.day;
+  return multiDay(days[0].task);
+}
+function multiAppGroup(e) {
+  const targets = catalogAppTargets(e);
+  if (!targets.length) return null;
+  const today = todayStr();
+  const anchor = targets.find(t => !multiDate(t) || multiDate(t) >= today) ||
+    targets.slice().sort((a, b) => multiDate(b).localeCompare(multiDate(a)))[0];
+  return { anchor, group: multiGroup(anchor, true) };
+}
+function multiShowModal() {
+  const sel = document.getElementById("taskPerson");
+  if (!sel || typeof sel.insertAdjacentHTML !== "function") return false;
+  const old = document.getElementById("taskPersonMulti");
+  if (old && typeof old.remove === "function") old.remove();
+  if (!isParent()) return false;
+  const task = editingTaskId ? tasks.find(t => String(t.id) === String(editingTaskId)) : null;
+  let selected = PEOPLE.includes(sel.value) ? [sel.value] : [];
+  let note = "Each person gets their own copy of the task.";
+  if (task) {
+    const whole = !multiGenerated(task);
+    selected = multiPeopleOf(multiGroup(task, whole));
+    if (!selected.length && PEOPLE.includes(multiPerson(task))) selected = [multiPerson(task)];
+    note = (whole ? "Assignment changes apply to the whole series." : "Assignment changes apply to this task on this day.") +
+      " Unchecking someone removes their unfinished copy; completed tasks are kept.";
+  }
+  sel.insertAdjacentHTML("afterend", multiPickerHtml("taskPerson", selected, note));
+  sel.classList.add("assignee-native-hidden");
+  const w = document.getElementById("taskPersonMulti");
+  w.dataset.mirror = sel.value;
+  const legacy = Array.from(document.querySelectorAll('[data-assignee-dd="taskPerson"]'))[0];
+  if (legacy) legacy.hidden = true;
+  return true;
+}
+function multiHideModal() {
+  const w = document.getElementById("taskPersonMulti");
+  if (w && typeof w.remove === "function") w.remove();
+  const sel = document.getElementById("taskPerson");
+  if (sel && sel.classList) sel.classList.remove("assignee-native-hidden");
+}
+if (typeof document !== "undefined" && document.addEventListener) {
+  document.addEventListener("change", e => {
+    const t = e.target;
+    if (!t || !t.closest) return;
+    const w = t.closest('[data-multi="taskPerson"]');
+    if (w) {
+      if (!isParent()) return;
+      const sel = document.getElementById("taskPerson");
+      const vals = multiRead("taskPerson") || [];
+      const editing = editingTaskId ? tasks.find(x => String(x.id) === String(editingTaskId)) : null;
+      const current = editing ? multiPerson(editing) : sel.value;
+      sel.value = vals.includes(current) ? current : (vals[0] || current || "");
+      w.dataset.mirror = sel.value;
+    }
+    if (t.id === "ovGenInstance" && isParent()) {
+      const e2 = catalogEntries().find(x => x.key === catalogSelectedKey);
+      const anchor = e2 && catalogGeneratedChoices(e2).map(i => i.task).find(x => String(x.id) === String(t.value));
+      const old = document.getElementById("ovGenAssigneeMulti");
+      if (anchor && old) {
+        catalogEditor.day = multiDay(anchor);
+        old.insertAdjacentHTML("afterend", multiPickerHtml("ovGenAssignee", multiPeopleOf(multiGroup(anchor, false)),
+          "Only this day changes. Added copies stay in Family Hub and never go to Alexa."));
+        old.remove();
+      }
+    }
+  });
+}
+
+function multiSaveNewTasks(selected) {
+  const title = document.getElementById("taskTitle").value.trim();
+  const category = document.getElementById("taskCategory").value;
+  const dueTime = document.getElementById("taskDue").value;
+  const days = Array.from(document.querySelectorAll("#dayCheckboxes input:checked")).map(cb => +cb.value);
+  const repeating = document.querySelector('input[name="repeat"]:checked').value === "repeating";
+  const earnsFreeze = Boolean(isParent() && document.getElementById("taskEarnsFreeze") && document.getElementById("taskEarnsFreeze").checked);
+  selected.forEach((person, index) => {
+    const template = { title, category, dueDate: todayStr() };
+    if (tasks.some(t => multiLive(t) && multiExact(t, template, person))) return;
+    const viaAlexa = Boolean(KID_NAMES.includes(person) && (mqttIsLive() || flespiToken || (gasWebhookUrl && gasWebhookSecret)));
+    const newTask = {
+      id: multiNewId(), title, category, person, assignee: person, done: false,
+      source: viaAlexa ? "alexa" : "app", dueTime, days: days.slice(), repeating,
+      dueDate: todayStr(), earnsFreeze, freezeAwarded: false
+    };
+    if (newTask.source === "app") newTask.createdBy = currentUser;
+    rememberFlags(newTask);
+    tasks.push(newTask);
+    if (viaAlexa) {
+      publishPendingAlexaAction("add", newTask, false);
+      syncChoreToAlexa("added", newTask.title, person);
+    } else {
+      newTask.updatedAt = new Date().toISOString();
+    }
+  });
+  lastLocalEditAt = Date.now();
+  publishTasksToMqtt();
+  save();
+  closeAddModal();
+  const tabMap = { "Hygiene": "hygiene", "School Prep": "school", "Homework": "homework", "Chores": "chores" };
+  if (tabMap[category]) switchToTab(tabMap[category]); else render();
+}
+
+
+function catalogSaveEditor(e) {
+  if (!canSeeCatalog() || !catalogEditor) return false;
+  if (catalogEditor.mode !== "series") return catalogSaveEditorV70(e);
+  const generated = catalogSeriesGenerated(e);
+  const id = generated ? "ovGenAssignee" : "ovAssignee";
+  const picker = document.getElementById(id + "Multi");
+  if (!picker) return catalogSaveEditorV70(e);
+  if (!multiValidate(id)) return false;
+  const selected = multiRead(id);
+  const changed = multiChanged(id);
+  let anchor = null, group = [];
+  if (changed) {
+    if (generated) {
+      const gi = document.getElementById("ovGenInstance");
+      anchor = gi ? tasks.find(t => String(t.id) === String(gi.value)) : null;
+      group = multiGroup(anchor, false);
+    } else {
+      const g = multiAppGroup(e);
+      if (g) { anchor = g.anchor; group = g.group; }
+    }
+  }
+  const old = document.getElementById(id);
+  if (old) old.value = generated ? "" : (old.dataset.initial || "");
+  const result = catalogSaveEditorV70(e);
+  if (!result) return result;
+  if (changed && anchor) {
+    multiApplySelection(anchor, group.filter(t => tasks.includes(t)), selected, !generated);
+    renderCatalog();
+  }
+  return result;
+}
+
+function saveNewTask() {
+  if (!canOpenAddTask()) return;
+  const picker = document.getElementById("taskPersonMulti");
+  const sel = document.getElementById("taskPerson");
+  if (!isParent() || !picker || !sel) return saveNewTaskV70();
+  // Preserve compatibility with code that sets the underlying select directly.
+  if (sel.value !== picker.dataset.mirror) return saveNewTaskV70();
+  if (!document.getElementById("taskTitle").value.trim()) return saveNewTaskV70();
+  if (!multiValidate("taskPerson")) return;
+  const selected = multiRead("taskPerson");
+  if (!editingTaskId) {
+    if (selected.length === 1) {
+      sel.value = selected[0];
+      return saveNewTaskV70();
+    }
+    return multiSaveNewTasks(selected);
+  }
+  const task = tasks.find(t => String(t.id) === String(editingTaskId));
+  if (!task || !canModifyTask(task)) return saveNewTaskV70();
+  const whole = !multiGenerated(task);
+  const group = multiGroup(task, whole);
+  const changed = multiChanged("taskPerson");
+  sel.value = multiPerson(task);
+  const before = task.updatedAt;
+  const result = saveNewTaskV70();
+  if (addModal.style.display === "none" && changed) {
+    if (!group.includes(task)) group.push(task);
+    multiApplySelection(task, group, selected, whole);
+    render();
+  }
+  return result;
+}
+
 // ===== v69: parent Catalog series edits (durable overrides) =====
 // Retained on family/hub/task_overrides. Rules match a series by its ORIGINAL title + category,
 // optionally limited to one person and/or one weekday. The pipeline (task_overrides.py) applies
@@ -4708,7 +5191,8 @@ function ovIsAppSeries(t) { return t && t.source === "app" && !t.tvAutoCreated &
 function applyTaskOverrides() {
   const seriesChanged = applySeriesTaskOverrides();
   const manualChanged = applyManualAssignees();
-  return seriesChanged || manualChanged;
+  const multiChanged = applyMultiAssignees();
+  return seriesChanged || manualChanged || multiChanged;
 }
 function applySeriesTaskOverrides() {
   if (!Array.isArray(tasks)) return false;
@@ -4815,28 +5299,35 @@ function catalogEditorHtml(e, orig, generated) {
     if (!generated) {
       const currentAssignees = catalogInitialAssignees(e);
       const who = currentAssignees.length === 1 ? currentAssignees[0] : currentAssignees.length > 1 ? "" : (cur.setPerson || "Josh");
-      h += '<div class="catalog-field"><span class="catalog-field-name">Assigned to</span><select id="ovAssignee" class="assignee-native-hidden" data-initial="' + esc(who) + '" aria-label="Assigned to">' +
-        (currentAssignees.length > 1 ? opt("", "Keep current assignments", who) : "") + people.map(p => opt(p, p, who)).join("") + '</select>' + assigneeDropdownHtml("ovAssignee") + '</div>';
+      h += '<div class="catalog-field"><span class="catalog-field-name" hidden>Assigned to</span>' + multiPickerHtml("ovAssignee", currentAssignees, "Applies to the whole series. Unchecking someone removes their unfinished copies; completed tasks are kept.") + '<select id="ovAssignee" class="assignee-native-hidden" data-initial="' + esc(who) + '" aria-label="Assigned to">' +
+        (currentAssignees.length > 1 ? opt("", "Keep current assignments", who) : "") + people.map(p => opt(p, p, who)).join("") + '</select></div>';
       h += '<label class="catalog-field">Repeat<select id="ovRepeat">' + opt("repeating", "Repeats", repeating ? "repeating" : "once") + opt("once", "One-time", repeating ? "repeating" : "once") + '</select></label>';
       h += '<div class="catalog-days" id="ovDays">' + OV_DOW_NAMES.map((d, i) => '<label class="catalog-check"><input type="checkbox" value="' + i + '"' + (days.includes(i) ? " checked" : "") + '> ' + d.slice(0, 3) + '</label>').join("") + '</div>';
     } else {
-      const choices = catalogGeneratedChoices(e);
+      const choices = multiCatalogDays(e);
       if (choices.length) {
-        h += '<div class="catalog-field"><label for="ovGenInstance" class="catalog-field-name">Reassign one instance (optional)</label>' +
-          '<select id="ovGenInstance">' + choices.map(i => '<option value="' + esc(String(i.task.id)) + '">' +
-          esc((i.date ? (i.date === todayStr() ? "Today" : catalogShortDate(i.date)) : "Today") + " · " + i.person) + '</option>').join("") + '</select>' +
-          '<span class="catalog-field-name" style="margin-top:8px">Assigned to</span>' +
+        const chosenDay = multiCatalogDay(e);
+        const chosen = choices.find(i => multiDay(i.task) === chosenDay) || choices[0];
+        const dayPeople = multiPeopleOf(multiGroup(chosen.task, false));
+        h += '<div class="catalog-field"><label for="ovGenInstance" class="catalog-field-name">Day to change</label>' +
+          '<select id="ovGenInstance">' + choices.map(i => {
+            const d = multiDay(i.task);
+            const who = multiPeopleOf(multiGroup(i.task, false)).join(", ");
+            return '<option value="' + esc(String(i.task.id)) + '"' + (d === chosenDay ? " selected" : "") + '>' +
+              esc((d === todayStr() ? "Today" : catalogShortDate(d)) + " · " + who) + '</option>';
+          }).join("") + '</select>' +
+          multiPickerHtml("ovGenAssignee", dayPeople, "Only this day changes. Added copies stay in Family Hub and never go to Alexa.") +
           '<select id="ovGenAssignee" class="assignee-native-hidden" aria-label="Assigned to"><option value="">Keep current assignee</option>' +
-          people.map(p => opt(p, p, "")).join("") + '</select>' + assigneeDropdownHtml("ovGenAssignee") + '</div>';
+          people.map(p => opt(p, p, "")).join("") + '</select></div>';
       }
-      h += '<div class="catalog-note" id="catalogGeneratedNote">This chore comes from the Family Hub or Alexa schedule, which decides who gets it and how it rotates. From here you can change its title, category, due time and streak freeze for the whole series. You can manually reassign one instance, including to Josh or Anne; the rest of the rotation stays the same.</div>';
+      h += '<div class="catalog-note" id="catalogGeneratedNote">This chore comes from the Family Hub or Alexa schedule, which decides who gets it and how it rotates. From here you can change its title, category, due time and streak freeze for the whole series. You can choose any combination of people for one day; the rest of the rotation stays the same.</div>';
     }
   }
   h += '<div class="catalog-edit-actions" style="margin-top:10px"><button type="button" class="mini-btn" id="ovSave">💾 Save</button><button type="button" class="mini-btn" id="ovCancel">Cancel</button></div>';
   h += '<div id="ovMsg" class="t-meta"></div></div>';
   return h;
 }
-function catalogSaveEditor(e) {
+function catalogSaveEditorV70(e) {
   if (!canSeeCatalog() || !catalogEditor) return false;
   const orig = catalogSeriesOriginal(e);
   const generated = catalogSeriesGenerated(e);
@@ -5888,7 +6379,7 @@ function deleteEditingTask() {
   return ok;
 }
 
-function saveNewTask() {
+function saveNewTaskV70() {
   if (!canOpenAddTask()) return;
   const title = document.getElementById("taskTitle").value.trim();
   const category = document.getElementById("taskCategory").value;
