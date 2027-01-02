@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2027-01-01T12:13:24-10:00",
+  "updatedAt": "2027-01-01T14:53:17-10:00",
   "date": "2027-01-01",
   "tasks": [
     {
@@ -4868,13 +4868,13 @@
       ]
     },
     {
-      "id": "2027-01-02-ben-devotions-5-min-0645",
+      "id": "2027-01-02-ben-devotions-5-min-0700",
       "title": "Devotions (5 min)",
       "person": "Ben",
       "assignee": "Ben",
       "category": "School Prep",
       "dueDate": "2027-01-02",
-      "dueTime": "06:45",
+      "dueTime": "07:00",
       "done": false,
       "completed": false,
       "source": "hub",
@@ -4886,13 +4886,13 @@
       "ignoreSchoolHolidays": true
     },
     {
-      "id": "2027-01-02-ben-prayer-time-5-min-0645",
+      "id": "2027-01-02-ben-prayer-time-5-min-0700",
       "title": "Prayer time (5 min)",
       "person": "Ben",
       "assignee": "Ben",
       "category": "School Prep",
       "dueDate": "2027-01-02",
-      "dueTime": "06:45",
+      "dueTime": "07:00",
       "done": false,
       "completed": false,
       "source": "hub",
@@ -4904,13 +4904,13 @@
       "ignoreSchoolHolidays": true
     },
     {
-      "id": "2027-01-02-ben-bedroom-floors-0900",
-      "title": "Bedroom floors",
+      "id": "2027-01-02-ben-fold-laundry-0800",
+      "title": "Fold laundry",
       "person": "Ben",
       "assignee": "Ben",
       "category": "Chores",
       "dueDate": "2027-01-02",
-      "dueTime": "09:00",
+      "dueTime": "08:00",
       "done": false,
       "completed": false,
       "source": "hub",
@@ -4922,8 +4922,8 @@
       ]
     },
     {
-      "id": "2027-01-02-ben-fold-laundry-0900",
-      "title": "Fold laundry",
+      "id": "2027-01-02-ben-bedroom-floors-0900",
+      "title": "Bedroom floors",
       "person": "Ben",
       "assignee": "Ben",
       "category": "Chores",
@@ -4981,6 +4981,24 @@
       "person": "Ben",
       "assignee": "Ben",
       "category": "Hygiene",
+      "dueDate": "2027-01-02",
+      "dueTime": "09:00",
+      "done": false,
+      "completed": false,
+      "source": "hub",
+      "hubOnly": true,
+      "movedFromAlexa": true,
+      "repeating": true,
+      "days": [
+        6
+      ]
+    },
+    {
+      "id": "2027-01-02-ben-put-away-laundry-0900",
+      "title": "Put away laundry",
+      "person": "Ben",
+      "assignee": "Ben",
+      "category": "Chores",
       "dueDate": "2027-01-02",
       "dueTime": "09:00",
       "done": false,
@@ -5104,13 +5122,13 @@
       ]
     },
     {
-      "id": "2027-01-02-emma-devotions-5-min-0645",
+      "id": "2027-01-02-emma-devotions-5-min-0700",
       "title": "Devotions (5 min)",
       "person": "Emma",
       "assignee": "Emma",
       "category": "School Prep",
       "dueDate": "2027-01-02",
-      "dueTime": "06:45",
+      "dueTime": "07:00",
       "done": false,
       "completed": false,
       "source": "hub",
@@ -5122,13 +5140,13 @@
       "ignoreSchoolHolidays": true
     },
     {
-      "id": "2027-01-02-emma-prayer-time-5-min-0645",
+      "id": "2027-01-02-emma-prayer-time-5-min-0700",
       "title": "Prayer time (5 min)",
       "person": "Emma",
       "assignee": "Emma",
       "category": "School Prep",
       "dueDate": "2027-01-02",
-      "dueTime": "06:45",
+      "dueTime": "07:00",
       "done": false,
       "completed": false,
       "source": "hub",
@@ -5140,13 +5158,13 @@
       "ignoreSchoolHolidays": true
     },
     {
-      "id": "2027-01-02-emma-bedroom-floors-0900",
-      "title": "Bedroom floors",
+      "id": "2027-01-02-emma-fold-laundry-0800",
+      "title": "Fold laundry",
       "person": "Emma",
       "assignee": "Emma",
       "category": "Chores",
       "dueDate": "2027-01-02",
-      "dueTime": "09:00",
+      "dueTime": "08:00",
       "done": false,
       "completed": false,
       "source": "hub",
@@ -5158,8 +5176,8 @@
       ]
     },
     {
-      "id": "2027-01-02-emma-fold-laundry-0900",
-      "title": "Fold laundry",
+      "id": "2027-01-02-emma-bedroom-floors-0900",
+      "title": "Bedroom floors",
       "person": "Emma",
       "assignee": "Emma",
       "category": "Chores",
@@ -5217,6 +5235,24 @@
       "person": "Emma",
       "assignee": "Emma",
       "category": "Hygiene",
+      "dueDate": "2027-01-02",
+      "dueTime": "09:00",
+      "done": false,
+      "completed": false,
+      "source": "hub",
+      "hubOnly": true,
+      "movedFromAlexa": true,
+      "repeating": true,
+      "days": [
+        6
+      ]
+    },
+    {
+      "id": "2027-01-02-emma-put-away-laundry-0900",
+      "title": "Put away laundry",
+      "person": "Emma",
+      "assignee": "Emma",
+      "category": "Chores",
       "dueDate": "2027-01-02",
       "dueTime": "09:00",
       "done": false,
@@ -5399,13 +5435,13 @@
       ]
     },
     {
-      "id": "2027-01-02-sarah-devotions-5-min-0645",
+      "id": "2027-01-02-sarah-devotions-5-min-0700",
       "title": "Devotions (5 min)",
       "person": "Sarah",
       "assignee": "Sarah",
       "category": "School Prep",
       "dueDate": "2027-01-02",
-      "dueTime": "06:45",
+      "dueTime": "07:00",
       "done": false,
       "completed": false,
       "source": "hub",
@@ -5417,13 +5453,13 @@
       "ignoreSchoolHolidays": true
     },
     {
-      "id": "2027-01-02-sarah-prayer-time-5-min-0645",
+      "id": "2027-01-02-sarah-prayer-time-5-min-0700",
       "title": "Prayer time (5 min)",
       "person": "Sarah",
       "assignee": "Sarah",
       "category": "School Prep",
       "dueDate": "2027-01-02",
-      "dueTime": "06:45",
+      "dueTime": "07:00",
       "done": false,
       "completed": false,
       "source": "hub",
@@ -5435,13 +5471,13 @@
       "ignoreSchoolHolidays": true
     },
     {
-      "id": "2027-01-02-sarah-bedroom-floors-0900",
-      "title": "Bedroom floors",
+      "id": "2027-01-02-sarah-fold-laundry-0800",
+      "title": "Fold laundry",
       "person": "Sarah",
       "assignee": "Sarah",
       "category": "Chores",
       "dueDate": "2027-01-02",
-      "dueTime": "09:00",
+      "dueTime": "08:00",
       "done": false,
       "completed": false,
       "source": "hub",
@@ -5453,8 +5489,8 @@
       ]
     },
     {
-      "id": "2027-01-02-sarah-fold-laundry-0900",
-      "title": "Fold laundry",
+      "id": "2027-01-02-sarah-bedroom-floors-0900",
+      "title": "Bedroom floors",
       "person": "Sarah",
       "assignee": "Sarah",
       "category": "Chores",
@@ -5476,6 +5512,24 @@
       "person": "Sarah",
       "assignee": "Sarah",
       "category": "Hygiene",
+      "dueDate": "2027-01-02",
+      "dueTime": "09:00",
+      "done": false,
+      "completed": false,
+      "source": "hub",
+      "hubOnly": true,
+      "movedFromAlexa": true,
+      "repeating": true,
+      "days": [
+        6
+      ]
+    },
+    {
+      "id": "2027-01-02-sarah-put-away-laundry-0900",
+      "title": "Put away laundry",
+      "person": "Sarah",
+      "assignee": "Sarah",
+      "category": "Chores",
       "dueDate": "2027-01-02",
       "dueTime": "09:00",
       "done": false,
@@ -5578,6 +5632,78 @@
       "title": "Do homework",
       "person": "Sarah",
       "dueDate": "2026-12-20"
+    },
+    {
+      "id": "2027-01-02-ben-devotions-5-min-0645",
+      "deleted": true,
+      "updatedAt": "2027-01-02T00:53:21.274Z",
+      "source": "hub",
+      "dueDate": "2027-01-02",
+      "superseded": true
+    },
+    {
+      "id": "2027-01-02-ben-fold-laundry-0900",
+      "deleted": true,
+      "updatedAt": "2027-01-02T00:53:21.274Z",
+      "source": "hub",
+      "dueDate": "2027-01-02",
+      "superseded": true
+    },
+    {
+      "id": "2027-01-02-ben-prayer-time-5-min-0645",
+      "deleted": true,
+      "updatedAt": "2027-01-02T00:53:21.274Z",
+      "source": "hub",
+      "dueDate": "2027-01-02",
+      "superseded": true
+    },
+    {
+      "id": "2027-01-02-emma-devotions-5-min-0645",
+      "deleted": true,
+      "updatedAt": "2027-01-02T00:53:21.274Z",
+      "source": "hub",
+      "dueDate": "2027-01-02",
+      "superseded": true
+    },
+    {
+      "id": "2027-01-02-emma-fold-laundry-0900",
+      "deleted": true,
+      "updatedAt": "2027-01-02T00:53:21.274Z",
+      "source": "hub",
+      "dueDate": "2027-01-02",
+      "superseded": true
+    },
+    {
+      "id": "2027-01-02-emma-prayer-time-5-min-0645",
+      "deleted": true,
+      "updatedAt": "2027-01-02T00:53:21.274Z",
+      "source": "hub",
+      "dueDate": "2027-01-02",
+      "superseded": true
+    },
+    {
+      "id": "2027-01-02-sarah-devotions-5-min-0645",
+      "deleted": true,
+      "updatedAt": "2027-01-02T00:53:21.274Z",
+      "source": "hub",
+      "dueDate": "2027-01-02",
+      "superseded": true
+    },
+    {
+      "id": "2027-01-02-sarah-fold-laundry-0900",
+      "deleted": true,
+      "updatedAt": "2027-01-02T00:53:21.274Z",
+      "source": "hub",
+      "dueDate": "2027-01-02",
+      "superseded": true
+    },
+    {
+      "id": "2027-01-02-sarah-prayer-time-5-min-0645",
+      "deleted": true,
+      "updatedAt": "2027-01-02T00:53:21.274Z",
+      "source": "hub",
+      "dueDate": "2027-01-02",
+      "superseded": true
     },
     {
       "id": 7,
