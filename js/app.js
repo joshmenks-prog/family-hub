@@ -52,7 +52,7 @@ const PEOPLE = ["Ben", "Sarah", "Emma", "Josh", "Anne"];
 const CATEGORY_NAMES = categories.map(c => c.name);
 // Hygiene is non-negotiable: it can NEVER use or be bridged by a Streak Freeze.
 const FREEZE_CATEGORIES = ["School Prep", "Homework", "Chores"];
-const APP_VERSION = "v67";
+const APP_VERSION = "v68";
 const TIERS = [
   { days: 1, tier: "bronze", emoji: "🥉", label: "1-Day Bronze" },
   { days: 3, tier: "silver", emoji: "🥈", label: "3-Day Silver" },
@@ -3410,7 +3410,7 @@ function tvCelebrateUnlocks(items) {
 
 // ----- panel -----
 function tvPanelVisible() {
-  return Boolean(currentUser) && viewingDate() === todayStr() && currentTab !== "streaks" && currentTab !== "achievements";
+  return Boolean(currentUser) && viewingDate() === todayStr() && currentTab !== "streaks" && currentTab !== "achievements" && currentTab !== "catalog";
 }
 function tvPanelPeople() {
   if (!currentUser) return [];
@@ -3972,6 +3972,373 @@ function tvAddCustomTitle() {
   input.value = "";
   const err = tvEl("tvFormError"); if (err) err.style.display = "none";
   return true;
+}
+
+// ===== v68: parents-only Catalog (master list of every task, one entry per title + category) =====
+// Read-only. Built from the live task list (family/hub/tasks), the saved chores.json file and forecast.json.
+// Kids never see the tab, and every entry point checks isParent() again.
+let catalogFileTasks = null;
+let catalogFileLoading = false;
+let catalogFileTriedAt = 0;
+let catalogSelectedKey = null;
+let catalogSearch = "";
+let catalogPerson = "all";
+let catalogSource = "all";
+const CATALOG_SOURCE_LABEL = { alexa: "Alexa", hub: "Hub-only", app: "App-added" };
+const CATALOG_DOW = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+function canSeeCatalog() { return isParent(); }
+function syncCatalogTab() {
+  const btn = document.querySelector('.tabs button[data-tab="catalog"]');
+  const show = canSeeCatalog();
+  if (btn) { btn.hidden = !show; btn.style.display = show ? "" : "none"; }
+  if (!show && currentTab === "catalog") {
+    currentTab = "overview";
+    catalogSelectedKey = null;
+    document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === "overview"));
+  }
+}
+function catalogNorm(t) { return tvNormTitle(t); }
+function catalogSourceOf(t) {
+  if (isHubTask(t)) return "hub";
+  if (t && t.source === "alexa") return "alexa";
+  return "app";
+}
+function catalogKey(title, category) { return catalogNorm(title) + "||" + String(category || "Chores"); }
+async function loadCatalogFile(force) {
+  if (!canSeeCatalog() || catalogFileLoading) return;
+  if (!force && catalogFileTriedAt && Date.now() - catalogFileTriedAt < 300000) return;
+  catalogFileLoading = true;
+  catalogFileTriedAt = Date.now();
+  try {
+    const res = await fetch("./chores.json?" + Date.now());
+    if (res.ok) {
+      const data = await res.json();
+      const list = Array.isArray(data) ? data : (data && data.tasks) || [];
+      catalogFileTasks = Array.isArray(list) ? list : [];
+      if (currentTab === "catalog" && canSeeCatalog()) renderCatalog();
+    }
+  } catch (e) { /* the live list and forecast are still shown */ }
+  catalogFileLoading = false;
+}
+
+// Every known instance: { title, category, person, date, dueTime, source, origin, live, task }
+function catalogInstances() {
+  const out = [];
+  const seen = new Map();
+  const add = (t, origin) => {
+    if (!t || isTombstone(t) || t.id == null || isDeletedId(t.id) || t.preview || t.source === "preview") return;
+    const title = String(t.title || "").trim();
+    const person = t.person || t.assignee;
+    if (!title || !person) return;
+    const date = t.dueDate ? String(t.dueDate).slice(0, 10) : "";
+    const source = catalogSourceOf(t);
+    const k = [catalogNorm(title), person, date, t.dueTime || ""].join("|");
+    const prev = seen.get(k);
+    if (prev) {
+      prev.sources.add(source);
+      if (origin === "live" && !prev.live) { prev.live = true; prev.task = t; prev.source = source; }
+      return;
+    }
+    const inst = { title, category: t.category || "Chores", person, date, dueTime: t.dueTime || "", source, sources: new Set([source]),
+      origin, live: origin === "live", task: origin === "live" ? t : null, repeating: t.repeating, days: Array.isArray(t.days) ? t.days.map(Number) : null,
+      earnsFreeze: Boolean(t.earnsFreeze), createdBy: t.createdBy || "", tvAutoCreated: Boolean(t.tvAutoCreated) };
+    seen.set(k, inst);
+    out.push(inst);
+  };
+  (Array.isArray(tasks) ? tasks : []).forEach(t => add(t, "live"));
+  (catalogFileTasks || []).forEach(t => add(t, "file"));
+  if (forecast && forecast.days) Object.keys(forecast.days).forEach(d => (forecast.days[d] || []).forEach(r => {
+    add({ id: "forecast-" + d, title: r[1], person: r[0], category: r[2], dueTime: r[3] || "", dueDate: d, source: r[4] === "a" ? "alexa" : "hub", hubOnly: r[4] !== "a" }, "forecast");
+  }));
+  return out;
+}
+function catalogEntries() {
+  const map = new Map();
+  catalogInstances().forEach(inst => {
+    const key = catalogKey(inst.title, inst.category);
+    let e = map.get(key);
+    if (!e) { e = { key, title: inst.title, category: inst.category, instances: [] }; map.set(key, e); }
+    e.instances.push(inst);
+  });
+  return Array.from(map.values()).sort((a, b) => a.title.localeCompare(b.title));
+}
+function catalogEntrySources(e) {
+  const s = new Set();
+  e.instances.forEach(i => i.sources.forEach(x => s.add(x)));
+  return ["alexa", "hub", "app"].filter(x => s.has(x));
+}
+function catalogEntryPeople(e) {
+  const order = ["Josh", "Anne", "Ben", "Sarah", "Emma"];
+  return Array.from(new Set(e.instances.map(i => i.person))).sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99) || a.localeCompare(b));
+}
+function catalogDow(d) { return parseYmd(d).getDay(); }
+function catalogShortDate(d) {
+  return parseYmd(d).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+}
+function catalogTime(t) { return t ? formatDue(t) : "No set time"; }
+
+// Work out how the task repeats from its dates and who gets it.
+function catalogPattern(e) {
+  const dated = e.instances.filter(i => isDateStr(i.date));
+  const dates = Array.from(new Set(dated.map(i => i.date))).sort();
+  const people = catalogEntryPeople(e);
+  const kids = people.filter(p => TV_KIDS.includes(p));
+  const explicit = e.instances.filter(i => i.origin !== "forecast" && typeof i.repeating === "boolean");
+  if (dates.length <= 1 && !explicit.some(i => i.repeating === true)) {
+    const days = explicit.find(i => i.days && i.days.length);
+    return { kind: "once", label: "One-time" + (dates.length ? " (" + catalogShortDate(dates[0]) + ")" : ""), dates };
+  }
+  // Rotation: on the dates it appears, different people take turns.
+  const byDate = {};
+  dated.forEach(i => { (byDate[i.date] = byDate[i.date] || new Set()).add(i.person); });
+  let rotating = false;
+  if (people.length > 1 && dates.length > 1) {
+    // Rotating: the people who share it take turns, so nobody who shares it has it on most of its dates.
+    // Someone who has it on most dates (e.g. all kids brush their teeth daily) means it isn't a rotation.
+    const share = people.map(person => dates.filter(d => byDate[d].has(person)).length / dates.length);
+    rotating = Math.max.apply(null, share) < 0.6;
+  }
+  const dows = Array.from(new Set(dates.map(catalogDow))).sort();
+  if (rotating) {
+    const gaps = [];
+    for (let i = 1; i < dates.length; i++) gaps.push(daysBetween(dates[i - 1], dates[i]));
+    const daily = gaps.length && gaps.filter(g => g === 1).length >= gaps.length / 2;
+    return { kind: daily ? "daily-rotation" : "weekly-rotation", label: daily ? "Rotating (daily rotation)" : "Weekly rotation", dates, rotating: true };
+  }
+  if (dows.length === 7) return { kind: "daily", label: "Repeats daily", dates };
+  if (dows.length === 5 && [1, 2, 3, 4, 5].every(d => dows.includes(d))) return { kind: "weekdays", label: "Repeats on weekdays (Mon–Fri)", dates };
+  if (dows.length === 1) return { kind: "weekly", label: "Repeats every " + CATALOG_DOW[dows[0]], dates };
+  if (!dates.length && explicit.length) {
+    const i = explicit[0];
+    if (i.repeating === false) return { kind: "once", label: "One-time", dates };
+    if (i.days) return { kind: "days", label: "Repeats: " + formatDays(i.days), dates };
+  }
+  return { kind: "days", label: "Repeats on " + dows.map(d => CATALOG_DOW[d] + "s").join(", "), dates };
+}
+
+function catalogTvRewards(e) {
+  const n = catalogNorm(e.title);
+  return activeTvDefs().filter(d =>
+    d.titles.some(t => catalogNorm(t) === n) ||
+    (d.morningRound && tvIsMorningTitle(e.title)) ||
+    (d.prepTasks && tvIsPrepTitle(e.title)) ||
+    (d.morningPrepTasks && tvIsMorningPrepTitle(e.title)));
+}
+function catalogSnoozes(e) {
+  const n = normSnoozeTitle(e.title);
+  const today = todayStr();
+  return (snoozes || []).filter(r => !r.deleted && normSnoozeTitle(r.title) === n && r.endDate >= today);
+}
+function catalogCreators(e) {
+  const out = new Set();
+  e.instances.forEach(i => {
+    if (i.origin === "forecast") return;
+    if (i.createdBy) out.add(i.createdBy === "default" ? "Family Hub schedule" : i.createdBy);
+    else if (i.tvAutoCreated) out.add("TV reward");
+    else if (i.source === "alexa") out.add("Alexa chore schedule");
+    else if (i.source === "hub") out.add("Family Hub schedule");
+    else out.add("Added in the app (creator not recorded)");
+  });
+  if (!out.size) out.add(catalogEntrySources(e).includes("alexa") ? "Alexa chore schedule" : "Family Hub schedule");
+  return Array.from(out);
+}
+
+function catalogShell(inner) {
+  return '<div class="catalog-wrap"><div id="catalogScroll" class="catalog-scroll">' + inner + '</div>' +
+    '<div id="catalogScrollbar" class="catalog-scrollbar" aria-hidden="true"><div id="catalogScrollbarThumb"></div></div></div>';
+}
+function updateCatalogScrollbar() {
+  const box = document.getElementById("catalogScroll");
+  const bar = document.getElementById("catalogScrollbar");
+  const thumb = document.getElementById("catalogScrollbarThumb");
+  if (!box || !bar || !thumb) return;
+  const range = box.scrollHeight - box.clientHeight;
+  if (range <= 1) { bar.style.display = "none"; return; }
+  bar.style.display = "block";
+  const h = bar.clientHeight || box.clientHeight;
+  const th = Math.min(h, Math.max(36, h * box.clientHeight / box.scrollHeight));
+  thumb.style.height = th + "px";
+  thumb.style.transform = "translateY(" + ((h - th) * box.scrollTop / range) + "px)";
+}
+function bindCatalogScrollbar() {
+  const box = document.getElementById("catalogScroll");
+  const bar = document.getElementById("catalogScrollbar");
+  const thumb = document.getElementById("catalogScrollbarThumb");
+  if (!box || !bar || !thumb) return;
+  box.addEventListener("scroll", updateCatalogScrollbar, { passive: true });
+  if (typeof ResizeObserver !== "undefined") { const o = new ResizeObserver(updateCatalogScrollbar); o.observe(box); if (box.firstElementChild) o.observe(box.firstElementChild); }
+  let dragging = false, grab = 0;
+  bar.addEventListener("pointerdown", e => {
+    dragging = true;
+    const t = thumb.getBoundingClientRect();
+    grab = e.target === thumb ? e.clientY - t.top : t.height / 2;
+    if (bar.setPointerCapture) { try { bar.setPointerCapture(e.pointerId); } catch (x) {} }
+    move(e);
+    e.preventDefault();
+  });
+  const move = e => {
+    if (!dragging) return;
+    const b = bar.getBoundingClientRect();
+    const travel = b.height - thumb.getBoundingClientRect().height;
+    if (travel > 0) box.scrollTop = Math.max(0, Math.min(1, (e.clientY - b.top - grab) / travel)) * (box.scrollHeight - box.clientHeight);
+    updateCatalogScrollbar();
+  };
+  bar.addEventListener("pointermove", move);
+  bar.addEventListener("pointerup", () => { dragging = false; });
+  bar.addEventListener("pointercancel", () => { dragging = false; });
+  updateCatalogScrollbar();
+}
+
+function renderCatalog() {
+  if (!canSeeCatalog()) { currentTab = "overview"; render(); return; } // v68: parents only
+  const bar = document.getElementById("dateBar");
+  if (bar) bar.style.display = "none";
+  loadCatalogFile(false);
+  const prevBox = document.getElementById("catalogScroll");
+  const keepScroll = prevBox ? prevBox.scrollTop : 0;
+  const entries = catalogEntries();
+  const selected = catalogSelectedKey ? entries.find(e => e.key === catalogSelectedKey) : null;
+  content.innerHTML = catalogShell(selected ? catalogDetailHtml(selected) : catalogListHtml(entries));
+  bindCatalogEvents();
+  const box = document.getElementById("catalogScroll");
+  if (box && !selected) box.scrollTop = keepScroll;
+  bindCatalogScrollbar();
+}
+function catalogListHtml(entries) {
+  const q = catalogSearch.trim().toLowerCase();
+  const shown = entries.filter(e =>
+    (!q || e.title.toLowerCase().includes(q)) &&
+    (catalogPerson === "all" || e.instances.some(i => i.person === catalogPerson)) &&
+    (catalogSource === "all" || catalogEntrySources(e).includes(catalogSource)));
+  const cats = CATEGORY_NAMES.concat(Array.from(new Set(entries.map(e => e.category))).filter(c => !CATEGORY_NAMES.includes(c)));
+  const personOpts = ["all"].concat(PEOPLE).map(p => '<option value="' + esc(p) + '"' + (catalogPerson === p ? " selected" : "") + '>' + (p === "all" ? "Everyone" : esc(p)) + '</option>').join("");
+  const sourceOpts = [["all", "All sources"], ["alexa", "Alexa"], ["hub", "Hub-only"], ["app", "App-added"]].map(s => '<option value="' + s[0] + '"' + (catalogSource === s[1] || catalogSource === s[0] ? " selected" : "") + '>' + s[1] + '</option>').join("");
+  let html = '<div class="section-title catalog-title"><span><span class="icon">📚</span> Catalog</span><small class="t-meta">' + shown.length + ' of ' + entries.length + ' tasks</small></div>' +
+    '<p class="modal-note small catalog-note">Every task that has been entered, listed once. Parents only.</p>' +
+    '<div class="catalog-filters">' +
+      '<input id="catalogSearch" class="field" type="search" placeholder="Search tasks" value="' + esc(catalogSearch) + '" aria-label="Search tasks">' +
+      '<select id="catalogPerson" class="field" aria-label="Filter by person">' + personOpts + '</select>' +
+      '<select id="catalogSource" class="field" aria-label="Filter by source">' + sourceOpts + '</select>' +
+    '</div>';
+  let any = false;
+  cats.forEach(cat => {
+    const list = shown.filter(e => e.category === cat);
+    if (!list.length) return;
+    any = true;
+    html += '<div class="card catalog-group"><div class="section-title"><span class="icon">' + getIcon(cat) + '</span> ' + esc(cat) + ' <small class="t-meta">· ' + list.length + '</small></div>' +
+      list.map(e => {
+        const p = catalogPattern(e);
+        const src = catalogEntrySources(e).map(s => '<span class="catalog-chip catalog-src-' + s + '">' + CATALOG_SOURCE_LABEL[s] + '</span>').join("");
+        return '<button type="button" class="catalog-row" data-catalog-key="' + esc(e.key) + '"><span class="catalog-row-title">' + esc(e.title) + '</span>' +
+          '<span class="catalog-row-meta">' + esc(catalogEntryPeople(e).join(", ")) + ' · ' + esc(p.label) + '</span>' +
+          '<span class="catalog-chips">' + src + '</span><span class="catalog-arrow" aria-hidden="true">›</span></button>';
+      }).join("") + '</div>';
+  });
+  if (!any) html += '<div class="card"><p class="muted-p">No tasks match.</p></div>';
+  return html;
+}
+function catalogDetailHtml(e) {
+  const today = todayStr();
+  const p = catalogPattern(e);
+  const inst = e.instances.filter(i => isDateStr(i.date));
+  const srcs = catalogEntrySources(e);
+  const row = (label, value) => '<div class="catalog-detail-row"><div class="catalog-detail-label">' + label + '</div><div class="catalog-detail-value">' + value + '</div></div>';
+  const times = Array.from(new Set(e.instances.map(i => i.dueTime || ""))).sort();
+  const timeText = times.map(t => {
+    const ds = Array.from(new Set(e.instances.filter(i => (i.dueTime || "") === t && isDateStr(i.date)).map(i => catalogDow(i.date)))).sort();
+    const when = ds.length && ds.length < 7 ? " (" + ds.map(d => CATALOG_DOW[d].slice(0, 3)).join(", ") + ")" : "";
+    return esc(catalogTime(t)) + when;
+  }).join(", ");
+  const srcText = srcs.map(s => CATALOG_SOURCE_LABEL[s]).join(" and ") + (srcs.includes("alexa") && srcs.includes("hub") ? " (some instances in Alexa, others hub-only)" : srcs.includes("hub") ? " (never sent to Alexa)" : "");
+  const freezers = e.instances.filter(i => i.earnsFreeze);
+  const freezeText = freezers.length ? "Yes, +1 Streak Freeze when completed" + (freezers.length < e.instances.length ? " (some instances)" : "") : "No";
+  const rewards = catalogTvRewards(e);
+  const rewardText = rewards.length ? rewards.map(d => {
+    const group = (d.morningRound ? ["all morning kitchen chores"] : []).concat(d.morningPrepTasks ? ["morning vacuuming prep"] : []).concat(d.prepTasks ? ["all vacuuming prep"] : []).concat(d.titles);
+    return '<div>📺 <strong>' + esc(d.name) + '</strong> · ' + esc(d.person) + ' · ' + esc(tvWhenLabel(d)) + '<br><small class="t-meta">Grouped with: ' + esc(group.join(", ")) + '</small></div>';
+  }).join("") : "Not part of any TV reward";
+  const snz = catalogSnoozes(e);
+  const snzText = snz.length ? snz.map(r => esc(r.person === "*" ? "Everyone" : r.person) + ": " + esc(catalogShortDate(r.startDate)) + " – " + esc(catalogShortDate(r.endDate))).join("<br>") : "None";
+  const extra = e.instances.length && e.instances.every(i => i.earnsFreeze);
+  const streakText = extra ? "No. Extra chores (streak freeze) never count toward streaks." : "Yes, it counts toward " + esc(e.category) + " and overall streaks" + (freezers.length ? " (except instances marked as extra chores)" : "") + ". Snoozed days don't count.";
+
+  // Who has it on which dates: recent (last 14 days) and upcoming.
+  const from = addDaysStr(today, -14);
+  const recent = inst.filter(i => i.date >= from && i.date <= today).sort((a, b) => b.date.localeCompare(a.date) || a.person.localeCompare(b.person));
+  const upcoming = inst.filter(i => i.date > today).sort((a, b) => a.date.localeCompare(b.date) || a.person.localeCompare(b.person));
+  const line = i => '<div class="catalog-inst"><span class="catalog-inst-date">' + esc(i.date === today ? "Today" : catalogShortDate(i.date)) + '</span> <span class="' + personClass(i.person) + '">' + esc(i.person) + '</span>' +
+    (i.dueTime ? ' <small class="t-meta">· ' + esc(catalogTime(i.dueTime)) + '</small>' : "") + ' <small class="t-meta">· ' + esc(Array.from(i.sources).map(s => CATALOG_SOURCE_LABEL[s]).join("/")) + '</small>' +
+    (i.origin === "forecast" ? ' <small class="t-meta">· planned</small>' : "") + '</div>';
+  const limit = 40;
+  const listHtml = (arr, empty) => arr.length ? arr.slice(0, limit).map(line).join("") + (arr.length > limit ? '<div class="t-meta">…and ' + (arr.length - limit) + ' more</div>' : "") : '<div class="t-meta">' + empty + '</div>';
+
+  let rotation = "";
+  if (p.rotating) {
+    const end = addDaysStr(today, 28);
+    const dates = Array.from(new Set(inst.filter(i => i.date >= today && i.date <= end).map(i => i.date))).sort();
+    rotation = '<div class="catalog-subtitle">Rotation over the next 4 weeks</div>' + (dates.length ? '<div class="catalog-rotation">' + dates.map(d => {
+      const who = Array.from(new Set(inst.filter(i => i.date === d).map(i => i.person)));
+      return '<div class="catalog-inst"><span class="catalog-inst-date">' + esc(d === today ? "Today" : catalogShortDate(d)) + '</span> ' + who.map(w => '<span class="' + personClass(w) + '">' + esc(w) + '</span>').join(", ") + '</div>';
+    }).join("") + '</div>' : '<div class="t-meta">No upcoming rotation dates known.</div>');
+  }
+
+  // Edit / snooze links for specific live instances (parents can edit any task).
+  const liveInst = e.instances.filter(i => i.live && i.task && canModifyTask(i.task))
+    .sort((a, b) => (a.date || today).localeCompare(b.date || today));
+  const editable = liveInst.filter(i => !i.date || i.date >= addDaysStr(today, -14)).slice(0, 30);
+  const editHtml = editable.length ? editable.map(i => '<div class="catalog-edit-row"><span>' + esc(i.date ? (i.date === today ? "Today" : catalogShortDate(i.date)) : "Today") + ' · <span class="' + personClass(i.person) + '">' + esc(i.person) + '</span></span>' +
+      '<span class="catalog-edit-actions"><button type="button" class="mini-btn" data-catalog-edit="' + esc(String(i.task.id)) + '">✏️ Edit</button>' +
+      '<button type="button" class="mini-btn" data-catalog-snooze="' + esc(String(i.task.id)) + '">😴 Snooze</button></span></div>').join("")
+    : '<div class="t-meta">No current instance can be edited here. Future planned tasks can be edited once they are created.</div>';
+
+  return '<button type="button" class="mini-btn catalog-back" data-catalog-back="1">‹ Back to Catalog</button>' +
+    '<div class="card catalog-detail"><div class="section-title"><span class="icon">' + getIcon(e.category) + '</span> ' + esc(e.title) + '</div>' +
+    row("Repeats", esc(p.label)) +
+    row("Assigned to", esc(catalogEntryPeople(e).join(", "))) +
+    row("Category", esc(e.category)) +
+    row("Due time", timeText || "No set time") +
+    row("Source", esc(srcText)) +
+    row("Streak freeze", esc(freezeText)) +
+    row("TV rewards", rewardText) +
+    row("Active snoozes", snzText) +
+    row("Streaks", streakText) +
+    row("Created by", esc(catalogCreators(e).join(", "))) +
+    '</div>' +
+    (rotation ? '<div class="card">' + rotation + '</div>' : "") +
+    '<div class="card"><div class="catalog-subtitle">Recent (last 14 days, including today)</div>' + listHtml(recent, "No recent instances.") +
+    '<div class="catalog-subtitle">Upcoming</div>' + listHtml(upcoming, "No upcoming instances known.") + '</div>' +
+    '<div class="card"><div class="catalog-subtitle">Edit or snooze an instance</div>' + editHtml + '</div>';
+}
+function catalogOpenInstance(id, snooze) {
+  if (!canSeeCatalog()) return false;
+  const task = tasks.find(t => String(t.id) === String(id));
+  if (!task || !canModifyTask(task)) return false;
+  openAddModal(task);
+  if (snooze) {
+    const s = document.getElementById("snoozeSection");
+    if (s) { s.style.display = "block"; if (s.scrollIntoView) s.scrollIntoView({ block: "center" }); }
+  }
+  return true;
+}
+function bindCatalogEvents() {
+  if (!canSeeCatalog()) return;
+  const s = document.getElementById("catalogSearch");
+  if (s) s.addEventListener("input", () => {
+    catalogSearch = s.value;
+    const pos = s.selectionStart;
+    renderCatalog();
+    const n = document.getElementById("catalogSearch");
+    if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} }
+  });
+  const pf = document.getElementById("catalogPerson");
+  if (pf) pf.onchange = () => { catalogPerson = pf.value; renderCatalog(); };
+  const sf = document.getElementById("catalogSource");
+  if (sf) sf.onchange = () => { catalogSource = sf.value; renderCatalog(); };
+  content.querySelectorAll("[data-catalog-key]").forEach(b => { b.onclick = () => { if (!canSeeCatalog()) return; catalogSelectedKey = b.dataset.catalogKey; renderCatalog(); }; });
+  content.querySelectorAll("[data-catalog-back]").forEach(b => { b.onclick = () => { catalogSelectedKey = null; renderCatalog(); }; });
+  content.querySelectorAll("[data-catalog-edit]").forEach(b => { b.onclick = () => catalogOpenInstance(b.dataset.catalogEdit, false); });
+  content.querySelectorAll("[data-catalog-snooze]").forEach(b => { b.onclick = () => catalogOpenInstance(b.dataset.catalogSnooze, true); });
 }
 
 // ===== v62: parents-only Task Snooze (a task doesn't apply on dates inside [startDate, endDate]) =====
@@ -4827,6 +5194,8 @@ function formatDays(days) {
 }
 
 function switchToTab(tab) {
+  if (tab === "catalog" && !canSeeCatalog()) tab = "overview"; // v68: parents only
+  if (tab !== "catalog") catalogSelectedKey = null;
   document.querySelector(".tabs button.active")?.classList.remove("active");
   document.querySelector(`.tabs button[data-tab="${tab}"]`)?.classList.add("active");
   currentTab = tab;
@@ -4841,6 +5210,7 @@ function showLogin() {
   if (floatingAdd) floatingAdd.style.display = "none";
   const sb0 = document.getElementById("settingsBtn");
   if (sb0) sb0.style.display = "none";
+  syncCatalogTab(); // v68
 }
 
 function showApp() {
@@ -4854,6 +5224,7 @@ function showApp() {
   }
   const sb = document.getElementById("settingsBtn");
   if (sb) sb.style.display = isParent() ? "" : "none";
+  syncCatalogTab(); // v68: Catalog tab is parents-only
   syncTaskFreezeVisibility(editingTaskId ? tasks.find(t => String(t.id) === String(editingTaskId)) : null);
 }
 
@@ -5135,6 +5506,7 @@ function renderTask(t) {
 }
 
 function render() {
+  syncCatalogTab(); // v68: hides the Catalog tab and leaves it if a kid is logged in
   if (currentUser) scheduleTvAutoTasks();
   if (!currentUser) {
     showLogin();
@@ -5144,6 +5516,10 @@ function render() {
 
   const filtered = getFilteredTasks();
   renderDateBar();
+  if (currentTab === "catalog") {
+    if (!canSeeCatalog()) { currentTab = "overview"; }
+    else { renderCatalog(); return; }
+  }
   if (viewingDate() !== todayStr() && currentTab !== "achievements" && currentTab !== "streaks") { renderDayView(viewingDate()); return; }
 
   if (currentTab === "overview") {
@@ -5556,9 +5932,11 @@ document.getElementById("logoutBtn").onclick = () => {
 
 document.querySelectorAll(".tabs button").forEach(btn => {
   btn.onclick = () => {
+    if (btn.dataset.tab === "catalog" && !canSeeCatalog()) { syncCatalogTab(); return; } // v68
     document.querySelector(".tabs button.active")?.classList.remove("active");
     btn.classList.add("active");
     currentTab = btn.dataset.tab;
+    if (currentTab !== "catalog") catalogSelectedKey = null;
     render();
   };
 });
