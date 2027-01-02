@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2027-01-01T15:27:20-10:00",
+  "updatedAt": "2027-01-01T21:39:03-10:00",
   "date": "2027-01-01",
   "tasks": [
     {
@@ -111,16 +111,8 @@
       "person": "Sarah",
       "done": true,
       "source": "app",
-      "completed": true
-    },
-    {
-      "id": 6,
-      "title": "Leave on time",
-      "category": "School Prep",
-      "person": "Emma",
-      "done": true,
-      "source": "app",
-      "completed": true
+      "completed": true,
+      "updatedAt": "2027-01-01T22:34:22.990Z"
     },
     {
       "id": 1797107965208,
@@ -2850,7 +2842,7 @@
       "done": true,
       "completed": true,
       "source": "alexa",
-      "updatedAt": "2026-12-27T21:42:51-10:00"
+      "updatedAt": "2027-01-02T03:19:07.174Z"
     },
     {
       "id": "2026-12-26-ben-fold-laundry",
@@ -3588,9 +3580,10 @@
       "category": "Chores",
       "dueDate": "2026-12-31",
       "dueTime": "15:30",
-      "done": false,
-      "completed": false,
-      "source": "alexa"
+      "done": true,
+      "completed": true,
+      "source": "alexa",
+      "updatedAt": "2027-01-01T21:39:03-10:00"
     },
     {
       "id": "2026-12-31-ben-recycling",
@@ -3600,9 +3593,10 @@
       "category": "Chores",
       "dueDate": "2026-12-31",
       "dueTime": "15:30",
-      "done": false,
-      "completed": false,
-      "source": "alexa"
+      "done": true,
+      "completed": true,
+      "source": "alexa",
+      "updatedAt": "2027-01-01T21:39:03-10:00"
     },
     {
       "id": "2026-12-31-emma-wipe-counters",
@@ -3625,9 +3619,10 @@
       "category": "Chores",
       "dueDate": "2026-12-31",
       "dueTime": "15:30",
-      "done": false,
-      "completed": false,
-      "source": "alexa"
+      "done": true,
+      "completed": true,
+      "source": "alexa",
+      "updatedAt": "2027-01-01T21:39:03-10:00"
     },
     {
       "id": "2026-12-31-sarah-set-table",
@@ -3637,9 +3632,10 @@
       "category": "Chores",
       "dueDate": "2026-12-31",
       "dueTime": "18:00",
-      "done": false,
-      "completed": false,
-      "source": "alexa"
+      "done": true,
+      "completed": true,
+      "source": "alexa",
+      "updatedAt": "2027-01-01T21:39:03-10:00"
     },
     {
       "id": "2026-12-31-sarah-hand-washing",
@@ -3649,9 +3645,10 @@
       "category": "Chores",
       "dueDate": "2026-12-31",
       "dueTime": "18:00",
-      "done": false,
-      "completed": false,
-      "source": "alexa"
+      "done": true,
+      "completed": true,
+      "source": "alexa",
+      "updatedAt": "2027-01-01T21:39:03-10:00"
     },
     {
       "id": "2026-12-31-emma-load-dish-washer",
@@ -3674,9 +3671,10 @@
       "category": "Chores",
       "dueDate": "2027-01-01",
       "dueTime": "15:30",
-      "done": false,
-      "completed": false,
-      "source": "alexa"
+      "done": true,
+      "completed": true,
+      "source": "alexa",
+      "updatedAt": "2027-01-01T21:39:03-10:00"
     },
     {
       "id": "2027-01-01-ben-wipe-counters",
@@ -3698,9 +3696,10 @@
       "category": "Chores",
       "dueDate": "2027-01-01",
       "dueTime": "15:30",
-      "done": false,
-      "completed": false,
-      "source": "alexa"
+      "done": true,
+      "completed": true,
+      "source": "alexa",
+      "updatedAt": "2027-01-01T21:39:03-10:00"
     },
     {
       "id": "2027-01-01-emma-set-table",
@@ -3734,9 +3733,33 @@
       "category": "Chores",
       "dueDate": "2027-01-01",
       "dueTime": "18:00",
-      "done": false,
-      "completed": false,
-      "source": "alexa"
+      "done": true,
+      "completed": true,
+      "source": "alexa",
+      "updatedAt": "2027-01-01T21:39:03-10:00"
+    },
+    {
+      "id": "tvtask-2027-01-01-ben-make%20lunch",
+      "title": "Make lunch",
+      "category": "School Prep",
+      "person": "Ben",
+      "assignee": "Ben",
+      "done": true,
+      "completed": true,
+      "source": "app",
+      "dueTime": "06:30",
+      "dueDate": "2027-01-01",
+      "days": [
+        5
+      ],
+      "repeating": false,
+      "earnsFreeze": false,
+      "freezeAwarded": false,
+      "createdBy": "Josh",
+      "updatedAt": "2027-01-02T02:34:57.409Z",
+      "tvAutoCreated": true,
+      "tvRewardId": "tvdef-mydsi8mq-f6kb5q-ben",
+      "ignoreSchoolHolidays": true
     },
     {
       "id": "2026-12-31-anne-shower-0615",
@@ -3922,8 +3945,8 @@
       "category": "Hygiene",
       "dueDate": "2026-12-31",
       "dueTime": "06:40",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -3935,7 +3958,8 @@
         4,
         5,
         6
-      ]
+      ],
+      "updatedAt": "2027-01-02T02:22:20.026Z"
     },
     {
       "id": "2026-12-31-emma-deodorant-on-0645",
@@ -4149,8 +4173,8 @@
       "category": "Hygiene",
       "dueDate": "2026-12-31",
       "dueTime": "06:45",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -4162,7 +4186,8 @@
         4,
         5,
         6
-      ]
+      ],
+      "updatedAt": "2027-01-02T02:06:48.047Z"
     },
     {
       "id": "2026-12-31-sarah-brush-teeth-2030",
@@ -4172,8 +4197,8 @@
       "category": "Hygiene",
       "dueDate": "2026-12-31",
       "dueTime": "20:30",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -4185,7 +4210,8 @@
         4,
         5,
         6
-      ]
+      ],
+      "updatedAt": "2027-01-02T02:06:49.395Z"
     },
     {
       "id": "2026-12-31-sarah-shower-2045",
@@ -4195,8 +4221,8 @@
       "category": "Hygiene",
       "dueDate": "2026-12-31",
       "dueTime": "20:45",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -4208,7 +4234,8 @@
         4,
         5,
         6
-      ]
+      ],
+      "updatedAt": "2027-01-02T02:06:49.954Z"
     },
     {
       "id": "2027-01-01-anne-shower-0615",
@@ -4257,7 +4284,7 @@
       "title": "Take vitamins",
       "person": "Anne",
       "assignee": "Anne",
-      "category": "Hygiene",
+      "category": "School Prep",
       "dueDate": "2027-01-01",
       "dueTime": "06:40",
       "done": false,
@@ -4271,7 +4298,10 @@
         3,
         4,
         5
-      ]
+      ],
+      "baseDueTime": "06:40",
+      "seriesCategory": "Hygiene",
+      "earnsFreeze": false
     },
     {
       "id": "2027-01-01-anne-grab-coffee-0650",
@@ -4320,8 +4350,8 @@
       "category": "Hygiene",
       "dueDate": "2027-01-01",
       "dueTime": "06:40",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -4333,7 +4363,8 @@
         4,
         5,
         6
-      ]
+      ],
+      "updatedAt": "2027-01-02T02:34:29.803Z"
     },
     {
       "id": "2027-01-01-ben-deodorant-on-0645",
@@ -4343,8 +4374,8 @@
       "category": "Hygiene",
       "dueDate": "2027-01-01",
       "dueTime": "06:45",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -4356,7 +4387,8 @@
         4,
         5,
         6
-      ]
+      ],
+      "updatedAt": "2027-01-02T02:27:49.293Z"
     },
     {
       "id": "2027-01-01-ben-sort-laundry-warms-colds-delicates-1530",
@@ -4397,7 +4429,8 @@
         4,
         5,
         6
-      ]
+      ],
+      "updatedAt": "2027-01-02T02:34:41.465Z"
     },
     {
       "id": "2027-01-01-ben-shower-2045",
@@ -4420,7 +4453,8 @@
         4,
         5,
         6
-      ]
+      ],
+      "updatedAt": "2027-01-02T02:34:44.579Z"
     },
     {
       "id": "2027-01-01-emma-brush-teeth-0640",
@@ -4453,8 +4487,8 @@
       "category": "Hygiene",
       "dueDate": "2027-01-01",
       "dueTime": "06:45",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -4466,7 +4500,8 @@
         4,
         5,
         6
-      ]
+      ],
+      "updatedAt": "2027-01-02T02:22:12.702Z"
     },
     {
       "id": "2027-01-01-emma-sort-laundry-warms-colds-delicates-1530",
@@ -4476,15 +4511,16 @@
       "category": "Chores",
       "dueDate": "2027-01-01",
       "dueTime": "15:30",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "movedFromAlexa": true,
       "repeating": true,
       "days": [
         5
-      ]
+      ],
+      "updatedAt": "2027-01-02T02:23:15.344Z"
     },
     {
       "id": "2027-01-01-emma-brush-teeth-2030",
@@ -4494,8 +4530,8 @@
       "category": "Hygiene",
       "dueDate": "2027-01-01",
       "dueTime": "20:30",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -4507,7 +4543,8 @@
         4,
         5,
         6
-      ]
+      ],
+      "updatedAt": "2027-01-02T02:22:12.008Z"
     },
     {
       "id": "2027-01-01-emma-shower-2045",
@@ -4537,7 +4574,7 @@
       "title": "Take pills",
       "person": "Emma",
       "assignee": "Emma",
-      "category": "Hygiene",
+      "category": "School Prep",
       "dueDate": "2027-01-01",
       "dueTime": null,
       "done": false,
@@ -4553,7 +4590,9 @@
         4,
         5,
         6
-      ]
+      ],
+      "seriesCategory": "Hygiene",
+      "earnsFreeze": false
     },
     {
       "id": "2027-01-01-josh-shower-0615",
@@ -4602,7 +4641,7 @@
       "title": "Take vitamins",
       "person": "Josh",
       "assignee": "Josh",
-      "category": "Hygiene",
+      "category": "School Prep",
       "dueDate": "2027-01-01",
       "dueTime": "06:40",
       "done": false,
@@ -4616,7 +4655,10 @@
         3,
         4,
         5
-      ]
+      ],
+      "baseDueTime": "06:40",
+      "seriesCategory": "Hygiene",
+      "earnsFreeze": false
     },
     {
       "id": "2027-01-01-josh-grab-coffee-0650",
@@ -4647,8 +4689,8 @@
       "category": "Hygiene",
       "dueDate": "2027-01-01",
       "dueTime": "06:40",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -4660,7 +4702,8 @@
         4,
         5,
         6
-      ]
+      ],
+      "updatedAt": "2027-01-02T02:07:42.227Z"
     },
     {
       "id": "2027-01-01-sarah-deodorant-on-0645",
@@ -4670,8 +4713,8 @@
       "category": "Hygiene",
       "dueDate": "2027-01-01",
       "dueTime": "06:45",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -4683,7 +4726,8 @@
         4,
         5,
         6
-      ]
+      ],
+      "updatedAt": "2027-01-02T06:49:03.136Z"
     },
     {
       "id": "2027-01-01-sarah-den-floor-1530",
@@ -4693,15 +4737,16 @@
       "category": "Chores",
       "dueDate": "2027-01-01",
       "dueTime": "15:30",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "movedFromAlexa": true,
       "repeating": true,
       "days": [
         5
-      ]
+      ],
+      "updatedAt": "2027-01-02T02:21:39.715Z"
     },
     {
       "id": "2027-01-01-sarah-sort-laundry-warms-colds-delicates-1530",
@@ -4711,15 +4756,16 @@
       "category": "Chores",
       "dueDate": "2027-01-01",
       "dueTime": "15:30",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "movedFromAlexa": true,
       "repeating": true,
       "days": [
         5
-      ]
+      ],
+      "updatedAt": "2027-01-01T22:34:06.780Z"
     },
     {
       "id": "2027-01-01-sarah-sun-room-floor-1530",
@@ -4729,15 +4775,16 @@
       "category": "Chores",
       "dueDate": "2027-01-01",
       "dueTime": "15:30",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "movedFromAlexa": true,
       "repeating": true,
       "days": [
         5
-      ]
+      ],
+      "updatedAt": "2027-01-02T02:21:40.662Z"
     },
     {
       "id": "2027-01-01-sarah-brush-teeth-2030",
@@ -4747,8 +4794,8 @@
       "category": "Hygiene",
       "dueDate": "2027-01-01",
       "dueTime": "20:30",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -4760,7 +4807,8 @@
         4,
         5,
         6
-      ]
+      ],
+      "updatedAt": "2027-01-02T06:49:04.214Z"
     },
     {
       "id": "2027-01-01-sarah-shower-2045",
@@ -4770,8 +4818,8 @@
       "category": "Hygiene",
       "dueDate": "2027-01-01",
       "dueTime": "20:45",
-      "done": false,
-      "completed": false,
+      "done": true,
+      "completed": true,
       "source": "hub",
       "hubOnly": true,
       "repeating": true,
@@ -4783,7 +4831,56 @@
         4,
         5,
         6
-      ]
+      ],
+      "updatedAt": "2027-01-02T06:49:06.405Z"
+    },
+    {
+      "id": "multi-1798863550328-3-51pomy",
+      "title": "Devotions (5 min)",
+      "person": "Anne",
+      "assignee": "Anne",
+      "category": "School Prep",
+      "dueDate": "2027-01-02",
+      "dueTime": "07:00",
+      "done": false,
+      "completed": false,
+      "source": "hub",
+      "hubOnly": true,
+      "repeating": true,
+      "days": [
+        6
+      ],
+      "ignoreSchoolHolidays": true,
+      "baseDueTime": "07:00",
+      "earnsFreeze": false,
+      "freezeAwarded": false,
+      "multiCopy": true,
+      "updatedAt": "2027-01-02T04:19:10.328Z",
+      "createdBy": "Josh"
+    },
+    {
+      "id": "multi-1798863574320-6-m49kmv",
+      "title": "Prayer time (5 min)",
+      "person": "Anne",
+      "assignee": "Anne",
+      "category": "School Prep",
+      "dueDate": "2027-01-02",
+      "dueTime": "07:00",
+      "done": false,
+      "completed": false,
+      "source": "hub",
+      "hubOnly": true,
+      "repeating": true,
+      "days": [
+        6
+      ],
+      "ignoreSchoolHolidays": true,
+      "baseDueTime": "07:00",
+      "earnsFreeze": false,
+      "freezeAwarded": false,
+      "multiCopy": true,
+      "updatedAt": "2027-01-02T04:19:34.320Z",
+      "createdBy": "Josh"
     },
     {
       "id": "2027-01-02-anne-dust-0900",
@@ -4883,7 +4980,9 @@
       "days": [
         6
       ],
-      "ignoreSchoolHolidays": true
+      "ignoreSchoolHolidays": true,
+      "baseDueTime": "07:00",
+      "earnsFreeze": false
     },
     {
       "id": "2027-01-02-ben-prayer-time-5-min-0700",
@@ -4901,7 +5000,9 @@
       "days": [
         6
       ],
-      "ignoreSchoolHolidays": true
+      "ignoreSchoolHolidays": true,
+      "baseDueTime": "07:00",
+      "earnsFreeze": false
     },
     {
       "id": "2027-01-02-ben-fold-laundry-0800",
@@ -5137,7 +5238,9 @@
       "days": [
         6
       ],
-      "ignoreSchoolHolidays": true
+      "ignoreSchoolHolidays": true,
+      "baseDueTime": "07:00",
+      "earnsFreeze": false
     },
     {
       "id": "2027-01-02-emma-prayer-time-5-min-0700",
@@ -5155,7 +5258,9 @@
       "days": [
         6
       ],
-      "ignoreSchoolHolidays": true
+      "ignoreSchoolHolidays": true,
+      "baseDueTime": "07:00",
+      "earnsFreeze": false
     },
     {
       "id": "2027-01-02-emma-fold-laundry-0800",
@@ -5334,7 +5439,7 @@
       "title": "Take pills",
       "person": "Emma",
       "assignee": "Emma",
-      "category": "Hygiene",
+      "category": "School Prep",
       "dueDate": "2027-01-02",
       "dueTime": null,
       "done": false,
@@ -5350,7 +5455,57 @@
         4,
         5,
         6
-      ]
+      ],
+      "seriesCategory": "Hygiene",
+      "earnsFreeze": false
+    },
+    {
+      "id": "multi-1798863550328-2-r5b3mh",
+      "title": "Devotions (5 min)",
+      "person": "Josh",
+      "assignee": "Josh",
+      "category": "School Prep",
+      "dueDate": "2027-01-02",
+      "dueTime": "07:00",
+      "done": false,
+      "completed": false,
+      "source": "hub",
+      "hubOnly": true,
+      "repeating": true,
+      "days": [
+        6
+      ],
+      "ignoreSchoolHolidays": true,
+      "baseDueTime": "07:00",
+      "earnsFreeze": false,
+      "freezeAwarded": false,
+      "multiCopy": true,
+      "updatedAt": "2027-01-02T04:19:10.328Z",
+      "createdBy": "Josh"
+    },
+    {
+      "id": "multi-1798863574320-5-gtavea",
+      "title": "Prayer time (5 min)",
+      "person": "Josh",
+      "assignee": "Josh",
+      "category": "School Prep",
+      "dueDate": "2027-01-02",
+      "dueTime": "07:00",
+      "done": false,
+      "completed": false,
+      "source": "hub",
+      "hubOnly": true,
+      "repeating": true,
+      "days": [
+        6
+      ],
+      "ignoreSchoolHolidays": true,
+      "baseDueTime": "07:00",
+      "earnsFreeze": false,
+      "freezeAwarded": false,
+      "multiCopy": true,
+      "updatedAt": "2027-01-02T04:19:34.320Z",
+      "createdBy": "Josh"
     },
     {
       "id": "2027-01-02-josh-keep-washing-and-folding-laundry-0900",
@@ -5450,7 +5605,9 @@
       "days": [
         6
       ],
-      "ignoreSchoolHolidays": true
+      "ignoreSchoolHolidays": true,
+      "baseDueTime": "07:00",
+      "earnsFreeze": false
     },
     {
       "id": "2027-01-02-sarah-prayer-time-5-min-0700",
@@ -5468,7 +5625,9 @@
       "days": [
         6
       ],
-      "ignoreSchoolHolidays": true
+      "ignoreSchoolHolidays": true,
+      "baseDueTime": "07:00",
+      "earnsFreeze": false
     },
     {
       "id": "2027-01-02-sarah-fold-laundry-0800",
@@ -5706,6 +5865,15 @@
       "superseded": true
     },
     {
+      "id": 6,
+      "deleted": true,
+      "updatedAt": "2027-01-02T04:21:23.800Z",
+      "source": "app",
+      "title": "Leave on time",
+      "person": "Emma",
+      "dueDate": "2027-01-01"
+    },
+    {
       "id": 7,
       "deleted": true,
       "updatedAt": "2026-12-25T00:02:02.647Z",
@@ -5731,6 +5899,18 @@
       "title": "Science worksheet",
       "person": "Emma",
       "dueDate": "2026-12-24"
+    },
+    {
+      "id": "tvtask-2027-01-02-ben-make%20lunch",
+      "deleted": true,
+      "updatedAt": "2027-01-02T02:28:50.218Z",
+      "source": "app"
+    },
+    {
+      "id": "tvtask-2027-01-09-ben-make%20lunch",
+      "deleted": true,
+      "updatedAt": "2027-01-02T02:28:50.218Z",
+      "source": "app"
     }
   ],
   "recentCheckOffs": [
@@ -5908,6 +6088,62 @@
       "category": "Chores",
       "dueDate": "2026-12-30",
       "detectedAt": "2026-12-31T21:39:29-10:00"
+    },
+    {
+      "title": "Trash bins",
+      "assignee": "Ben",
+      "category": "Chores",
+      "dueDate": "2026-12-31",
+      "detectedAt": "2027-01-01T21:39:03-10:00"
+    },
+    {
+      "title": "Recycling",
+      "assignee": "Ben",
+      "category": "Chores",
+      "dueDate": "2026-12-31",
+      "detectedAt": "2027-01-01T21:39:03-10:00"
+    },
+    {
+      "title": "Empty dish washer",
+      "assignee": "Ben",
+      "category": "Chores",
+      "dueDate": "2026-12-31",
+      "detectedAt": "2027-01-01T21:39:03-10:00"
+    },
+    {
+      "title": "Set table",
+      "assignee": "Sarah",
+      "category": "Chores",
+      "dueDate": "2026-12-31",
+      "detectedAt": "2027-01-01T21:39:03-10:00"
+    },
+    {
+      "title": "Hand washing",
+      "assignee": "Sarah",
+      "category": "Chores",
+      "dueDate": "2026-12-31",
+      "detectedAt": "2027-01-01T21:39:03-10:00"
+    },
+    {
+      "title": "Load dish washer",
+      "assignee": "Sarah",
+      "category": "Chores",
+      "dueDate": "2027-01-01",
+      "detectedAt": "2027-01-01T21:39:03-10:00"
+    },
+    {
+      "title": "Recycling",
+      "assignee": "Sarah",
+      "category": "Chores",
+      "dueDate": "2027-01-01",
+      "detectedAt": "2027-01-01T21:39:03-10:00"
+    },
+    {
+      "title": "Empty dish washer",
+      "assignee": "Emma",
+      "category": "Chores",
+      "dueDate": "2027-01-01",
+      "detectedAt": "2027-01-01T21:39:03-10:00"
     }
   ]
 }
