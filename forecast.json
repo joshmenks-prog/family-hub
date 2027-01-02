@@ -1,7 +1,7 @@
 {
  "version": 1,
  "note": "Read-only preview for Family Hub. Rows: [person, title, category, dueTime|null, 'a' alexa chore | 'h' hub routine]. Built by gen_forecast.py.",
- "generatedAt": "2027-01-01T15:03:38-10:00",
+ "generatedAt": "2027-01-01T21:39:54-10:00",
  "from": "2027-01-02",
  "to": "2027-01-31",
  "days": {
@@ -75,7 +75,7 @@
    ["Emma", "Recycling", "Chores", "18:00", "a"],
    ["Emma", "Brush teeth", "Hygiene", "20:30", "h"],
    ["Emma", "Shower", "Hygiene", "20:45", "h"],
-   ["Emma", "Take pills", "Hygiene", null, "h"]
+   ["Emma", "Take pills", "School Prep", null, "h"]
   ],
   "2027-01-03": [
    ["Josh", "Finish laundry and put away (afternoon)", "Chores", "15:00", "h"],
@@ -106,16 +106,16 @@
    ["Emma", "Load dish washer", "Chores", "18:00", "a"],
    ["Emma", "Brush teeth", "Hygiene", "20:30", "h"],
    ["Emma", "Shower", "Hygiene", "20:45", "h"],
-   ["Emma", "Take pills", "Hygiene", null, "h"]
+   ["Emma", "Take pills", "School Prep", null, "h"]
   ],
   "2027-01-04": [
    ["Josh", "Shower", "Hygiene", "06:15", "h"],
    ["Josh", "Pack a lunch", "School Prep", "06:30", "h"],
-   ["Josh", "Take vitamins", "Hygiene", "06:40", "h"],
+   ["Josh", "Take vitamins", "School Prep", "06:40", "h"],
    ["Josh", "Grab coffee", "School Prep", "06:50", "h"],
    ["Anne", "Shower", "Hygiene", "06:15", "h"],
    ["Anne", "Pack a lunch", "School Prep", "06:30", "h"],
-   ["Anne", "Take vitamins", "Hygiene", "06:40", "h"],
+   ["Anne", "Take vitamins", "School Prep", "06:40", "h"],
    ["Anne", "Grab coffee", "School Prep", "06:50", "h"],
    ["Ben", "Brush teeth", "Hygiene", "06:40", "h"],
    ["Ben", "Deodorant on", "Hygiene", "06:45", "h"],
@@ -136,16 +136,16 @@
    ["Emma", "Set table", "Chores", "18:00", "a"],
    ["Emma", "Brush teeth", "Hygiene", "20:30", "h"],
    ["Emma", "Shower", "Hygiene", "20:45", "h"],
-   ["Emma", "Take pills", "Hygiene", null, "h"]
+   ["Emma", "Take pills", "School Prep", null, "h"]
   ],
   "2027-01-05": [
    ["Josh", "Shower", "Hygiene", "06:15", "h"],
    ["Josh", "Pack a lunch", "School Prep", "06:30", "h"],
-   ["Josh", "Take vitamins", "Hygiene", "06:40", "h"],
+   ["Josh", "Take vitamins", "School Prep", "06:40", "h"],
    ["Josh", "Grab coffee", "School Prep", "06:50", "h"],
    ["Anne", "Shower", "Hygiene", "06:15", "h"],
    ["Anne", "Pack a lunch", "School Prep", "06:30", "h"],
-   ["Anne", "Take vitamins", "Hygiene", "06:40", "h"],
+   ["Anne", "Take vitamins", "School Prep", "06:40", "h"],
    ["Anne", "Grab coffee", "School Prep", "06:50", "h"],
    ["Ben", "Make lunch", "School Prep", "06:30", "h"],
    ["Ben", "Pack backpack", "School Prep", "06:35", "h"],
@@ -180,16 +180,16 @@
    ["Emma", "Hand washing", "Chores", "18:00", "a"],
    ["Emma", "Brush teeth", "Hygiene", "20:30", "h"],
    ["Emma", "Shower", "Hygiene", "20:45", "h"],
-   ["Emma", "Take pills", "Hygiene", null, "h"]
+   ["Emma", "Take pills", "School Prep", null, "h"]
   ],
   "2027-01-06": [
    ["Josh", "Shower", "Hygiene", "06:15", "h"],
    ["Josh", "Pack a lunch", "School Prep", "06:30", "h"],
-   ["Josh", "Take vitamins", "Hygiene", "06:40", "h"],
+   ["Josh", "Take vitamins", "School Prep", "06:40", "h"],
    ["Josh", "Grab coffee", "School Prep", "06:50", "h"],
    ["Anne", "Shower", "Hygiene", "06:15", "h"],
    ["Anne", "Pack a lunch", "School Prep", "06:30", "h"],
-   ["Anne", "Take vitamins", "Hygiene", "06:40", "h"],
+   ["Anne", "Take vitamins", "School Prep", "06:40", "h"],
    ["Anne", "Grab coffee", "School Prep", "06:50", "h"],
    ["Ben", "Make lunch", "School Prep", "06:30", "h"],
    ["Ben", "Pack backpack", "School Prep", "06:35", "h"],
@@ -225,16 +225,16 @@
    ["Emma", "Load dish washer", "Chores", "18:00", "a"],
    ["Emma", "Brush teeth", "Hygiene", "20:30", "h"],
    ["Emma", "Shower", "Hygiene", "20:45", "h"],
-   ["Emma", "Take pills", "Hygiene", null, "h"]
+   ["Emma", "Take pills", "School Prep", null, "h"]
   ],
   "2027-01-07": [
    ["Josh", "Shower", "Hygiene", "06:15", "h"],
    ["Josh", "Pack a lunch", "School Prep", "06:30", "h"],
-   ["Josh", "Take vitamins", "Hygiene", "06:40", "h"],
+   ["Josh", "Take vitamins", "School Prep", "06:40", "h"],
    ["Josh", "Grab coffee", "School Prep", "06:50", "h"],
    ["Anne", "Shower", "Hygiene", "06:15", "h"],
    ["Anne", "Pack a lunch", "School Prep", "06:30", "h"],
-   ["Anne", "Take vitamins", "Hygiene", "06:40", "h"],
+   ["Anne", "Take vitamins", "School Prep", "06:40", "h"],
    ["Anne", "Grab coffee", "School Prep", "06:50", "h"],
    ["Ben", "Make lunch", "School Prep", "06:30", "h"],
    ["Ben", "Pack backpack", "School Prep", "06:35", "h"],
@@ -270,16 +270,16 @@
    ["Emma", "Set table", "Chores", "18:00", "a"],
    ["Emma", "Brush teeth", "Hygiene", "20:30", "h"],
    ["Emma", "Shower", "Hygiene", "20:45", "h"],
-   ["Emma", "Take pills", "Hygiene", null, "h"]
+   ["Emma", "Take pills", "School Prep", null, "h"]
   ],
   "2027-01-08": [
    ["Josh", "Shower", "Hygiene", "06:15", "h"],
    ["Josh", "Pack a lunch", "School Prep", "06:30", "h"],
-   ["Josh", "Take vitamins", "Hygiene", "06:40", "h"],
+   ["Josh", "Take vitamins", "School Prep", "06:40", "h"],
    ["Josh", "Grab coffee", "School Prep", "06:50", "h"],
    ["Anne", "Shower", "Hygiene", "06:15", "h"],
    ["Anne", "Pack a lunch", "School Prep", "06:30", "h"],
-   ["Anne", "Take vitamins", "Hygiene", "06:40", "h"],
+   ["Anne", "Take vitamins", "School Prep", "06:40", "h"],
    ["Anne", "Grab coffee", "School Prep", "06:50", "h"],
    ["Anne", "Wash laundry (2-3 loads)", "Chores", "15:30", "h"],
    ["Ben", "Make lunch", "School Prep", "06:30", "h"],
@@ -320,7 +320,7 @@
    ["Emma", "Hand washing", "Chores", "18:00", "a"],
    ["Emma", "Brush teeth", "Hygiene", "20:30", "h"],
    ["Emma", "Shower", "Hygiene", "20:45", "h"],
-   ["Emma", "Take pills", "Hygiene", null, "h"]
+   ["Emma", "Take pills", "School Prep", null, "h"]
   ],
   "2027-01-09": [
    ["Josh", "Keep washing and folding laundry", "Chores", "09:00", "h"],
@@ -377,7 +377,7 @@
    ["Emma", "Prep sun room for vacuuming", "Chores", "07:15", "a"],
    ["Emma", "Fold laundry", "Chores", "08:00", "h"],
    ["Emma", "Bedroom floors", "Chores", "09:00", "h"],
-   ["Emma", "Both toilets", "Hygiene", "09:00", "h"],
+   ["Emma", "Both toilets", "Chores", "15:30", "h"],
    ["Emma", "Get Geoffrey ready (clean rollers and brush, empty filter)", "Chores", "09:00", "a"],
    ["Emma", "Get room ready for Roomba", "Chores", "09:00", "a"],
    ["Emma", "Put away laundry", "Chores", "09:00", "h"],
@@ -388,7 +388,7 @@
    ["Emma", "Wipe counters", "Chores", "18:00", "a"],
    ["Emma", "Brush teeth", "Hygiene", "20:30", "h"],
    ["Emma", "Shower", "Hygiene", "20:45", "h"],
-   ["Emma", "Take pills", "Hygiene", null, "h"]
+   ["Emma", "Take pills", "School Prep", null, "h"]
   ],
   "2027-01-10": [
    ["Josh", "Finish laundry and put away (afternoon)", "Chores", "15:00", "h"],
@@ -419,16 +419,16 @@
    ["Emma", "Set table", "Chores", "18:00", "a"],
    ["Emma", "Brush teeth", "Hygiene", "20:30", "h"],
    ["Emma", "Shower", "Hygiene", "20:45", "h"],
-   ["Emma", "Take pills", "Hygiene", null, "h"]
+   ["Emma", "Take pills", "School Prep", null, "h"]
   ],
   "2027-01-11": [
    ["Josh", "Shower", "Hygiene", "06:15", "h"],
    ["Josh", "Pack a lunch", "School Prep", "06:30", "h"],
-   ["Josh", "Take vitamins", "Hygiene", "06:40", "h"],
+   ["Josh", "Take vitamins", "School Prep", "06:40", "h"],
    ["Josh", "Grab coffee", "School Prep", "06:50", "h"],
    ["Anne", "Shower", "Hygiene", "06:15", "h"],
    ["Anne", "Pack a lunch", "School Prep", "06:30", "h"],
-   ["Anne", "Take vitamins", "Hygiene", "06:40", "h"],
+   ["Anne", "Take vitamins", "School Prep", "06:40", "h"],
    ["Anne", "Grab coffee", "School Prep", "06:50", "h"],
    ["Ben", "Make lunch", "School Prep", "06:30", "h"],
    ["Ben", "Pack backpack", "School Prep", "06:35", "h"],
@@ -464,16 +464,16 @@
    ["Emma", "Hand washing", "Chores", "18:00", "a"],
    ["Emma", "Brush teeth", "Hygiene", "20:30", "h"],
    ["Emma", "Shower", "Hygiene", "20:45", "h"],
-   ["Emma", "Take pills", "Hygiene", null, "h"]
+   ["Emma", "Take pills", "School Prep", null, "h"]
   ],
   "2027-01-12": [
    ["Josh", "Shower", "Hygiene", "06:15", "h"],
    ["Josh", "Pack a lunch", "School Prep", "06:30", "h"],
-   ["Josh", "Take vitamins", "Hygiene", "06:40", "h"],
+   ["Josh", "Take vitamins", "School Prep", "06:40", "h"],
    ["Josh", "Grab coffee", "School Prep", "06:50", "h"],
    ["Anne", "Shower", "Hygiene", "06:15", "h"],
    ["Anne", "Pack a lunch", "School Prep", "06:30", "h"],
-   ["Anne", "Take vitamins", "Hygiene", "06:40", "h"],
+   ["Anne", "Take vitamins", "School Prep", "06:40", "h"],
    ["Anne", "Grab coffee", "School Prep", "06:50", "h"],
    ["Ben", "Make lunch", "School Prep", "06:30", "h"],
    ["Ben", "Pack backpack", "School Prep", "06:35", "h"],
@@ -508,16 +508,16 @@
    ["Emma", "Load dish washer", "Chores", "18:00", "a"],
    ["Emma", "Brush teeth", "Hygiene", "20:30", "h"],
    ["Emma", "Shower", "Hygiene", "20:45", "h"],
-   ["Emma", "Take pills", "Hygiene", null, "h"]
+   ["Emma", "Take pills", "School Prep", null, "h"]
   ],
   "2027-01-13": [
    ["Josh", "Shower", "Hygiene", "06:15", "h"],
    ["Josh", "Pack a lunch", "School Prep", "06:30", "h"],
-   ["Josh", "Take vitamins", "Hygiene", "06:40", "h"],
+   ["Josh", "Take vitamins", "School Prep", "06:40", "h"],
    ["Josh", "Grab coffee", "School Prep", "06:50", "h"],
    ["Anne", "Shower", "Hygiene", "06:15", "h"],
    ["Anne", "Pack a lunch", "School Prep", "06:30", "h"],
-   ["Anne", "Take vitamins", "Hygiene", "06:40", "h"],
+   ["Anne", "Take vitamins", "School Prep", "06:40", "h"],
    ["Anne", "Grab coffee", "School Prep", "06:50", "h"],
    ["Ben", "Make lunch", "School Prep", "06:30", "h"],
    ["Ben", "Pack backpack", "School Prep", "06:35", "h"],
@@ -553,16 +553,16 @@
    ["Emma", "Set table", "Chores", "18:00", "a"],
    ["Emma", "Brush teeth", "Hygiene", "20:30", "h"],
    ["Emma", "Shower", "Hygiene", "20:45", "h"],
-   ["Emma", "Take pills", "Hygiene", null, "h"]
+   ["Emma", "Take pills", "School Prep", null, "h"]
   ],
   "2027-01-14": [
    ["Josh", "Shower", "Hygiene", "06:15", "h"],
    ["Josh", "Pack a lunch", "School Prep", "06:30", "h"],
-   ["Josh", "Take vitamins", "Hygiene", "06:40", "h"],
+   ["Josh", "Take vitamins", "School Prep", "06:40", "h"],
    ["Josh", "Grab coffee", "School Prep", "06:50", "h"],
    ["Anne", "Shower", "Hygiene", "06:15", "h"],
    ["Anne", "Pack a lunch", "School Prep", "06:30", "h"],
-   ["Anne", "Take vitamins", "Hygiene", "06:40", "h"],
+   ["Anne", "Take vitamins", "School Prep", "06:40", "h"],
    ["Anne", "Grab coffee", "School Prep", "06:50", "h"],
    ["Ben", "Make lunch", "School Prep", "06:30", "h"],
    ["Ben", "Pack backpack", "School Prep", "06:35", "h"],
@@ -598,16 +598,16 @@
    ["Emma", "Hand washing", "Chores", "18:00", "a"],
    ["Emma", "Brush teeth", "Hygiene", "20:30", "h"],
    ["Emma", "Shower", "Hygiene", "20:45", "h"],
-   ["Emma", "Take pills", "Hygiene", null, "h"]
+   ["Emma", "Take pills", "School Prep", null, "h"]
   ],
   "2027-01-15": [
    ["Josh", "Shower", "Hygiene", "06:15", "h"],
    ["Josh", "Pack a lunch", "School Prep", "06:30", "h"],
-   ["Josh", "Take vitamins", "Hygiene", "06:40", "h"],
+   ["Josh", "Take vitamins", "School Prep", "06:40", "h"],
    ["Josh", "Grab coffee", "School Prep", "06:50", "h"],
    ["Anne", "Shower", "Hygiene", "06:15", "h"],
    ["Anne", "Pack a lunch", "School Prep", "06:30", "h"],
-   ["Anne", "Take vitamins", "Hygiene", "06:40", "h"],
+   ["Anne", "Take vitamins", "School Prep", "06:40", "h"],
    ["Anne", "Grab coffee", "School Prep", "06:50", "h"],
    ["Anne", "Wash laundry (2-3 loads)", "Chores", "15:30", "h"],
    ["Ben", "Make lunch", "School Prep", "06:30", "h"],
@@ -648,7 +648,7 @@
    ["Emma", "Load dish washer", "Chores", "18:00", "a"],
    ["Emma", "Brush teeth", "Hygiene", "20:30", "h"],
    ["Emma", "Shower", "Hygiene", "20:45", "h"],
-   ["Emma", "Take pills", "Hygiene", null, "h"]
+   ["Emma", "Take pills", "School Prep", null, "h"]
   ],
   "2027-01-16": [
    ["Josh", "Keep washing and folding laundry", "Chores", "09:00", "h"],
@@ -663,7 +663,7 @@
    ["Ben", "Prep sun room for vacuuming", "Chores", "07:15", "a"],
    ["Ben", "Fold laundry", "Chores", "08:00", "h"],
    ["Ben", "Bedroom floors", "Chores", "09:00", "h"],
-   ["Ben", "Both toilets", "Hygiene", "09:00", "h"],
+   ["Ben", "Both toilets", "Chores", "15:30", "h"],
    ["Ben", "Get Geoffrey ready (clean rollers and brush, empty filter)", "Chores", "09:00", "a"],
    ["Ben", "Get room ready for Roomba", "Chores", "09:00", "a"],
    ["Ben", "Put away laundry", "Chores", "09:00", "h"],
@@ -716,7 +716,7 @@
    ["Emma", "Set table", "Chores", "18:00", "a"],
    ["Emma", "Brush teeth", "Hygiene", "20:30", "h"],
    ["Emma", "Shower", "Hygiene", "20:45", "h"],
-   ["Emma", "Take pills", "Hygiene", null, "h"]
+   ["Emma", "Take pills", "School Prep", null, "h"]
   ],
   "2027-01-17": [
    ["Josh", "Finish laundry and put away (afternoon)", "Chores", "15:00", "h"],
@@ -747,16 +747,16 @@
    ["Emma", "Hand washing", "Chores", "18:00", "a"],
    ["Emma", "Brush teeth", "Hygiene", "20:30", "h"],
    ["Emma", "Shower", "Hygiene", "20:45", "h"],
-   ["Emma", "Take pills", "Hygiene", null, "h"]
+   ["Emma", "Take pills", "School Prep", null, "h"]
   ],
   "2027-01-18": [
    ["Josh", "Shower", "Hygiene", "06:15", "h"],
    ["Josh", "Pack a lunch", "School Prep", "06:30", "h"],
-   ["Josh", "Take vitamins", "Hygiene", "06:40", "h"],
+   ["Josh", "Take vitamins", "School Prep", "06:40", "h"],
    ["Josh", "Grab coffee", "School Prep", "06:50", "h"],
    ["Anne", "Shower", "Hygiene", "06:15", "h"],
    ["Anne", "Pack a lunch", "School Prep", "06:30", "h"],
-   ["Anne", "Take vitamins", "Hygiene", "06:40", "h"],
+   ["Anne", "Take vitamins", "School Prep", "06:40", "h"],
    ["Anne", "Grab coffee", "School Prep", "06:50", "h"],
    ["Ben", "Brush teeth", "Hygiene", "06:40", "h"],
    ["Ben", "Deodorant on", "Hygiene", "06:45", "h"],
@@ -777,16 +777,16 @@
    ["Emma", "Load dish washer", "Chores", "18:00", "a"],
    ["Emma", "Brush teeth", "Hygiene", "20:30", "h"],
    ["Emma", "Shower", "Hygiene", "20:45", "h"],
-   ["Emma", "Take pills", "Hygiene", null, "h"]
+   ["Emma", "Take pills", "School Prep", null, "h"]
   ],
   "2027-01-19": [
    ["Josh", "Shower", "Hygiene", "06:15", "h"],
    ["Josh", "Pack a lunch", "School Prep", "06:30", "h"],
-   ["Josh", "Take vitamins", "Hygiene", "06:40", "h"],
+   ["Josh", "Take vitamins", "School Prep", "06:40", "h"],
    ["Josh", "Grab coffee", "School Prep", "06:50", "h"],
    ["Anne", "Shower", "Hygiene", "06:15", "h"],
    ["Anne", "Pack a lunch", "School Prep", "06:30", "h"],
-   ["Anne", "Take vitamins", "Hygiene", "06:40", "h"],
+   ["Anne", "Take vitamins", "School Prep", "06:40", "h"],
    ["Anne", "Grab coffee", "School Prep", "06:50", "h"],
    ["Ben", "Make lunch", "School Prep", "06:30", "h"],
    ["Ben", "Pack backpack", "School Prep", "06:35", "h"],
@@ -821,16 +821,16 @@
    ["Emma", "Set table", "Chores", "18:00", "a"],
    ["Emma", "Brush teeth", "Hygiene", "20:30", "h"],
    ["Emma", "Shower", "Hygiene", "20:45", "h"],
-   ["Emma", "Take pills", "Hygiene", null, "h"]
+   ["Emma", "Take pills", "School Prep", null, "h"]
   ],
   "2027-01-20": [
    ["Josh", "Shower", "Hygiene", "06:15", "h"],
    ["Josh", "Pack a lunch", "School Prep", "06:30", "h"],
-   ["Josh", "Take vitamins", "Hygiene", "06:40", "h"],
+   ["Josh", "Take vitamins", "School Prep", "06:40", "h"],
    ["Josh", "Grab coffee", "School Prep", "06:50", "h"],
    ["Anne", "Shower", "Hygiene", "06:15", "h"],
    ["Anne", "Pack a lunch", "School Prep", "06:30", "h"],
-   ["Anne", "Take vitamins", "Hygiene", "06:40", "h"],
+   ["Anne", "Take vitamins", "School Prep", "06:40", "h"],
    ["Anne", "Grab coffee", "School Prep", "06:50", "h"],
    ["Ben", "Make lunch", "School Prep", "06:30", "h"],
    ["Ben", "Pack backpack", "School Prep", "06:35", "h"],
@@ -866,16 +866,16 @@
    ["Emma", "Hand washing", "Chores", "18:00", "a"],
    ["Emma", "Brush teeth", "Hygiene", "20:30", "h"],
    ["Emma", "Shower", "Hygiene", "20:45", "h"],
-   ["Emma", "Take pills", "Hygiene", null, "h"]
+   ["Emma", "Take pills", "School Prep", null, "h"]
   ],
   "2027-01-21": [
    ["Josh", "Shower", "Hygiene", "06:15", "h"],
    ["Josh", "Pack a lunch", "School Prep", "06:30", "h"],
-   ["Josh", "Take vitamins", "Hygiene", "06:40", "h"],
+   ["Josh", "Take vitamins", "School Prep", "06:40", "h"],
    ["Josh", "Grab coffee", "School Prep", "06:50", "h"],
    ["Anne", "Shower", "Hygiene", "06:15", "h"],
    ["Anne", "Pack a lunch", "School Prep", "06:30", "h"],
-   ["Anne", "Take vitamins", "Hygiene", "06:40", "h"],
+   ["Anne", "Take vitamins", "School Prep", "06:40", "h"],
    ["Anne", "Grab coffee", "School Prep", "06:50", "h"],
    ["Ben", "Make lunch", "School Prep", "06:30", "h"],
    ["Ben", "Pack backpack", "School Prep", "06:35", "h"],
@@ -911,16 +911,16 @@
    ["Emma", "Load dish washer", "Chores", "18:00", "a"],
    ["Emma", "Brush teeth", "Hygiene", "20:30", "h"],
    ["Emma", "Shower", "Hygiene", "20:45", "h"],
-   ["Emma", "Take pills", "Hygiene", null, "h"]
+   ["Emma", "Take pills", "School Prep", null, "h"]
   ],
   "2027-01-22": [
    ["Josh", "Shower", "Hygiene", "06:15", "h"],
    ["Josh", "Pack a lunch", "School Prep", "06:30", "h"],
-   ["Josh", "Take vitamins", "Hygiene", "06:40", "h"],
+   ["Josh", "Take vitamins", "School Prep", "06:40", "h"],
    ["Josh", "Grab coffee", "School Prep", "06:50", "h"],
    ["Anne", "Shower", "Hygiene", "06:15", "h"],
    ["Anne", "Pack a lunch", "School Prep", "06:30", "h"],
-   ["Anne", "Take vitamins", "Hygiene", "06:40", "h"],
+   ["Anne", "Take vitamins", "School Prep", "06:40", "h"],
    ["Anne", "Grab coffee", "School Prep", "06:50", "h"],
    ["Anne", "Wash laundry (2-3 loads)", "Chores", "15:30", "h"],
    ["Ben", "Make lunch", "School Prep", "06:30", "h"],
@@ -961,7 +961,7 @@
    ["Emma", "Set table", "Chores", "18:00", "a"],
    ["Emma", "Brush teeth", "Hygiene", "20:30", "h"],
    ["Emma", "Shower", "Hygiene", "20:45", "h"],
-   ["Emma", "Take pills", "Hygiene", null, "h"]
+   ["Emma", "Take pills", "School Prep", null, "h"]
   ],
   "2027-01-23": [
    ["Josh", "Keep washing and folding laundry", "Chores", "09:00", "h"],
@@ -997,7 +997,7 @@
    ["Sarah", "Prep sun room for vacuuming", "Chores", "07:15", "a"],
    ["Sarah", "Fold laundry", "Chores", "08:00", "h"],
    ["Sarah", "Bedroom floors", "Chores", "09:00", "h"],
-   ["Sarah", "Both toilets", "Hygiene", "09:00", "h"],
+   ["Sarah", "Both toilets", "Chores", "15:30", "h"],
    ["Sarah", "Get Geoffrey ready (clean rollers and brush, empty filter)", "Chores", "09:00", "a"],
    ["Sarah", "Get room ready for Roomba", "Chores", "09:00", "a"],
    ["Sarah", "Put away laundry", "Chores", "09:00", "h"],
@@ -1029,7 +1029,7 @@
    ["Emma", "Recycling", "Chores", "18:00", "a"],
    ["Emma", "Brush teeth", "Hygiene", "20:30", "h"],
    ["Emma", "Shower", "Hygiene", "20:45", "h"],
-   ["Emma", "Take pills", "Hygiene", null, "h"]
+   ["Emma", "Take pills", "School Prep", null, "h"]
   ],
   "2027-01-24": [
    ["Josh", "Finish laundry and put away (afternoon)", "Chores", "15:00", "h"],
@@ -1060,16 +1060,16 @@
    ["Emma", "Load dish washer", "Chores", "18:00", "a"],
    ["Emma", "Brush teeth", "Hygiene", "20:30", "h"],
    ["Emma", "Shower", "Hygiene", "20:45", "h"],
-   ["Emma", "Take pills", "Hygiene", null, "h"]
+   ["Emma", "Take pills", "School Prep", null, "h"]
   ],
   "2027-01-25": [
    ["Josh", "Shower", "Hygiene", "06:15", "h"],
    ["Josh", "Pack a lunch", "School Prep", "06:30", "h"],
-   ["Josh", "Take vitamins", "Hygiene", "06:40", "h"],
+   ["Josh", "Take vitamins", "School Prep", "06:40", "h"],
    ["Josh", "Grab coffee", "School Prep", "06:50", "h"],
    ["Anne", "Shower", "Hygiene", "06:15", "h"],
    ["Anne", "Pack a lunch", "School Prep", "06:30", "h"],
-   ["Anne", "Take vitamins", "Hygiene", "06:40", "h"],
+   ["Anne", "Take vitamins", "School Prep", "06:40", "h"],
    ["Anne", "Grab coffee", "School Prep", "06:50", "h"],
    ["Ben", "Make lunch", "School Prep", "06:30", "h"],
    ["Ben", "Pack backpack", "School Prep", "06:35", "h"],
@@ -1105,16 +1105,16 @@
    ["Emma", "Set table", "Chores", "18:00", "a"],
    ["Emma", "Brush teeth", "Hygiene", "20:30", "h"],
    ["Emma", "Shower", "Hygiene", "20:45", "h"],
-   ["Emma", "Take pills", "Hygiene", null, "h"]
+   ["Emma", "Take pills", "School Prep", null, "h"]
   ],
   "2027-01-26": [
    ["Josh", "Shower", "Hygiene", "06:15", "h"],
    ["Josh", "Pack a lunch", "School Prep", "06:30", "h"],
-   ["Josh", "Take vitamins", "Hygiene", "06:40", "h"],
+   ["Josh", "Take vitamins", "School Prep", "06:40", "h"],
    ["Josh", "Grab coffee", "School Prep", "06:50", "h"],
    ["Anne", "Shower", "Hygiene", "06:15", "h"],
    ["Anne", "Pack a lunch", "School Prep", "06:30", "h"],
-   ["Anne", "Take vitamins", "Hygiene", "06:40", "h"],
+   ["Anne", "Take vitamins", "School Prep", "06:40", "h"],
    ["Anne", "Grab coffee", "School Prep", "06:50", "h"],
    ["Ben", "Make lunch", "School Prep", "06:30", "h"],
    ["Ben", "Pack backpack", "School Prep", "06:35", "h"],
@@ -1149,16 +1149,16 @@
    ["Emma", "Hand washing", "Chores", "18:00", "a"],
    ["Emma", "Brush teeth", "Hygiene", "20:30", "h"],
    ["Emma", "Shower", "Hygiene", "20:45", "h"],
-   ["Emma", "Take pills", "Hygiene", null, "h"]
+   ["Emma", "Take pills", "School Prep", null, "h"]
   ],
   "2027-01-27": [
    ["Josh", "Shower", "Hygiene", "06:15", "h"],
    ["Josh", "Pack a lunch", "School Prep", "06:30", "h"],
-   ["Josh", "Take vitamins", "Hygiene", "06:40", "h"],
+   ["Josh", "Take vitamins", "School Prep", "06:40", "h"],
    ["Josh", "Grab coffee", "School Prep", "06:50", "h"],
    ["Anne", "Shower", "Hygiene", "06:15", "h"],
    ["Anne", "Pack a lunch", "School Prep", "06:30", "h"],
-   ["Anne", "Take vitamins", "Hygiene", "06:40", "h"],
+   ["Anne", "Take vitamins", "School Prep", "06:40", "h"],
    ["Anne", "Grab coffee", "School Prep", "06:50", "h"],
    ["Ben", "Make lunch", "School Prep", "06:30", "h"],
    ["Ben", "Pack backpack", "School Prep", "06:35", "h"],
@@ -1194,16 +1194,16 @@
    ["Emma", "Load dish washer", "Chores", "18:00", "a"],
    ["Emma", "Brush teeth", "Hygiene", "20:30", "h"],
    ["Emma", "Shower", "Hygiene", "20:45", "h"],
-   ["Emma", "Take pills", "Hygiene", null, "h"]
+   ["Emma", "Take pills", "School Prep", null, "h"]
   ],
   "2027-01-28": [
    ["Josh", "Shower", "Hygiene", "06:15", "h"],
    ["Josh", "Pack a lunch", "School Prep", "06:30", "h"],
-   ["Josh", "Take vitamins", "Hygiene", "06:40", "h"],
+   ["Josh", "Take vitamins", "School Prep", "06:40", "h"],
    ["Josh", "Grab coffee", "School Prep", "06:50", "h"],
    ["Anne", "Shower", "Hygiene", "06:15", "h"],
    ["Anne", "Pack a lunch", "School Prep", "06:30", "h"],
-   ["Anne", "Take vitamins", "Hygiene", "06:40", "h"],
+   ["Anne", "Take vitamins", "School Prep", "06:40", "h"],
    ["Anne", "Grab coffee", "School Prep", "06:50", "h"],
    ["Ben", "Make lunch", "School Prep", "06:30", "h"],
    ["Ben", "Pack backpack", "School Prep", "06:35", "h"],
@@ -1239,16 +1239,16 @@
    ["Emma", "Set table", "Chores", "18:00", "a"],
    ["Emma", "Brush teeth", "Hygiene", "20:30", "h"],
    ["Emma", "Shower", "Hygiene", "20:45", "h"],
-   ["Emma", "Take pills", "Hygiene", null, "h"]
+   ["Emma", "Take pills", "School Prep", null, "h"]
   ],
   "2027-01-29": [
    ["Josh", "Shower", "Hygiene", "06:15", "h"],
    ["Josh", "Pack a lunch", "School Prep", "06:30", "h"],
-   ["Josh", "Take vitamins", "Hygiene", "06:40", "h"],
+   ["Josh", "Take vitamins", "School Prep", "06:40", "h"],
    ["Josh", "Grab coffee", "School Prep", "06:50", "h"],
    ["Anne", "Shower", "Hygiene", "06:15", "h"],
    ["Anne", "Pack a lunch", "School Prep", "06:30", "h"],
-   ["Anne", "Take vitamins", "Hygiene", "06:40", "h"],
+   ["Anne", "Take vitamins", "School Prep", "06:40", "h"],
    ["Anne", "Grab coffee", "School Prep", "06:50", "h"],
    ["Anne", "Wash laundry (2-3 loads)", "Chores", "15:30", "h"],
    ["Ben", "Make lunch", "School Prep", "06:30", "h"],
@@ -1289,7 +1289,7 @@
    ["Emma", "Hand washing", "Chores", "18:00", "a"],
    ["Emma", "Brush teeth", "Hygiene", "20:30", "h"],
    ["Emma", "Shower", "Hygiene", "20:45", "h"],
-   ["Emma", "Take pills", "Hygiene", null, "h"]
+   ["Emma", "Take pills", "School Prep", null, "h"]
   ],
   "2027-01-30": [
    ["Josh", "Keep washing and folding laundry", "Chores", "09:00", "h"],
@@ -1346,7 +1346,7 @@
    ["Emma", "Prep sun room for vacuuming", "Chores", "07:15", "a"],
    ["Emma", "Fold laundry", "Chores", "08:00", "h"],
    ["Emma", "Bedroom floors", "Chores", "09:00", "h"],
-   ["Emma", "Both toilets", "Hygiene", "09:00", "h"],
+   ["Emma", "Both toilets", "Chores", "15:30", "h"],
    ["Emma", "Get Geoffrey ready (clean rollers and brush, empty filter)", "Chores", "09:00", "a"],
    ["Emma", "Get room ready for Roomba", "Chores", "09:00", "a"],
    ["Emma", "Put away laundry", "Chores", "09:00", "h"],
@@ -1357,7 +1357,7 @@
    ["Emma", "Wipe counters", "Chores", "18:00", "a"],
    ["Emma", "Brush teeth", "Hygiene", "20:30", "h"],
    ["Emma", "Shower", "Hygiene", "20:45", "h"],
-   ["Emma", "Take pills", "Hygiene", null, "h"]
+   ["Emma", "Take pills", "School Prep", null, "h"]
   ],
   "2027-01-31": [
    ["Josh", "Finish laundry and put away (afternoon)", "Chores", "15:00", "h"],
@@ -1388,7 +1388,7 @@
    ["Emma", "Set table", "Chores", "18:00", "a"],
    ["Emma", "Brush teeth", "Hygiene", "20:30", "h"],
    ["Emma", "Shower", "Hygiene", "20:45", "h"],
-   ["Emma", "Take pills", "Hygiene", null, "h"]
+   ["Emma", "Take pills", "School Prep", null, "h"]
   ]
  },
  "schedule": {
@@ -1439,34 +1439,34 @@
   "2026-12-31": ["Anne|Hygiene", "Anne|School Prep", "Ben|Chores", "Ben|Hygiene", "Emma|Chores", "Emma|Hygiene", "Josh|Hygiene", "Josh|School Prep", "Sarah|Chores", "Sarah|Hygiene"],
   "2027-01-01": ["Anne|Chores", "Anne|Hygiene", "Anne|School Prep", "Ben|Chores", "Ben|Hygiene", "Emma|Chores", "Emma|Hygiene", "Josh|Hygiene", "Josh|School Prep", "Sarah|Chores", "Sarah|Hygiene"],
   "2027-01-02": ["Anne|Chores", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Ben|School Prep", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Emma|School Prep", "Josh|Chores", "Josh|Hygiene", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene", "Sarah|School Prep"],
-  "2027-01-03": ["Anne|Chores", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Josh|Chores", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene"],
-  "2027-01-04": ["Anne|Hygiene", "Anne|School Prep", "Ben|Chores", "Ben|Hygiene", "Emma|Chores", "Emma|Hygiene", "Josh|Hygiene", "Josh|School Prep", "Sarah|Chores", "Sarah|Hygiene"],
+  "2027-01-03": ["Anne|Chores", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Emma|School Prep", "Josh|Chores", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene"],
+  "2027-01-04": ["Anne|Hygiene", "Anne|School Prep", "Ben|Chores", "Ben|Hygiene", "Emma|Chores", "Emma|Hygiene", "Emma|School Prep", "Josh|Hygiene", "Josh|School Prep", "Sarah|Chores", "Sarah|Hygiene"],
   "2027-01-05": ["Anne|Hygiene", "Anne|School Prep", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Ben|School Prep", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Emma|School Prep", "Josh|Hygiene", "Josh|School Prep", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene", "Sarah|School Prep"],
   "2027-01-06": ["Anne|Hygiene", "Anne|School Prep", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Ben|School Prep", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Emma|School Prep", "Josh|Hygiene", "Josh|School Prep", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene", "Sarah|School Prep"],
   "2027-01-07": ["Anne|Hygiene", "Anne|School Prep", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Ben|School Prep", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Emma|School Prep", "Josh|Hygiene", "Josh|School Prep", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene", "Sarah|School Prep"],
   "2027-01-08": ["Anne|Chores", "Anne|Hygiene", "Anne|School Prep", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Ben|School Prep", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Emma|School Prep", "Josh|Hygiene", "Josh|School Prep", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene", "Sarah|School Prep"],
   "2027-01-09": ["Anne|Chores", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Ben|School Prep", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Emma|School Prep", "Josh|Chores", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene", "Sarah|School Prep"],
-  "2027-01-10": ["Anne|Chores", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Josh|Chores", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene"],
+  "2027-01-10": ["Anne|Chores", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Emma|School Prep", "Josh|Chores", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene"],
   "2027-01-11": ["Anne|Hygiene", "Anne|School Prep", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Ben|School Prep", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Emma|School Prep", "Josh|Hygiene", "Josh|School Prep", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene", "Sarah|School Prep"],
   "2027-01-12": ["Anne|Hygiene", "Anne|School Prep", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Ben|School Prep", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Emma|School Prep", "Josh|Hygiene", "Josh|School Prep", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene", "Sarah|School Prep"],
   "2027-01-13": ["Anne|Hygiene", "Anne|School Prep", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Ben|School Prep", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Emma|School Prep", "Josh|Hygiene", "Josh|School Prep", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene", "Sarah|School Prep"],
   "2027-01-14": ["Anne|Hygiene", "Anne|School Prep", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Ben|School Prep", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Emma|School Prep", "Josh|Hygiene", "Josh|School Prep", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene", "Sarah|School Prep"],
   "2027-01-15": ["Anne|Chores", "Anne|Hygiene", "Anne|School Prep", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Ben|School Prep", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Emma|School Prep", "Josh|Hygiene", "Josh|School Prep", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene", "Sarah|School Prep"],
   "2027-01-16": ["Anne|Chores", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Ben|School Prep", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Emma|School Prep", "Josh|Chores", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene", "Sarah|School Prep"],
-  "2027-01-17": ["Anne|Chores", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Josh|Chores", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene"],
-  "2027-01-18": ["Anne|Hygiene", "Anne|School Prep", "Ben|Chores", "Ben|Hygiene", "Emma|Chores", "Emma|Hygiene", "Josh|Hygiene", "Josh|School Prep", "Sarah|Chores", "Sarah|Hygiene"],
+  "2027-01-17": ["Anne|Chores", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Emma|School Prep", "Josh|Chores", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene"],
+  "2027-01-18": ["Anne|Hygiene", "Anne|School Prep", "Ben|Chores", "Ben|Hygiene", "Emma|Chores", "Emma|Hygiene", "Emma|School Prep", "Josh|Hygiene", "Josh|School Prep", "Sarah|Chores", "Sarah|Hygiene"],
   "2027-01-19": ["Anne|Hygiene", "Anne|School Prep", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Ben|School Prep", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Emma|School Prep", "Josh|Hygiene", "Josh|School Prep", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene", "Sarah|School Prep"],
   "2027-01-20": ["Anne|Hygiene", "Anne|School Prep", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Ben|School Prep", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Emma|School Prep", "Josh|Hygiene", "Josh|School Prep", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene", "Sarah|School Prep"],
   "2027-01-21": ["Anne|Hygiene", "Anne|School Prep", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Ben|School Prep", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Emma|School Prep", "Josh|Hygiene", "Josh|School Prep", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene", "Sarah|School Prep"],
   "2027-01-22": ["Anne|Chores", "Anne|Hygiene", "Anne|School Prep", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Ben|School Prep", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Emma|School Prep", "Josh|Hygiene", "Josh|School Prep", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene", "Sarah|School Prep"],
   "2027-01-23": ["Anne|Chores", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Ben|School Prep", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Emma|School Prep", "Josh|Chores", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene", "Sarah|School Prep"],
-  "2027-01-24": ["Anne|Chores", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Josh|Chores", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene"],
+  "2027-01-24": ["Anne|Chores", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Emma|School Prep", "Josh|Chores", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene"],
   "2027-01-25": ["Anne|Hygiene", "Anne|School Prep", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Ben|School Prep", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Emma|School Prep", "Josh|Hygiene", "Josh|School Prep", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene", "Sarah|School Prep"],
   "2027-01-26": ["Anne|Hygiene", "Anne|School Prep", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Ben|School Prep", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Emma|School Prep", "Josh|Hygiene", "Josh|School Prep", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene", "Sarah|School Prep"],
   "2027-01-27": ["Anne|Hygiene", "Anne|School Prep", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Ben|School Prep", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Emma|School Prep", "Josh|Hygiene", "Josh|School Prep", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene", "Sarah|School Prep"],
   "2027-01-28": ["Anne|Hygiene", "Anne|School Prep", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Ben|School Prep", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Emma|School Prep", "Josh|Hygiene", "Josh|School Prep", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene", "Sarah|School Prep"],
   "2027-01-29": ["Anne|Chores", "Anne|Hygiene", "Anne|School Prep", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Ben|School Prep", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Emma|School Prep", "Josh|Hygiene", "Josh|School Prep", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene", "Sarah|School Prep"],
   "2027-01-30": ["Anne|Chores", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Ben|School Prep", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Emma|School Prep", "Josh|Chores", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene", "Sarah|School Prep"],
-  "2027-01-31": ["Anne|Chores", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Josh|Chores", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene"]
+  "2027-01-31": ["Anne|Chores", "Ben|Chores", "Ben|Homework", "Ben|Hygiene", "Emma|Chores", "Emma|Homework", "Emma|Hygiene", "Emma|School Prep", "Josh|Chores", "Sarah|Chores", "Sarah|Homework", "Sarah|Hygiene"]
  }
 }
