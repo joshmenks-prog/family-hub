@@ -52,7 +52,7 @@ const PEOPLE = ["Ben", "Sarah", "Emma", "Josh", "Anne"];
 const CATEGORY_NAMES = categories.map(c => c.name);
 // Hygiene is non-negotiable: it can NEVER use or be bridged by a Streak Freeze.
 const FREEZE_CATEGORIES = ["School Prep", "Homework", "Chores"];
-const APP_VERSION = "v68";
+const APP_VERSION = "v69";
 const TIERS = [
   { days: 1, tier: "bronze", emoji: "🥉", label: "1-Day Bronze" },
   { days: 3, tier: "silver", emoji: "🥈", label: "3-Day Silver" },
@@ -2238,7 +2238,8 @@ function previewTasksFor(date) {
     if (t.tvAutoCreated) keys.add(base + "|tvauto");
   });
   const out = [];
-  rows.forEach((r, i) => {
+  rows.forEach((r0, i) => {
+    const r = ovForecastRow(r0, date);
     const base = String(r[0]).toLowerCase() + "|" + String(r[1]).trim().toLowerCase();
     if (keys.has(base + "|" + (r[3] || "")) || (r[4] === "a" && keys.has(base)) || keys.has(base + "|tvauto")) return;
     out.push({ id: "preview-" + date + "-" + i, title: r[1], person: r[0], assignee: r[0], category: r[2], dueTime: r[3] || "", dueDate: date, done: false, source: "preview", preview: true });
@@ -2606,6 +2607,7 @@ function mergeAlexaTasks(list) {
   });
   tasks = [...mergeAppTasks(appIncoming), ...alexa, ...mergeHubTasks(hubIncoming)];
   dropDeletedTasks(); // v56
+  applyTaskOverrides(); // v69
   stripKidTaskFreezes();
   clearEarlyCheckOffs();
   save();
@@ -2684,6 +2686,8 @@ function connectMqtt() {
     client.subscribe(TV_REWARDS_TOPIC, { qos: 1 }, () => {}); // v63: TV reward cash-ins
     tvDefsSynced = false;
     client.subscribe(TV_DEFS_TOPIC, { qos: 1 }, () => {}); // v63: TV reward definitions
+    taskOverridesSynced = false;
+    client.subscribe(TASK_OVERRIDES_TOPIC, { qos: 1 }, () => {}); // v69: Catalog series overrides
     // If the broker has nothing retained yet, share what this device already knows.
     setTimeout(() => {
       if (mqttClient !== client || !client.connected) return;
@@ -2706,6 +2710,7 @@ function connectMqtt() {
     if (topic === SNOOZES_TOPIC) { handleSnoozesPayload(payload.toString()); return; } // v62
     if (topic === TV_REWARDS_TOPIC) { handleTvRewardsPayload(payload.toString()); return; } // v63
     if (topic === TV_DEFS_TOPIC) { handleTvDefsPayload(payload.toString()); return; } // v63
+    if (topic === TASK_OVERRIDES_TOPIC) { handleTaskOverridesPayload(payload.toString()); return; } // v69
     if (topic !== MQTT_TOPIC) return;
     lastMqttMessageAt = Date.now();
     try {
@@ -4040,7 +4045,7 @@ function catalogInstances() {
       if (origin === "live" && !prev.live) { prev.live = true; prev.task = t; prev.source = source; }
       return;
     }
-    const inst = { title, category: t.category || "Chores", person, date, dueTime: t.dueTime || "", source, sources: new Set([source]),
+    const inst = { title, category: t.category || "Chores", seriesTitle: t.seriesTitle || "", seriesCategory: t.seriesCategory || "", person, date, dueTime: t.dueTime || "", source, sources: new Set([source]),
       origin, live: origin === "live", task: origin === "live" ? t : null, repeating: t.repeating, days: Array.isArray(t.days) ? t.days.map(Number) : null,
       earnsFreeze: Boolean(t.earnsFreeze), createdBy: t.createdBy || "", tvAutoCreated: Boolean(t.tvAutoCreated) };
     seen.set(k, inst);
@@ -4048,7 +4053,8 @@ function catalogInstances() {
   };
   (Array.isArray(tasks) ? tasks : []).forEach(t => add(t, "live"));
   (catalogFileTasks || []).forEach(t => add(t, "file"));
-  if (forecast && forecast.days) Object.keys(forecast.days).forEach(d => (forecast.days[d] || []).forEach(r => {
+  if (forecast && forecast.days) Object.keys(forecast.days).forEach(d => (forecast.days[d] || []).forEach(r0 => {
+    const r = ovForecastRow(r0, d);
     add({ id: "forecast-" + d, title: r[1], person: r[0], category: r[2], dueTime: r[3] || "", dueDate: d, source: r[4] === "a" ? "alexa" : "hub", hubOnly: r[4] !== "a" }, "forecast");
   }));
   return out;
@@ -4056,9 +4062,12 @@ function catalogInstances() {
 function catalogEntries() {
   const map = new Map();
   catalogInstances().forEach(inst => {
-    const key = catalogKey(inst.title, inst.category);
+    const key = catalogKey(inst.seriesTitle || inst.title, inst.seriesCategory || inst.category);
     let e = map.get(key);
     if (!e) { e = { key, title: inst.title, category: inst.category, instances: [] }; map.set(key, e); }
+    e.origTitle = inst.seriesTitle || inst.title;
+    e.origCategory = inst.seriesCategory || inst.category;
+    if (inst.seriesTitle || inst.seriesCategory) { e.title = inst.title; e.category = inst.category; }
     e.instances.push(inst);
   });
   return Array.from(map.values()).sort((a, b) => a.title.localeCompare(b.title));
@@ -4292,7 +4301,18 @@ function catalogDetailHtml(e) {
       '<button type="button" class="mini-btn" data-catalog-snooze="' + esc(String(i.task.id)) + '">😴 Snooze</button></span></div>').join("")
     : '<div class="t-meta">No current instance can be edited here. Future planned tasks can be edited once they are created.</div>';
 
+  const orig = catalogSeriesOriginal(e);
+  const generated = catalogSeriesGenerated(e);
+  const ovs = seriesOverridesFor(orig.title, orig.category).sort((a, b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")));
+  const ovHtml = '<div class="card"><div class="catalog-series-actions">' +
+    '<button type="button" class="mini-btn" data-catalog-series="series">✏️ Edit task</button>' +
+    '<button type="button" class="mini-btn" data-catalog-series="time">🕒 Edit due time</button></div>' +
+    '<div class="t-meta">Edit task changes the whole series, even when no instance is coming up soon. Edit due time changes the time for the whole series, or only for one person or one weekday.</div>' +
+    (ovs.length ? '<div class="catalog-subtitle">Series changes</div>' + ovs.map(r => '<div class="catalog-edit-row"><span>' + esc(ovDescribe(r)) + '</span><button type="button" class="mini-btn" data-catalog-ov-remove="' + esc(String(r.id)) + '">Undo</button></div>').join("") : "") +
+    '</div>' +
+    (catalogEditor && catalogEditor.key === e.key ? catalogEditorHtml(e, orig, generated) : "");
   return '<button type="button" class="mini-btn catalog-back" data-catalog-back="1">‹ Back to Catalog</button>' +
+    ovHtml +
     '<div class="card catalog-detail"><div class="section-title"><span class="icon">' + getIcon(e.category) + '</span> ' + esc(e.title) + '</div>' +
     row("Repeats", esc(p.label)) +
     row("Assigned to", esc(catalogEntryPeople(e).join(", "))) +
@@ -4336,9 +4356,282 @@ function bindCatalogEvents() {
   const sf = document.getElementById("catalogSource");
   if (sf) sf.onchange = () => { catalogSource = sf.value; renderCatalog(); };
   content.querySelectorAll("[data-catalog-key]").forEach(b => { b.onclick = () => { if (!canSeeCatalog()) return; catalogSelectedKey = b.dataset.catalogKey; renderCatalog(); }; });
-  content.querySelectorAll("[data-catalog-back]").forEach(b => { b.onclick = () => { catalogSelectedKey = null; renderCatalog(); }; });
+  content.querySelectorAll("[data-catalog-back]").forEach(b => { b.onclick = () => { catalogSelectedKey = null; catalogEditor = null; renderCatalog(); }; });
   content.querySelectorAll("[data-catalog-edit]").forEach(b => { b.onclick = () => catalogOpenInstance(b.dataset.catalogEdit, false); });
+  content.querySelectorAll("[data-catalog-series]").forEach(b => { b.onclick = () => {
+    if (!canSeeCatalog()) return;
+    catalogEditor = { key: catalogSelectedKey, mode: b.dataset.catalogSeries };
+    renderCatalog();
+    const ed = document.getElementById("catalogEditor");
+    if (ed && ed.scrollIntoView) ed.scrollIntoView({ block: "nearest" });
+  }; });
+  content.querySelectorAll("[data-catalog-ov-remove]").forEach(b => { b.onclick = () => catalogRemoveOverride(b.dataset.catalogOvRemove); });
+  const ovSave = document.getElementById("ovSave");
+  if (ovSave) ovSave.onclick = () => { const e = catalogEntries().find(x => x.key === catalogSelectedKey); if (e) catalogSaveEditor(e); };
+  const ovCancel = document.getElementById("ovCancel");
+  if (ovCancel) ovCancel.onclick = () => { catalogEditor = null; renderCatalog(); };
   content.querySelectorAll("[data-catalog-snooze]").forEach(b => { b.onclick = () => catalogOpenInstance(b.dataset.catalogSnooze, true); });
+}
+
+
+// ===== v69: parent Catalog series edits (durable overrides) =====
+// Retained on family/hub/task_overrides. Rules match a series by its ORIGINAL title + category,
+// optionally limited to one person and/or one weekday. The pipeline (task_overrides.py) applies
+// the same rules on every sync, so regenerated tasks keep the parent's changes.
+const TASK_OVERRIDES_TOPIC = "family/hub/task_overrides";
+const TASK_OVERRIDES_KEY = "family_hub_task_overrides_v1";
+let taskOverrides = loadTaskOverridesLocal();
+let taskOverridesSynced = false;
+let catalogEditor = null; // { key, mode: "series" | "time" } while the Catalog editor is open
+
+function loadTaskOverridesLocal() {
+  try {
+    const d = JSON.parse(localStorage.getItem(TASK_OVERRIDES_KEY) || "null");
+    if (d && typeof d === "object") return { overrides: Array.isArray(d.overrides) ? d.overrides : [], instanceEdits: Array.isArray(d.instanceEdits) ? d.instanceEdits : [] };
+  } catch (e) {}
+  return { overrides: [], instanceEdits: [] };
+}
+function saveTaskOverridesLocal() {
+  try { localStorage.setItem(TASK_OVERRIDES_KEY, JSON.stringify(taskOverrides)); } catch (e) {}
+}
+function ovMergeList(local, incoming) {
+  const map = new Map();
+  (local || []).forEach(r => { if (r && r.id != null) map.set(String(r.id), r); });
+  let changed = false;
+  (incoming || []).forEach(r => {
+    if (!r || r.id == null) return;
+    const prev = map.get(String(r.id));
+    if (!prev || String(r.updatedAt || "") > String(prev.updatedAt || "")) { map.set(String(r.id), r); changed = true; }
+  });
+  return { list: Array.from(map.values()), changed };
+}
+function handleTaskOverridesPayload(text) {
+  taskOverridesSynced = true;
+  let data;
+  try { data = JSON.parse(text); } catch (e) { return; }
+  if (!data || typeof data !== "object") return;
+  const a = ovMergeList(taskOverrides.overrides, data.overrides);
+  const b = ovMergeList(taskOverrides.instanceEdits, data.instanceEdits);
+  if (a.changed || b.changed) {
+    taskOverrides = { overrides: a.list, instanceEdits: b.list };
+    saveTaskOverridesLocal();
+  }
+  const changed = applyTaskOverrides();
+  if (changed) save();
+  if (currentUser) render();
+}
+function publishTaskOverrides() {
+  saveTaskOverridesLocal();
+  if (!mqttIsLive()) return false;
+  try {
+    mqttClient.publish(TASK_OVERRIDES_TOPIC, JSON.stringify({ v: 1, updatedAt: new Date().toISOString(), overrides: taskOverrides.overrides, instanceEdits: taskOverrides.instanceEdits }), { qos: 1, retain: true });
+    return true;
+  } catch (e) { return false; }
+}
+function ovDow(ds) { return new Date(ds + "T12:00:00").getDay(); }
+function ovRuleMatches(r, title, category, person, ds) {
+  if (catalogNorm(r.title) !== catalogNorm(title)) return false;
+  if (catalogNorm(r.category || "Chores") !== catalogNorm(category || "Chores")) return false;
+  const rp = r.person || "*";
+  if (rp !== "*" && rp !== person) return false;
+  if (r.weekday !== null && r.weekday !== undefined && r.weekday !== "" && ds && ovDow(ds) !== Number(r.weekday)) return false;
+  return true;
+}
+function ovSpecificity(r) { return ((r.person || "*") !== "*" ? 1 : 0) + (r.weekday !== null && r.weekday !== undefined && r.weekday !== "" ? 1 : 0); }
+function resolveTaskOverride(title, category, person, ds, taskId) {
+  const rules = taskOverrides.overrides.filter(r => r && !r.deleted && r.title && ovRuleMatches(r, title, category, person, ds))
+    .sort((a, b) => String(a.updatedAt || "").localeCompare(String(b.updatedAt || "")) || ovSpecificity(a) - ovSpecificity(b));
+  const out = {};
+  let dueStamp = null;
+  rules.forEach(r => {
+    ["dueTime", "setTitle", "setCategory", "earnsFreeze", "setPerson", "days", "repeating"].forEach(k => { if (r[k] !== undefined && r[k] !== null) out[k] = r[k]; });
+    if (r.dueTime !== undefined && r.dueTime !== null) dueStamp = String(r.updatedAt || "");
+  });
+  if (taskId != null) {
+    const ie = taskOverrides.instanceEdits.find(e => e && !e.deleted && String(e.id) === String(taskId));
+    if (ie && (dueStamp === null || String(ie.updatedAt || "") > dueStamp)) out.dueTime = ie.dueTime;
+  }
+  return { out, any: Object.keys(out).length > 0 };
+}
+function ovIsAppSeries(t) { return t && t.source === "app" && !t.tvAutoCreated && !isHubTask(t); }
+// Apply overrides to the live task list. Returns true if anything changed.
+function applyTaskOverrides() {
+  if (!Array.isArray(tasks)) return false;
+  const today = todayStr();
+  let changed = false;
+  tasks.forEach(t => {
+    if (!t || isTombstone(t) || t.id == null) return;
+    const ds = String(t.dueDate || "").slice(0, 10);
+    if (ds && ds < today) return;
+    const title = t.seriesTitle || t.title;
+    const category = t.seriesCategory || t.category || "Chores";
+    const person = t.person || t.assignee;
+    const res = resolveTaskOverride(title, category, person, ds, t.id);
+    const o = res.out;
+    const set = (k, v) => { if (t[k] !== v) { t[k] = v; changed = true; } };
+    if (!res.any) {
+      // Override removed: put back what the task had before.
+      if (t.seriesTitle) { set("title", t.seriesTitle); delete t.seriesTitle; changed = true; }
+      if (t.seriesCategory) { set("category", t.seriesCategory); delete t.seriesCategory; changed = true; }
+      if ("baseDueTime" in t) { set("dueTime", t.baseDueTime); delete t.baseDueTime; changed = true; }
+      return;
+    }
+    if (o.dueTime !== undefined) {
+      if (!("baseDueTime" in t)) t.baseDueTime = t.dueTime == null ? null : t.dueTime;
+      set("dueTime", o.dueTime || null);
+    } else if ("baseDueTime" in t) { set("dueTime", t.baseDueTime); delete t.baseDueTime; changed = true; }
+    if (o.setTitle && catalogNorm(o.setTitle) !== catalogNorm(title)) {
+      if (!t.seriesTitle) t.seriesTitle = title;
+      set("title", o.setTitle);
+    } else if (t.seriesTitle) { set("title", t.seriesTitle); delete t.seriesTitle; changed = true; }
+    if (o.setCategory && o.setCategory !== category) {
+      if (!t.seriesCategory) t.seriesCategory = category;
+      set("category", o.setCategory);
+    } else if (t.seriesCategory) { set("category", t.seriesCategory); delete t.seriesCategory; changed = true; }
+    if (o.earnsFreeze !== undefined && !isKidCreatedTask(t)) set("earnsFreeze", Boolean(o.earnsFreeze));
+    if (o.setPerson && ovIsAppSeries(t)) { set("person", o.setPerson); set("assignee", o.setPerson); }
+    if (ovIsAppSeries(t)) {
+      if (Array.isArray(o.days)) { if (JSON.stringify(t.days || []) !== JSON.stringify(o.days)) { t.days = o.days.map(Number); changed = true; } }
+      if (o.repeating !== undefined) set("repeating", Boolean(o.repeating));
+    }
+  });
+  return changed;
+}
+function ovForecastRow(r, ds) {
+  const res = resolveTaskOverride(r[1], r[2], r[0], ds, null);
+  if (!res.any) return r;
+  const c = r.slice();
+  if (res.out.dueTime !== undefined) c[3] = res.out.dueTime || null;
+  if (res.out.setTitle) c[1] = res.out.setTitle;
+  if (res.out.setCategory) c[2] = res.out.setCategory;
+  return c;
+}
+function seriesOverridesFor(title, category) {
+  return taskOverrides.overrides.filter(r => r && !r.deleted && catalogNorm(r.title) === catalogNorm(title) && catalogNorm(r.category || "Chores") === catalogNorm(category || "Chores"));
+}
+function catalogSeriesGenerated(e) {
+  const src = catalogEntrySources(e);
+  return src.includes("alexa") || src.includes("hub") || e.instances.some(i => i.tvAutoCreated || i.origin === "forecast");
+}
+function catalogSeriesOriginal(e) {
+  const i = e.instances.find(x => x.seriesTitle || x.seriesCategory) || null;
+  return { title: e.origTitle || e.title, category: e.origCategory || e.category };
+}
+const OV_DOW_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+function ovScopeLabel(r) {
+  const bits = [];
+  if ((r.person || "*") !== "*") bits.push(r.person + " only");
+  if (r.weekday !== null && r.weekday !== undefined && r.weekday !== "") bits.push(OV_DOW_NAMES[Number(r.weekday)] + "s only");
+  return bits.length ? bits.join(", ") : "everyone, every day";
+}
+function ovDescribe(r) {
+  const bits = [];
+  if (r.dueTime !== undefined && r.dueTime !== null) bits.push("due " + (r.dueTime ? catalogTime(r.dueTime) : "no set time"));
+  if (r.setTitle) bits.push("renamed to “" + r.setTitle + "”");
+  if (r.setCategory) bits.push("category " + r.setCategory);
+  if (r.earnsFreeze !== undefined && r.earnsFreeze !== null) bits.push(r.earnsFreeze ? "extra chore (earns a freeze)" : "counts toward streaks");
+  if (r.setPerson) bits.push("assigned to " + r.setPerson);
+  if (r.repeating === false) bits.push("one-time");
+  else if (Array.isArray(r.days)) bits.push("repeats " + formatDays(r.days));
+  return bits.join("; ") + " · " + ovScopeLabel(r);
+}
+function catalogEditorHtml(e, orig, generated) {
+  const mode = catalogEditor.mode;
+  const people = ["Josh", "Anne", "Ben", "Sarah", "Emma"];
+  const cur = seriesOverridesFor(orig.title, orig.category).sort((a, b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")))[0] || {};
+  const sample = e.instances.find(i => i.task) || e.instances[0] || {};
+  const liveTask = sample.task || {};
+  const timeVal = cur.dueTime || e.instances.map(i => i.dueTime).find(Boolean) || "";
+  const opt = (v, label, sel) => '<option value="' + esc(String(v)) + '"' + (String(sel) === String(v) ? " selected" : "") + '>' + esc(label) + '</option>';
+  const days = Array.isArray(liveTask.days) ? liveTask.days.map(Number) : (Array.isArray(cur.days) ? cur.days : []);
+  const repeating = cur.repeating !== undefined ? cur.repeating : liveTask.repeating !== false;
+  let h = '<div class="card catalog-editor" id="catalogEditor"><div class="catalog-subtitle">' + (mode === "time" ? "Edit due time for the whole series" : "Edit task series") + '</div>';
+  h += '<div class="t-meta" style="margin-bottom:8px">Changes apply to every current, future and planned instance of “' + esc(e.title) + '” (' + esc(e.category) + '), and stay in place through the daily syncs.</div>';
+  if (mode !== "time") {
+    h += '<label class="catalog-field">Title<input id="ovTitle" type="text" value="' + esc(cur.setTitle || e.title) + '"></label>';
+    h += '<label class="catalog-field">Category<select id="ovCategory">' + ["Hygiene", "School Prep", "Homework", "Chores"].map(c => opt(c, c, cur.setCategory || e.category)).join("") + '</select></label>';
+  }
+  h += '<label class="catalog-field">Due time<input id="ovDue" type="time" value="' + esc(timeVal || "") + '"></label>';
+  h += '<label class="catalog-field">Apply the due time to<select id="ovPerson">' + opt("*", "Everyone", "*") + catalogEntryPeople(e).map(p => opt(p, p + " only", "*")).join("") + '</select></label>';
+  h += '<label class="catalog-field">On<select id="ovWeekday">' + opt("", "Every day", "") + OV_DOW_NAMES.map((d, i) => opt(i, d + "s only", "")).join("") + '</select></label>';
+  if (mode !== "time") {
+    const freeze = cur.earnsFreeze !== undefined && cur.earnsFreeze !== null ? cur.earnsFreeze : Boolean(sample.earnsFreeze);
+    h += '<label class="catalog-check"><input id="ovFreeze" type="checkbox"' + (freeze ? " checked" : "") + '> Extra chore: earns a Streak Freeze and does not count toward streaks</label>';
+    if (!generated) {
+      const who = cur.setPerson || catalogEntryPeople(e)[0] || "Josh";
+      h += '<label class="catalog-field">Assigned to<select id="ovAssignee">' + people.map(p => opt(p, p, who)).join("") + '</select></label>';
+      h += '<label class="catalog-field">Repeat<select id="ovRepeat">' + opt("repeating", "Repeats", repeating ? "repeating" : "once") + opt("once", "One-time", repeating ? "repeating" : "once") + '</select></label>';
+      h += '<div class="catalog-days" id="ovDays">' + OV_DOW_NAMES.map((d, i) => '<label class="catalog-check"><input type="checkbox" value="' + i + '"' + (days.includes(i) ? " checked" : "") + '> ' + d.slice(0, 3) + '</label>').join("") + '</div>';
+    } else {
+      h += '<div class="catalog-note" id="catalogGeneratedNote">This chore comes from the Family Hub or Alexa schedule, which decides who gets it and how it rotates. From here you can change its title, category, due time and streak freeze for the whole series. To change just one day, use the instance Edit buttons below.</div>';
+    }
+  }
+  h += '<div class="catalog-edit-actions" style="margin-top:10px"><button type="button" class="mini-btn" id="ovSave">💾 Save</button><button type="button" class="mini-btn" id="ovCancel">Cancel</button></div>';
+  h += '<div id="ovMsg" class="t-meta"></div></div>';
+  return h;
+}
+function catalogSaveEditor(e) {
+  if (!canSeeCatalog() || !catalogEditor) return false;
+  const orig = catalogSeriesOriginal(e);
+  const generated = catalogSeriesGenerated(e);
+  const mode = catalogEditor.mode;
+  const due = (document.getElementById("ovDue") || {}).value || "";
+  const person = (document.getElementById("ovPerson") || {}).value || "*";
+  const wdRaw = (document.getElementById("ovWeekday") || {}).value;
+  const weekday = wdRaw === "" || wdRaw == null ? null : Number(wdRaw);
+  const now = new Date().toISOString();
+  const rule = { id: "ov-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7), title: orig.title, category: orig.category,
+    person, weekday, updatedAt: now, createdBy: currentUser };
+  if (due) rule.dueTime = due;
+  if (mode !== "time") {
+    const title = ((document.getElementById("ovTitle") || {}).value || "").trim();
+    const cat = (document.getElementById("ovCategory") || {}).value;
+    if (!title) { alert("Please enter a task title"); return false; }
+    if (catalogNorm(title) !== catalogNorm(orig.title)) rule.setTitle = title;
+    if (cat && cat !== orig.category) rule.setCategory = cat;
+    const fz = document.getElementById("ovFreeze");
+    if (fz) rule.earnsFreeze = Boolean(fz.checked);
+    if (!generated) {
+      const asg = (document.getElementById("ovAssignee") || {}).value;
+      if (asg) rule.setPerson = asg;
+      const rep = (document.getElementById("ovRepeat") || {}).value;
+      rule.repeating = rep !== "once";
+      rule.days = Array.from(document.querySelectorAll("#ovDays input:checked")).map(cb => Number(cb.value));
+    }
+    // A series-wide due time set here replaces older scoped due-time rules only if scope is everyone/every day.
+  }
+  if (rule.dueTime === undefined && mode === "time") { alert("Please choose a due time"); return false; }
+  taskOverrides.overrides.push(rule);
+  catalogEditor = null;
+  catalogSelectedKey = e.key;
+  // Keep the detail open on the same series even if renamed: catalog groups by original title.
+  applyTaskOverrides();
+  save();
+  publishTaskOverrides();
+  renderCatalog();
+  return true;
+}
+function catalogRemoveOverride(id) {
+  if (!canSeeCatalog()) return false;
+  const r = taskOverrides.overrides.find(x => String(x.id) === String(id));
+  if (!r) return false;
+  r.deleted = true;
+  r.updatedAt = new Date().toISOString();
+  applyTaskOverrides();
+  save();
+  publishTaskOverrides();
+  renderCatalog();
+  return true;
+}
+function recordInstanceDueEdit(task, before) {
+  if (!task || !isParent()) return;
+  if ((task.dueTime || "") === (before || "")) return;
+  const now = new Date().toISOString();
+  const prev = taskOverrides.instanceEdits.find(e => String(e.id) === String(task.id));
+  if (prev) { prev.dueTime = task.dueTime || ""; prev.updatedAt = now; delete prev.deleted; }
+  else taskOverrides.instanceEdits.push({ id: task.id, dueTime: task.dueTime || "", updatedAt: now });
+  if ("baseDueTime" in task) task.baseDueTime = task.dueTime || null;
+  publishTaskOverrides();
 }
 
 // ===== v62: parents-only Task Snooze (a task doesn't apply on dates inside [startDate, endDate]) =====
@@ -5308,6 +5601,7 @@ function saveNewTask() {
   if (editingTaskId) {
     const task = tasks.find(t => String(t.id) === String(editingTaskId));
     if (task && !canModifyTask(task)) return; // v59: kids can edit only tasks they created themselves
+    const dueBeforeEdit = task ? (task.dueTime || "") : "";
     if (task) {
       if (isKid()) { task.assignee = currentUser; person = currentUser; }
       delete taskFlags[taskKey(task)];
@@ -5320,6 +5614,7 @@ function saveNewTask() {
       task.repeating = repeating;
       rememberFlags(task);
       task.updatedAt = new Date().toISOString(); // v55: edits sync to the other devices (newest updatedAt wins)
+      recordInstanceDueEdit(task, dueBeforeEdit); // v69: a one-instance due-time edit stays ahead of older series overrides
       lastLocalEditAt = Date.now();
       publishTasksToMqtt();
     }
@@ -5506,6 +5801,7 @@ function renderTask(t) {
 }
 
 function render() {
+  applyTaskOverrides(); // v69: series overrides from the Catalog
   syncCatalogTab(); // v68: hides the Catalog tab and leaves it if a kid is logged in
   if (currentUser) scheduleTvAutoTasks();
   if (!currentUser) {
